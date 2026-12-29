@@ -313,27 +313,29 @@ function evaluate(){
 }
 function launch(){
  if(n===161)return toggleScan()
- if(n>=162&&run?.won)return startPhrase()
  if(run||invalid)return;if(L.free)return snapshot()
  if(ready&&!host&&!receiving){sendGame('try');return}
  if(drag&&!receiving)return;old=null;dirty=true;let r=evaluate();run={...r,t:now,index:0,num:0,won:false};failed=false;note('')
+ if(n>=162){position=r.sorted[0].x-.45;tally(0);for(let g of r.sorted)delete g.at}
  inputs.forEach(e=>e.readOnly=true);if(ready&&host)publishCheck()
 }
 function tick(){
  if(!run){for(let g of L.goals)if(g.k==='M'){g.y=g.base+Math.sin((now-born)*1.8)*.84;if(!invalid){let ok=fs.some(f=>hit(f,g));if(ok!==g.ready)preview()}}return}
  let r=run,t=now-r.t
- while(r.index<r.sorted.length&&t>=.32+r.index*.23){
+ let song=n>=162,last=r.sorted.at(-1).x
+ if(song)position=Math.min(last+.45,r.sorted[0].x-.45+t*2.05)
+ while(r.index<r.sorted.length&&(song?r.sorted[r.index].x<=position:t>=.32+r.index*.23)){
  let i=r.index++,g=r.sorted[i]
- if(r.ok[i]){g.at=now;burst(g);if(n<162)chime(i);tally(++r.num)}
+ if(r.ok[i]){g.at=now;burst(g);if(song)ring(pitch(fs[0](g.x)));else chime(i);tally(++r.num)}
  }
- let end=.45+r.sorted.length*.23
+ let end=song?(last-r.sorted[0].x+.9)/2.05:.45+r.sorted.length*.23
  if(t>=end&&!r.won){
  if(ready&&!host&&!receiving)return
  if(ready&&host)sendGame("finish")
  if(r.blocked||r.num!==r.sorted.length){
  attempts++;note(r.excess?'Сократи формулу':r.blocked?'Нарушена граница области':r.sorted.some(g=>g.k[0]==='#')&&r.sorted.find(g=>g.k[0]==='#').k!=='#1'?'Смени направление стрелкой у формулы':attempts>=3?'Нужна идея? Загляни в подсказки «?»':'Пройдено '+r.num+' из '+r.sorted.length+' · измени график',red)
  failed=true;run=null;inputs.forEach(e=>e.readOnly=false);focusFormula();return}
- r.won=true;r.winTime=now;if(n>=162)return startPhrase()
+ r.won=true;r.winTime=now;if(song){save.tunes[n-162]=1;persist();note('Мелодия собрана  ✦');return}
  let gem=L.goals.find(g=>g.k==='*')
  if(gem&&fs.some(f=>hit(f,gem))){save.stars[n]=1;burst(gem)}
  if(n<156)save.best[n]=Math.min(save.best[n]||Infinity,r.cost)
@@ -343,7 +345,14 @@ function tick(){
  save.n=Math.min(n+1,155)}
  persist()
  }
- if(r.won&&n>=162)return phrase()
+ if(r.won&&song){
+ transition=smooth((now-r.winTime-.42)/.48)
+ if(transition>=1&&(!ready||host)){
+ if(n===173){load(173);songMenu();if(ready)sendGame('songMenu')}
+ else load(n+1)
+ }
+ return
+ }
  if(r.won){transition=smooth((now-r.winTime-.97)/.55)
  if(transition>=1&&(!ready||host)){if(n>=159||n===155){load(save.n);modes()}else load(n===156?156:n+1)}}
 }
@@ -731,6 +740,7 @@ function receiveGame(m){
  }
  if(m.type==='try'&&!run&&!L.free)launch()
  }else{
+ if(m.type==='songMenu'&&n===173)songMenu()
  if(m.type==='locked')note('Этот уровень ещё закрыт у создателя комнаты')
  if(m.type==='state'&&!run&&Array.isArray(m.v)&&Number.isSafeInteger(m.ack)){
  pending=pending.filter(p=>p.id>m.ack)
@@ -743,7 +753,7 @@ function receiveGame(m){
  L.goals.forEach((g,i)=>{if(g.k==='M')g.y=m.ys[i]})
  launch()
  }
- if(m.type==='finish'&&run&&!run.won){run.t=now-2;tick()}
+ if(m.type==='finish'&&run&&!run.won){run.t=now-(n>=162?8:2);tick()}
  if(m.type==='clock'&&!run&&Number.isFinite(m.phase))born=now-m.phase
  }
  if(m.type==='art'&&n===158&&Number.isInteger(m.a)&&m.a>=0&&m.a<6){
@@ -922,7 +932,7 @@ function songLevel(j){
  return {name:'♫ '+title,start,answer,goals:xs.map(x=>({x,y:f(x),base:f(x),k:''})),boxes:[],tip:'Собери кольца, чтобы услышать мелодию'}
 }
 function songMenu(){
- show('<h2>Музыкальные уровни</h2><p>Проведи линию через кольца. Когда всё совпадёт, каждое кольцо сыграет свою ноту.</p><div id="choices"></div><button id="studio">♫ Свободная игра</button>')
+ show('<h2>Музыкальные уровни</h2><p>Проведи линию через кольца. Каждое попадание звучит сразу. Собери все ноты, чтобы перейти дальше.</p><div id="choices"></div><button id="studio">♫ Свободная игра</button>')
  songs.forEach(([name],i)=>{
  let b=document.createElement('button');b.textContent=pad(i+1)+'　'+name+(save.tunes[i]?' ✓':'')
  b.onclick=()=>{modal.close();load(i+162)};$('#choices').append(b)
@@ -965,25 +975,6 @@ function toggleScan(){
  if(invalid&&!playing)return
  playing=!playing;previousFrame=now;lastStep=null;transport();if(!playing)muteVoice()
 }
-function startPhrase(){
- save.tunes[n-162]=1;persist()
- run.phrase=now;run.noteIndex=0;run.ended=false;position=-5.5
- $('#extra').hidden=true;note('♫  '+songs[n-162][0]);$('#tip').textContent='Высота каждой ноты задана графиком'
- for(let g of L.goals)delete g.at
-}
-function phrase(){
- if(run.ended)return
- let t=now-run.phrase
- position=Math.min(5.5,-5.5+t*2.05)
- while(run.noteIndex<L.goals.length&&L.goals[run.noteIndex].x<=position){
- let g=L.goals[run.noteIndex++];g.at=now;ring(pitch(fs[0](g.x)));burst(g)
- }
- if(t>5.7){
- run.ended=true;note('Мелодия собрана  ✦')
- let ex=$('#extra');ex.hidden=false;ex.innerHTML='<button id="again">↻ Ещё раз</button><button id="nextTune">'+(n===173?'К списку':'Дальше →')+'</button>'
- $('#again').onclick=startPhrase;$('#nextTune').onclick=()=>n===173?songMenu():load(n+1)
- }
-}
 function scanAudio(){
  let dt=Math.min(.06,now-previousFrame);previousFrame=now
  if(!playing||modal.open){muteVoice();return}
@@ -1004,7 +995,7 @@ function scanAudio(){
 }
 function scanDraw(){
  if(n===161)scanAudio()
- else if(n<162||!run?.won)return
+ else if(n<162||!run)return
  let x=sx(position),y=invalid?NaN:sy(fs[0](position))
  let g=ctx.createLinearGradient(x-48,0,x,0)
  g.addColorStop(0,mint+'00');g.addColorStop(1,mint+'12');ctx.fillStyle=g;ctx.fillRect(x-48,0,48,H)
@@ -1080,7 +1071,7 @@ function target(g,i){
 }
 function hex(v){return Math.round(255*Math.max(0,Math.min(1,v))).toString(16).padStart(2,'0')}
 function pulseX(){
- if(n===161||n>=162&&run?.won)return sx(position)
+ if(n===161||n>=162&&run)return sx(position)
  let r=run
  if(!r)return ((now*.085)%1)*W
  if(r.won)return direction===1?W*(now-r.winTime)/.94:W*(1-(now-r.winTime)/.94)
