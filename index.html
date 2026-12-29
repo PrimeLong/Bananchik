@@ -293,7 +293,7 @@ function focusFormula(){
 }
 function reset(){
  direction=L.goals.some(g=>g.k==='#1'&&g.x>0)?-1:1
- inputs.forEach((e,i)=>e.value=L.start.split(';')[i]);fs=[];run=null;update();focusFormula()
+ inputs.forEach((e,i)=>e.value=L.start.split(';')[i]);if(loading)fs=[];run=null;update();focusFormula()
  let k=L.goals.map(g=>g.k).join('')
  $('#tip').textContent=L.tip||(n===0?'Впиши число, чтобы зажечь кольца  ·  Enter или ▶':n===1?'Зажги все кольца':n===2?'Обойди красную область':n===11||n===17?'Между числами можно переходить клавишей Tab':k.includes('D')?'Обе кривые должны пересечься в двойном кольце':k.includes('M')?'Запусти импульс, когда спутник окажется на линии':k.includes('#')?'Импульс идёт от первого кольца по порядку':L.boxes.some(b=>b[4])?'Удержи график внутри синей полосы на всей её ширине':k.includes('T')?'Коснись черты в точке максимума или минимума':/[↑↓]/.test(k)?'Пройди ворота в направлении стрелки':'')
 }
@@ -308,7 +308,7 @@ function update(){
  if(run)return
  localEdit()
  run=null;failed=false;dirty=true;note('');invalid=false
- try{let next=transform(inputs.map(e=>parse(e.value)));fs=next;edit=now}
+ try{let next=transform(inputs.map(e=>parse(e.value)));retarget(next);fs=next;edit=now}
  catch{invalid=true;if(inputs.some(e=>e.value.trim()))note('Допиши формулу',gold)}
  if(invalid){tally(0);$('#play').classList.remove('ready')}else preview()
 }
@@ -853,7 +853,7 @@ function cosmos(){
 }
 function echoLine(){
  if(!save.fx||save.quiet)return
- for(let f of fs)for(let i=0;i<16;i++){
+ for(let f of visibleFns)for(let i=0;i<16;i++){
  let x=(now*(21+i%4*8)+i*177)%W,y=sy(f((x-X)/z))
  if(y>0&&y<H)circ(x,y+5*Math.sin(i+now*2),1.1,mint+'88')
  }
@@ -923,22 +923,60 @@ save.tunes??={};save.bg??=true;save.vol??=22;save.notes??=true
 let voice=null,scan=0,playing=false,rate=1,glide=false,lastStep=null,melodyBus,position=-5,previousFrame=0,lastAudio=-1
 const musicMode=()=>n>=161
 const musicDeck=[$('#orbit'),$('#music')]
-let trackIndex=0
+let trackIndex=1,deckNodes=[],bgBus,crossing=null,stopTimer,backgroundOn=false
 save.arrange??=true
-function nextTrack(){
- musicDeck[trackIndex].pause();musicDeck[trackIndex].currentTime=0
- trackIndex=1-trackIndex;musicToggle()
- if($('#skipTrack'))$('#skipTrack').textContent='♫ '+['Орбита','Сумерки'][trackIndex]+'  ›'
+function setupDeck(){
+ bgBus=ac.createGain();bgBus.gain.value=0;bgBus.connect(ac.destination)
+ deckNodes=musicDeck.map((m,i)=>{
+ const gain=ac.createGain();gain.gain.value=i===trackIndex?1:0
+ ac.createMediaElementSource(m).connect(gain).connect(bgBus)
+ return gain
+ })
 }
-musicDeck.forEach(m=>m.onended=nextTrack)
+function nextTrack(){
+ if(!ac||crossing)return
+ const prev=trackIndex,next=1-prev,m=musicDeck[next],old=musicDeck[prev]
+ trackIndex=next
+ if($('#skipTrack'))$('#skipTrack').textContent='♫ '+['Орбита','Сумерки'][next]+'  ›'
+ m.currentTime=0
+ if(!backgroundOn){
+ old.pause();old.currentTime=0;return
+ }
+ const duration=Math.max(.35,Math.min(5.8,(old.duration-old.currentTime)||5.8))
+ crossing={prev,next,start:ac.currentTime,duration}
+ m.play().catch(()=>{})
+}
+function mixDeck(){
+ if(!ac||!bgBus)return
+ const m=musicDeck[trackIndex],t=ac.currentTime
+ if(backgroundOn&&!crossing&&!m.paused&&m.duration-m.currentTime<=6)nextTrack()
+ let k=crossing?smooth((t-crossing.start)/crossing.duration):1
+ for(let i=0;i<2;i++){
+ let power=i===trackIndex?Math.sin(k*Math.PI/2):Math.cos(k*Math.PI/2)
+ // The string section enters halfway through the longer recording.
+ let trim=i===1?.72:1.38-.46*smooth((musicDeck[0].currentTime-21)/4)
+ deckNodes[i].gain.setTargetAtTime(power*trim,t,.05)
+ }
+ if(crossing&&k===1){
+ const old=musicDeck[crossing.prev];old.pause();old.currentTime=0;crossing=null
+ }
+}
+setInterval(mixDeck,70)
 function musicToggle(){
- let m=musicDeck[trackIndex]
- m.volume=Math.min(.95,save.vol/100*(trackIndex?.76:1.15))
- if(save.bg&&!musicMode()&&!document.hidden)m.play().catch(()=>{});else m.pause()
- if(melodyBus)melodyBus.gain.setTargetAtTime(save.notes&&!document.hidden&&!modal.open?1:0,ac.currentTime,.015)
+ if(!ac||!bgBus)return
+ let on=save.bg&&!musicMode()&&!document.hidden
+ if(backgroundOn!==on){
+ backgroundOn=on;clearTimeout(stopTimer)
+ if(on){
+ mixDeck()
+ for(let i=0;i<2;i++)if(i===trackIndex||crossing)musicDeck[i].play().catch(()=>{})
+ }else stopTimer=setTimeout(()=>{if(!backgroundOn)musicDeck.forEach(m=>m.pause())},950)
+ }
+ bgBus.gain.setTargetAtTime(on?save.vol/100:0,ac.currentTime,on?.32:.14)
+ melodyBus.gain.setTargetAtTime(save.notes&&!document.hidden&&!modal.open?1:0,ac.currentTime,.055)
 }
 function unlockAudio(){
- if(!ac){ac=new AudioContext();melodyBus=ac.createGain();melodyBus.connect(ac.destination)}
+ if(!ac){ac=new AudioContext();melodyBus=ac.createGain();melodyBus.connect(ac.destination);setupDeck()}
  if(ac.state==='suspended')ac.resume()
  musicToggle()
 }
@@ -973,27 +1011,27 @@ function instrument(hz,level,at,attack,tail,pan=0,type='sine'){
 function ring(key,depth=1){
  if(!ac||!save.notes||document.hidden||modal.open)return
  let t=ac.currentTime,hz=329.628*2**(key/12)
- const f=fs[0],i=n===161?lastStep:run.index-1,x=n===161?position:run.sorted[i].x
+ const f=n===161?visibleFns[0]:fs[0],i=n===161?lastStep:run.index-1,x=n===161?position:run.sorted[i].x
  let slope=(f(x+.03)-f(x-.03))/.06
  if(!Number.isFinite(slope))slope=0
  const turn=f(x-.18)+f(x+.18)-2*f(x),pan=.48*Math.tanh(x/3),bright=Math.min(1,Math.abs(slope)*.45)
  const style=n===161?0:Math.floor((n-162)/3),beat=n===161?1/(3*rate):1/2.05
  let t0=t+.005,attack=[.009,.035,.006,.018][style],length=[.85,1.2,.56,1.05][style]
- instrument(hz,.095*depth,t0,attack,length,pan)
- instrument(hz*2,.015+.02*bright,t0,.005,.3,pan)
+ instrument(hz,.083*depth,t0,attack,length,pan)
+ instrument(hz*2,.012+.014*bright,t0,.005,.3,pan)
  instrument(hz*(style===2?4.01:3),.009,t0,.004,.17,pan)
  if(!save.arrange)return
  let final=n>=162&&i===run.sorted.length-1
  if(i%4===0||final){
  const root=hz/4
- instrument(root,.061,t0,.025,beat*3.3,0,'triangle')
- instrument(root*3,.023,t0+.018,.1,beat*2.8,-pan)
- instrument(root*2,.037,t0,.13,beat*3.1,-.18)
+ instrument(root,.039,t0,.085,beat*4.1,0,'triangle')
+ instrument(root*3,.016,t0+.018,.1,beat*2.8,-pan)
+ instrument(root*2,.024,t0,.13,beat*3.1,-.18)
  }
  if(i%2===1||Math.abs(turn)>.13||final){
  let k=Math.round(Math.max(-8,Math.min(8,f(x)))*1.38)+(slope<0?2:-2)
  let reply=329.628*2**(([0,2,4,7,9][(k%5+5)%5]+12*Math.floor(k/5))/12)
- instrument(reply,.027,t0+beat*.45,.012,.53,-pan)
+ instrument(reply,.019,t0+beat*.45,.044,.76,-pan)
  }
  if(style===1||style===3)instrument(hz*1.003,.026,t0,.09,1.05,-pan)
  if(style===2&&i%2===0)instrument(82.41,.042,t0,.006,.18,0,'triangle')
@@ -1026,7 +1064,7 @@ function scanAudio(){
  let dt=Math.min(.06,now-previousFrame);previousFrame=now
  if(!playing||modal.open){muteVoice();return}
  scan=(scan+dt*rate/8)%1;position=scan*10-5
- let y=invalid?NaN:fs[0](position)
+ let y=invalid?NaN:visibleFns[0](position)
  if(!Number.isFinite(y)||Math.abs(y)>16){muteVoice();lastStep=null;return}
  let key=pitch(y)
  if(glide&&ac){
@@ -1043,14 +1081,14 @@ function scanAudio(){
 function scanDraw(){
  if(n===161)scanAudio()
  else if(n<162||!run)return
- let x=sx(position),y=invalid?NaN:sy(fs[0](position))
+ let x=sx(position),y=invalid?NaN:sy(visibleFns[0](position))
  let g=ctx.createLinearGradient(x-48,0,x,0)
  g.addColorStop(0,mint+'00');g.addColorStop(1,mint+'12');ctx.fillStyle=g;ctx.fillRect(x-48,0,48,H)
  line(x,0,x,H,mint+'66')
  if(!Number.isFinite(y)||y<0||y>H)return
  glow(x,y,46,mint+'80');circ(x,y,10,mint,1.5);circ(x,y,5,'#fff')
  if(!glide||n!==161){
- let k=pitch(fs[0](position)),name=['До','До♯','Ре','Ре♯','Ми','Фа','Фа♯','Соль','Соль♯','Ля','Ля♯','Си'][((k+4)%12+12)%12]
+ let k=pitch(visibleFns[0](position)),name=['До','До♯','Ре','Ре♯','Ми','Фа','Фа♯','Соль','Соль♯','Ля','Ля♯','Си'][((k+4)%12+12)%12]
  label(name,x,y-23,'#efffff',14)
  }
 }
@@ -1126,10 +1164,47 @@ function pulseX(){
  let u=i<0?(direction===1?0:W):sx(r.sorted[Math.min(i,r.sorted.length-1)].x),v=i+1>=r.sorted.length?(direction===1?W:0):sx(r.sorted[Math.max(0,i+1)].x)
  if(i>=r.sorted.length-1&&a>=r.sorted.length)return v;return u+(v-u)*(a<0?(now-r.t)/.32:a-i)
 }
+// Blend a whole curve in world coordinates. Interruptions reuse the last
+// displayed mixture, never a nested chain of interpolation callbacks.
+let visibleFns=[],morph=null,drawIntro=true
+function blendGraph(from,to,k){
+ const weights=new Map()
+ for(let [fn,w] of (from.parts||[[from,1]]))weights.set(fn,w*(1-k))
+ weights.set(to,(weights.get(to)||0)+k)
+ let parts=[...weights].sort((a,b)=>b[1]-a[1]).slice(0,20)
+ let sum=parts.reduce((v,p)=>v+p[1],0)
+ for(let p of parts)p[1]/=sum
+ let f=x=>{let y=0;for(let [fn,w] of parts)y+=fn(x)*w;return y}
+ f.parts=parts
+ f.breaks=(a,b)=>parts.some(([fn])=>fn.breaks(a,b))
+ return f
+}
+function retarget(next){
+ drawIntro=loading
+ const from=visibleFns
+ morph=null
+ if(!loading&&!save.quiet&&from.length===next.length&&n!==158){
+ const moving=next.map((f,i)=>{
+ // Only interpolate branches with a common continuous domain.
+ for(let j=0;j<=96;j++){
+ let x=(j*W/96-X)/z,a=x-W/(96*z)
+ if(!Number.isFinite(f(x))||!Number.isFinite(from[i](x))||f.breaks(a,x)||from[i].breaks(a,x))return false
+ }
+ return true
+ })
+ morph={from,moving,start:now}
+ }else visibleFns=next
+}
+function advanceGraph(){
+ if(!morph){visibleFns=fs;return}
+ const k=save.quiet||run?1:smooth((now-morph.start)/.29)
+ if(k>=1){visibleFns=fs;morph=null;return}
+ visibleFns=fs.map((f,i)=>morph.moving[i]?blendGraph(morph.from[i],f,k):f)
+}
 function curves(age){
- // Every visible point comes from one immutable expression, including during edits.
- if(dirty){
- cached=fs.map(f=>{
+ if(dirty||morph){
+ advanceGraph()
+ cached=visibleFns.map(f=>{
  const path=new Path2D()
  for(const points of paths(f,-X/z,(W-X)/z,z,(Y-H-32)/z,(Y+32)/z)){
  let start=true
@@ -1141,7 +1216,7 @@ function curves(age){
  return path})
  dirty=false}
  ctx.save()
- if(edit===born&&age<.95){ctx.beginPath();ctx.rect(0,0,W*smooth(age/.95),H);ctx.clip()}
+ if(drawIntro&&age<.95){ctx.beginPath();ctx.rect(0,0,W*smooth(age/.95),H);ctx.clip()}
  ctx.lineJoin='round'
  cached.forEach((path,i)=>{
  let c=invalid?'#778391':i?violet:mint
@@ -1150,7 +1225,7 @@ function curves(age){
  let x=pulseX(),p=ctx.createLinearGradient(x-145,0,x+18,0)
  p.addColorStop(0,c+'00');p.addColorStop(.86,run?'#ffffff':'#ffffffbf');p.addColorStop(1,c+'00')
  ctx.strokeStyle=p;ctx.lineWidth=run?4:2.8;ctx.stroke(path)
- let y=sy(fs[i]((x-X)/z));if(y>=0&&y<=H){glow(x,y,23,c+'88');circ(x,y,run?4:2.5,'#ffffff')}
+ let y=sy(visibleFns[i]((x-X)/z));if(y>=0&&y<=H){glow(x,y,23,c+'88');circ(x,y,run?4:2.5,'#ffffff')}
  })
  ctx.restore()
 }
@@ -1166,7 +1241,7 @@ function draw(){
  cosmos();let age=save.quiet?1:now-born,fade=smooth(age/.52)*(1-transition)
  ctx.save();ctx.globalAlpha=fade;ctx.translate(0,16*(1-fade)*(transition?-1:1))
  for(let b of L.boxes)box(b,fade)
- echoLine();curves(age)
+ curves(age);echoLine()
  L.goals.forEach(target)
  particles=particles.filter(p=>now-p.t<.85)
  for(let p of particles){let a=(now-p.t)/.85,r=1-(1-a)**3;circ(sx(p.g.x)+p.dx*r,sy(p.g.y)+p.dy*r,1.7*(1-a),gold+hex(1-a))}
