@@ -252,9 +252,11 @@ save.extra??={};function done(k){return k<18?k<save.open:k<78?k<18+save.main:sav
 let direction=1,n,L,inputs,fs,old,edit,run,invalid,now=0,born,particles=[],drag,hint=0,transition=0,dirty=true,cached,failed=false
 const pad=x=>String(x).padStart(2,'0'),fmt=x=>String(Math.round(x*100)/100)
 function note(s,color=mint){$('#status').textContent=s;$('#status').style.color=color}
-function load(j){
+function load(j,shared){
+ if(ready&&!host&&!receiving){sendGame('pick',{j,d:j===159?definition(j,custom):undefined});return}
+ loading=true
  $('#coords').textContent=''
- n=j;L=j>=156?special(j):levels[j];if(j<156)save.n=j;
+ n=j;L=shared||(j>=156?special(j):levels[j]);if(j<156)save.n=j;
  attempts=0;ghost=null;historyStack=[];mint=colors[Math.floor(j/6)%13];document.body.style.setProperty('--m',mint);toolsForMode();persist()
  L.goals.forEach(g=>{delete g.at;g.y=g.base});born=now;transition=0;hint=0;particles=[];drag=null
  $('#stage').innerHTML=(j>=156?L.name:'<span><small>'+pad(j+1)+' / 156</small>　'+L.name+'  ⌄</span>')+'<div id="bars">'+Array.from({length:6},(_,i)=>'<i class="'+(i<=j%6?'lit':'')+'"></i>').join('')+'</div>'
@@ -262,7 +264,7 @@ function load(j){
  inputs=[...document.querySelectorAll('#rows input')];if(n<18)inputs[0].className='short'
  inputs.forEach((e,i)=>{e.maxLength=160;e.onbeforeinput=()=>{if(!run){historyStack.push(inputs.map(v=>v.value));if(historyStack.length>60)historyStack.shift()}};e.oninput=()=>{if(!run){ghost=cached;ghostAt=now;update()}};e.onkeydown=a=>{if((a.ctrlKey||a.metaKey)&&a.code==='KeyZ'&&!a.shiftKey&&historyStack.length&&!run){a.preventDefault();let h=historyStack.pop();inputs.forEach((v,k)=>v.value=h[k]);update();return}
  if(a.key==='Tab'&&inputs.length===1&&selectNext(e,a.shiftKey))a.preventDefault();if(a.key==='Enter'){a.preventDefault();e.blur();launch()}}})
- reset();center()
+ reset();center();loading=false;publishLevel()
 }
 function selectNext(e,back=false,first=false){
  let numbers=[...e.value.matchAll(/\d+(?:[.,]\d+)?/g)]
@@ -290,6 +292,7 @@ function preview(){
 }
 function update(){
  if(run)return
+ localEdit()
  run=null;failed=false;dirty=true;note('');invalid=false
  try{let next=transform(inputs.map(e=>parse(e.value)));old=fs;fs=next;edit=now}
  catch{invalid=true;old=null;if(inputs.some(e=>e.value.trim()))note('Допиши формулу',gold)}
@@ -308,8 +311,9 @@ function evaluate(){
 }
 function launch(){
  if(run||invalid)return;if(L.free)return snapshot()
- if(drag)return;old=null;dirty=true;let r=evaluate();run={...r,t:now,index:0,num:0,won:false};failed=false;note('')
- inputs.forEach(e=>e.readOnly=true)
+ if(ready&&!host&&!receiving){sendGame('try');return}
+ if(drag&&!receiving)return;old=null;dirty=true;let r=evaluate();run={...r,t:now,index:0,num:0,won:false};failed=false;note('')
+ inputs.forEach(e=>e.readOnly=true);if(ready&&host)publishCheck()
 }
 function tick(){
  if(!run){for(let g of L.goals)if(g.k==='M'){g.y=g.base+Math.sin((now-born)*1.8)*.84;if(!invalid){let ok=fs.some(f=>hit(f,g));if(ok!==g.ready)preview()}}return}
@@ -320,6 +324,8 @@ function tick(){
  }
  let end=.45+r.sorted.length*.23
  if(t>=end&&!r.won){
+ if(ready&&!host&&!receiving)return
+ if(ready&&host)sendGame("finish")
  if(r.blocked||r.num!==r.sorted.length){
  attempts++;note(r.excess?'Сократи формулу':r.blocked?'Нарушена граница области':r.sorted.some(g=>g.k[0]==='#')&&r.sorted.find(g=>g.k[0]==='#').k!=='#1'?'Смени направление стрелкой у формулы':attempts>=3?'Нужна идея? Загляни в подсказки «?»':'Пройдено '+r.num+' из '+r.sorted.length+' · измени график',red)
  failed=true;run=null;inputs.forEach(e=>e.readOnly=false);focusFormula();return}
@@ -334,7 +340,7 @@ function tick(){
  persist()
  }
  if(r.won){transition=smooth((now-r.winTime-.97)/.55)
- if(transition>=1){if(n>=159||n===155){load(save.n);modes()}else load(n===156?156:n+1)}}
+ if(transition>=1&&(!ready||host)){if(n>=159||n===155){load(save.n);modes()}else load(n===156?156:n+1)}}
 }
 function show(html){$('article').innerHTML=html;modal.showModal()}
 $('#stage').onclick=choose;$('#menu').onclick=modes
@@ -398,7 +404,7 @@ function burst(g){
 }
 function animate(ms){
  let dt=Math.min(50,ms-last);last=ms
- if(!modal.open&&!document.hidden){
+ if((!modal.open||ready)&&!document.hidden){
  now+=dt/1000;particlesScale=Math.min(1,Math.max(.25,particlesScale+(dt>24?-.04:.003)))
  if(!drag){tx+=vx*dt;ty+=vy*dt;vx*=Math.exp(-dt/115);vy*=Math.exp(-dt/115)}
  let k=1-Math.exp(-dt/(drag?25:90))
@@ -516,7 +522,7 @@ function toolsForMode(){
  $('#extra').innerHTML='<button id="styleArt"></button><button id="film">Видео</button><button id="wall">Обои</button>'
  let names=['Роза','Лиссажу','Спираль','Волны','Орбиты','Фрактал']
  $('#styleArt').textContent=names[artKind]
- $('#styleArt').onclick=()=>{artKind=(artKind+1)%names.length;$('#styleArt').textContent=names[artKind]}
+ $('#styleArt').onclick=()=>{artKind=(artKind+1)%names.length;if(ready)sendGame('art',{a:artKind});$('#styleArt').textContent=names[artKind]}
  $('#film').onclick=film
  $('#wall').onclick=()=>{document.body.classList.toggle('wall');note('')}
 }
@@ -530,21 +536,22 @@ function roomButton(){
  $('#together span').textContent=room||'Вместе'
  $('#together').title=roomState||'Играть вдвоём'
  if($('#net'))$('#net').textContent=roomState
- if($('#visit'))$('#visit').disabled=!remote
+ if($('#visit')){$('#visit').disabled=!remote||!ready;$('#visit').textContent=otherNick?'Камера · '+otherNick:'Камера'}
+ if($('#members'))$('#members').textContent=[myNick,otherNick].filter(Boolean).join('  ·  ')
 }
 function disconnect(){
- session++;clearTimeout(roomTimer);link?.close();peer?.destroy()
+ roomReset();session++;clearTimeout(roomTimer);link?.close();peer?.destroy()
  room='';remote=link=peer=null;watch=false;roomState='';roomButton()
 }
 function failRoom(msg){disconnect();roomState=msg;roomButton();if(!modal.open)rooms()}
 function rooms(){
- show('<h2>Вместе</h2>'+(room?'<p>Код комнаты</p><button id="copy">'+room+'　⧉</button><p id="net"></p><button id="visit">К другу</button><button id="leave">Выйти</button>':'<p>Видны курсор, область обзора и номер уровня. У каждого своя формула. Передай код только другу.</p><button id="create">Создать комнату</button><p>или введи код друга</p><input id="code" maxlength="8" placeholder="XXXXXXXX" autocomplete="off"><button id="join">Войти</button><p id="net"></p><small>Прямое соединение WebRTC через PeerJS. Собеседнику может быть виден твой IP.</small>'))
+ show('<h2>Вместе</h2>'+(room?'<p id="members"></p><small>Код комнаты</small><br><button id="copy">'+room+'　⧉</button><p id="net"></p><button id="visit">Камера</button><button id="leave">Выйти</button>':'<p>Общая формула и прохождение. Камеры независимы.</p><label>Твой ник<input id="nick" maxlength="18" placeholder="Ник" autocomplete="off"></label><button id="create">Создать комнату</button><p>или введи код комнаты</p><input id="code" maxlength="8" placeholder="XXXXXXXX" autocomplete="off"><button id="join">Войти</button><p id="net"></p><small>Прямое соединение WebRTC через PeerJS. Собеседнику может быть виден твой IP.</small>'))
  if(room){
  $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(room);$('#copy').textContent=room+' ✓'}catch{let sel=getSelection();sel.selectAllChildren($('#copy'))}}
  $('#leave').onclick=()=>{disconnect();rooms()}
- $('#visit').onclick=()=>{if(!remote||run)return;modal.close();if(remote.n!==n&&remote.n<156&&unlocked(remote.n))load(remote.n);follow();note('Обзор друга · '+remote.title);setTimeout(()=>{if(!run)note('')},2400)}
+ $('#visit').onclick=()=>{if(!remote||run)return;modal.close();follow();note(otherNick+' · '+remote.title);setTimeout(()=>{if(!run)note('')},2400)}
  }else{
- $('#create').onclick=()=>connectRoom('')
+ $('#nick').value=save.nick||'';$('#nick').focus();$('#create').onclick=()=>connectRoom('')
  $('#code').value=guestCode
  $('#join').onclick=()=>{guestCode=$('#code').value.trim().toUpperCase();if(!/^[A-Z2-9]{8}$/.test(guestCode)){$('#net').textContent='В коде 8 знаков';return}connectRoom(guestCode)}
  $('#code').onkeydown=e=>{if(e.key==='Enter')$('#join').click()}
@@ -552,10 +559,13 @@ function rooms(){
  roomButton()
 }
 function connectRoom(code){
+ let typed=$('#nick').value.trim()
+ if(!validNick(typed)){$('#net').textContent='Введи ник до 18 знаков. Подойдут буквы, цифры, пробел, точка, дефис и _';$('#nick').focus();return}
+ myNick=typed;save.nick=myNick;persist()
  disconnect();let id=session
  host=!code;room=code||Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>alphabet[v%32]).join('')
  roomState='Подключение…';rooms()
- let key='fn-plane-v3-'+room
+ let key='fn-plane-v4-'+room
  if(!window.Peer)return failRoom('Библиотека связи недоступна')
  peer=new Peer(host?key:undefined,{debug:0})
  let current=peer
@@ -564,23 +574,26 @@ function connectRoom(code){
  peer.on('error',e=>{if(id!==session)return;if(link?.open&&e.type==='network')return;error()})
  peer.on('open',()=>{
  if(id!==session)return
- if(host){clearTimeout(roomTimer);roomState='Ждём друга…';roomButton()}
+ if(host){clearTimeout(roomTimer);roomState='Ждём подключения…';roomButton()}
  else if(!link)attach(current.connect(key,{reliable:true,serialization:'json'}))
  })
  peer.on('connection',c=>{if(!host||link||id!==session){c.close();return}attach(c)})
  peer.on('disconnected',()=>{if(id===session&&!current.destroyed)setTimeout(()=>{if(id===session&&current.disconnected)current.reconnect()},1500)})
  function attach(c){
  link=c
- c.on('open',()=>{if(session!==id)return;clearTimeout(roomTimer);roomState='Друг в комнате';roomButton();sendView()})
+ c.on('open',()=>{if(session!==id)return;clearTimeout(roomTimer);roomState='Синхронизация…';roomButton();sendGame('hello',{nick:myNick});sendView()})
  c.on('data',v=>{
- if(id!==session||!Array.isArray(v)||v.length!==7||!v.every(q=>Number.isFinite(q)&&Math.abs(q)<1e7))return
+ if(id!==session||link!==c)return
+ if(!Array.isArray(v)){receiveGame(v);return}
+ if(!ready||v.length!==7||!v.every(q=>Number.isFinite(q)&&Math.abs(q)<1e7))return
  let [x,y,a,b,w,h,j]=v
  if(w<=0||h<=0||!Number.isInteger(j)||j<0||j>160)return
  let first=!remote
  remote={x,y,a,b,w,h,n:j,px:remote?.px??x,py:remote?.py??y,title:j<156?'Уровень '+(j+1):'Свободный режим'}
- if(first||roomState!=='Друг здесь · '+remote.title){roomState='Друг здесь · '+remote.title;roomButton()}
+ if(first&&modal.open&&$('#members')){modal.close();focusFormula()}
+ if(first||roomState!==otherNick+' · '+remote.title){roomState=otherNick+' · '+remote.title;roomButton()}
  })
- c.on('close',()=>{if(session!==id)return;remote=link=null;if(host){roomState='Друг вышел · ждём подключения';roomButton()}else failRoom('Комната закрыта')})
+ c.on('close',()=>{if(session!==id)return;remote=link=null;roomReset();if(host){roomState='Ждём подключения…';roomButton()}else failRoom('Комната закрыта')})
  c.on('error',error)
  }
 }
@@ -597,15 +610,147 @@ function follow(){
 function drawFriend(){
  let r=remote;if(!r)return
  r.px+=(r.x-r.px)*.35;r.py+=(r.y-r.py)*.35
- let x=sx(r.px),y=sy(r.py),a=Math.max(16,Math.min(W-126,x)),b=Math.max(95,Math.min(H-116,y))
+ ctx.font='13px monospace';let nickWidth=Math.ceil(ctx.measureText(otherNick).width)+22
+ let x=sx(r.px),y=sy(r.py),a=Math.max(16,Math.min(W-nickWidth-24,x)),b=Math.max(95,Math.min(H-116,y))
  ctx.save();ctx.setLineDash([6,7]);ctx.strokeStyle='#cbadff88';ctx.lineWidth=1.3;ctx.strokeRect(sx(r.a-r.w/2),sy(r.b+r.h/2),r.w*z,r.h*z);ctx.setLineDash([])
  ctx.translate(a,b);glow(0,0,31,'#c799ff44');ctx.save()
  if(a!==x||b!==y)ctx.rotate(Math.atan2(y-b,x-a)+2.36)
  ctx.fillStyle='#d5baff';ctx.fill(new Path2D('M0 0L5 20L10 12L21 9Z'));ctx.restore()
- ctx.fillStyle='#312541';ctx.beginPath();ctx.roundRect(14,14,101,25,8);ctx.fill();label('Друг · '+(r.n<156?pad(r.n+1):'∞'),64,31,'#eadfff',13);ctx.restore()
+ ctx.fillStyle='#312541';ctx.beginPath();ctx.roundRect(14,14,nickWidth,25,8);ctx.fill();label(otherNick,14+nickWidth/2,31,'#eadfff',13);ctx.restore()
 }
 $('#together').onclick=rooms
 addEventListener('pagehide',disconnect)
+// The creator orders edits and starts checks. Acknowledgements protect newer local typing.
+let epoch=0,ack=0,pending=[],lastValues=[],receiving=false,loading=false,myNick='',otherNick='',ready=false
+const validNick=s=>typeof s==='string'&&/^[\p{L}\p{N}_. -]{1,18}$/u.test(s)&&s.trim()===s
+const values=()=>inputs.map(e=>e.value)
+const validFormula=s=>typeof s==='string'&&s.length<=160&&!/[\r\n]/.test(s)
+function sendGame(type,body={}){
+ if(link?.open)link.send({type,epoch,...body})
+}
+function roomReset(){
+ ready=false;otherNick='';ack=0;pending=[];lastValues=inputs?values():[]
+}
+function definition(j,level){
+ if(j===156||j===159)return {start:level.start,answer:level.answer,x:level.goals.map(g=>g.x),box:level.boxes[0]||null}
+ if(j===160)return levels.findIndex(l=>l.goals===level.goals)
+}
+function decodeLevel(j,d){
+ if(j===160){
+ if(!Number.isInteger(d)||d<78||d>=156)throw Error()
+ return {...levels[d],name:'Задача дня'}
+ }
+ if(j!==159&&j!==156)return
+ if(!d||!validFormula(d.start)||!validFormula(d.answer)||!Array.isArray(d.x)||d.x.length<1||d.x.length>12)throw Error()
+ parse(d.start);let f=parse(d.answer)
+ let goals=d.x.map(x=>{
+ let y=f(x);if(!Number.isFinite(x)||Math.abs(x)>6||!Number.isFinite(y)||Math.abs(y)>12)throw Error()
+ return {x,y,base:y,k:''}
+ })
+ let boxes=[]
+ if(j===156){
+ if(!Array.isArray(d.box)||d.box.length!==4||!d.box.every(v=>Number.isFinite(v)&&Math.abs(v)<20))throw Error()
+ boxes.push(d.box)
+ }
+ return {start:d.start,answer:d.answer,goals,boxes,name:j===156?'Свободная орбита':'Своя задача'}
+}
+function publishLevel(){
+ lastValues=values();pending=[];ack=0
+ if(!host||!ready)return
+ epoch++
+ sendGame('level',{j:n,d:definition(n,L),v:lastValues,phase:now-born,art:artKind})
+ if(run){publishCheck();if(run.won)sendGame("finish")}
+}
+function publishCheck(){
+ sendGame('go',{v:values(),phase:now-born,ys:L.goals.map(g=>g.y)})
+}
+function localEdit(){
+ if(loading||receiving)return
+ let v=values(),changes=[]
+ v.forEach((s,i)=>{if(s!==lastValues[i])changes.push([i,s])})
+ lastValues=v
+ if(!ready||!changes.length)return
+ if(host)sendGame('state',{v,ack})
+ else{
+ let id=++ack
+ pending.push({id,changes})
+ sendGame('edit',{id,changes})
+ }
+}
+function applyValues(v){
+ if(!Array.isArray(v)||v.length!==inputs.length||!v.every(validFormula))return false
+ let changed=false
+ inputs.forEach((e,i)=>{if(e.value!==v[i]){e.value=v[i];changed=true}})
+ lastValues=v.slice()
+ if(changed){ghost=cached;ghostAt=now;update()}
+ return true
+}
+function receiveGame(m){
+ if(!m||typeof m!=='object'||typeof m.type!=='string')return
+ if(m.type==='hello'){
+ if(ready||!validNick(m.nick))return
+ otherNick=m.nick;ready=true;roomState=otherNick+' · в комнате';roomButton()
+ if(host)publishLevel()
+ return
+ }
+ if(!ready)return
+ receiving=true
+ try{
+ if(!host&&m.type==='level'){
+ if(!Number.isInteger(m.j)||m.j<0||m.j>160||!Number.isSafeInteger(m.epoch)||!Number.isFinite(m.phase))return
+ let shared=decodeLevel(m.j,m.d)
+ epoch=m.epoch
+ if(Number.isInteger(m.art)&&m.art>=0&&m.art<6)artKind=m.art
+ load(m.j,shared);born=now-m.phase;applyValues(m.v)
+ return
+ }
+ if(m.epoch!==epoch)return
+ if(host){
+ if(m.type==='pick'&&!run&&Number.isInteger(m.j)&&m.j>=0&&m.j<=160){
+ if(m.j<156&&!unlocked(m.j)){sendGame('locked');return}
+ load(m.j,m.j===159?decodeLevel(159,m.d):undefined)
+ }
+ if(m.type==='edit'&&Number.isSafeInteger(m.id)&&m.id===ack+1&&Array.isArray(m.changes)&&m.changes.length<=inputs.length){
+ let v=values()
+ for(let pair of m.changes){
+ if(!Array.isArray(pair)||!Number.isInteger(pair[0])||!inputs[pair[0]]||!validFormula(pair[1]))return
+ v[pair[0]]=pair[1]
+ }
+ ack=m.id
+ if(!run)applyValues(v)
+ sendGame('state',{v:values(),ack})
+ }
+ if(m.type==='try'&&!run&&!L.free)launch()
+ }else{
+ if(m.type==='locked')note('Этот уровень ещё закрыт у создателя комнаты')
+ if(m.type==='state'&&!run&&Array.isArray(m.v)&&Number.isSafeInteger(m.ack)){
+ pending=pending.filter(p=>p.id>m.ack)
+ for(let p of pending)for(let [i,s] of p.changes)m.v[i]=s
+ applyValues(m.v)
+ }
+ if(m.type==='go'&&!L.free&&Array.isArray(m.ys)&&m.ys.length===L.goals.length&&m.ys.every(Number.isFinite)){
+ pending=[];run=null;transition=0
+ if(!applyValues(m.v)||invalid)return
+ L.goals.forEach((g,i)=>{if(g.k==='M')g.y=m.ys[i]})
+ launch()
+ }
+ if(m.type==='finish'&&run&&!run.won){run.t=now-2;tick()}
+ if(m.type==='clock'&&!run&&Number.isFinite(m.phase))born=now-m.phase
+ }
+ if(m.type==='art'&&n===158&&Number.isInteger(m.a)&&m.a>=0&&m.a<6){
+ artKind=m.a;toolsForMode();if(host)sendGame('art',{a:artKind})
+ }
+ }catch{note('Не удалось синхронизировать задачу',red)}
+ finally{receiving=false}
+}
+setInterval(()=>{if(ready&&host&&!run&&L.goals.some(g=>g.k==='M'))sendGame('clock',{phase:now-born})},400)
+// Background tabs may suspend animation frames. Advance the shared check there too.
+let backgroundAt=performance.now()
+document.addEventListener('visibilitychange',()=>{backgroundAt=performance.now()})
+setInterval(()=>{
+ let t=performance.now(),delta=Math.min(1,(t-backgroundAt)/1000);backgroundAt=t
+ if(ready&&document.hidden&&run){now+=delta;tick()}
+},200)
 // Low-resolution interference layer. Keep the mathematical curves at native resolution.
 let field,renderField,gpuStarted=false
 async function startField(){
