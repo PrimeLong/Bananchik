@@ -49,6 +49,115 @@ dialog[open]{animation:reveal .28s cubic-bezier(.18,.82,.24,1.17)}
 @media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
 #vol{width:100%;height:6px;padding:0;accent-color:var(--m)}
 #prefs label{display:block;margin:14px 5px;font-size:13px}#choices button{padding:11px}
+#sky{position:fixed;inset:0;z-index:8;overflow:hidden;background:#060912;color:#f6f8ff;--a:#78f8dc;font-family:"Noto Sans",sans-serif}
+#sky[hidden]{display:none}
+#sky canvas{width:100%;height:100%;cursor:default;touch-action:none}
+#sky button{color:#aab5ca;transition:color .22s, background .22s,transform .22s;white-space:nowrap}
+#sky button:hover,#sky button:focus-visible{color:white;background:#e4f0ff0b}
+#sky button:active{transform:scale(.96)}
+#sky .mast,#sky .foot{position:absolute;left:4.4%;right:4.4%;display:flex;align-items:center;justify-content:space-between;gap:14px}
+#sky .mast{top:4.2%;height:48px}
+.word{display:flex;align-items:center;font-weight:650;letter-spacing:-1px;font-size:23px;gap:10px}
+.word svg{width:42px;height:42px;color:var(--a)}
+.word sup{font:11px monospace;letter-spacing:1px;color:#8996af;align-self:flex-start;margin-top:7px}
+#sky nav{display:flex;position:absolute;left:50%;transform:translateX(-50%);gap:clamp(10px,2vw,50px)}
+#sky nav button{position:relative;font-weight:500;font-size:15px;padding:11px 6px}
+#sky nav .selected{color:#f3fcff}
+#sky nav .selected:after{content:'';position:absolute;bottom:0;width:24px;height:2px;background:var(--a);box-shadow:0 0 14px var(--a)}
+#sky .utility,.cluster,.rail{display:flex;align-items:center;gap:10px}
+#sky .circle{width:44px;height:44px;padding:0;border-radius:50%;background:#cce4ff08;border:1px solid #c7ddff26;color:#dee6f6;backdrop-filter:blur(14px)}
+#sky .circle:hover{border-color:var(--a)}
+#sky .crew{border:1px solid #d7e5ff29;color:#dbe6fe;padding:11px 19px;border-radius:24px;background:#151d3080}
+#copyPanel{position:absolute;top:48%;left:8%;width:32%;transform:translateY(-50%);pointer-events:none}
+#copyPanel>*{pointer-events:auto}
+#sky h1{margin:16px 0;font-weight:600;font-size:clamp(45px,5.5vw,98px);letter-spacing:-.055em;line-height:1.14}
+#sky h1.long{font-size:clamp(35px,4vw,72px)}
+#sky .eyebrow{display:flex;align-items:center;gap:13px;color:var(--a);text-transform:uppercase;letter-spacing:2.8px;font:500 12px monospace}
+#sky .eyebrow:before{content:'';width:33px;height:1px;background:currentColor}
+#sky .sub{font-size:clamp(15px,1.27vw,22px);color:#b8c4db;line-height:1.55;margin:0 0 34px;max-width:350px}
+#sky .sub span{font-family:monospace;color:#8595ac;font-size:.94em;padding-right:12px}
+#sky .go{color:#062323;background:var(--a);font-weight:650;letter-spacing:.05px;padding:0 28px;height:54px;font-size:16px;border-radius:28px;box-shadow:0 6px 38px #43f9ce21,inset 0 1px #ffffff80;gap:17px}
+#sky .go svg{fill:currentColor;width:18px}
+#sky .go:hover{box-shadow:0 0 35px #7fffe541;transform:translateY(-2px);filter:brightness(1.09)}
+#sky .go:disabled{background:#394454;color:#99acbb;box-shadow:none}
+#sky .subnav{display:flex;gap:5px;margin-top:28px}
+#sky .subnav button{padding:7px 8px;font-size:13px}
+#sky .subnav button:first-child{margin-left:-7px}
+#sky .subnav svg{width:17px}
+#sky .foot{bottom:4%;border-top:1px solid #c2daff1a;padding-top:20px}
+#sky .foot small{font-size:11px;color:#8f9cb4;letter-spacing:1.7px}
+#sky .rail{gap:14px}
+#sky .rail button{font-size:13px}
+#sky .rail strong{color:#eef6ff;font:14px monospace}
+#sky .rail svg{width:17px}
+#sky .track{display:flex;align-items:center;gap:6px}
+#sky .track button{padding:9px;font-size:14px}
+#sky .track svg{width:17px}
+#sky .meter{height:22px;display:flex;gap:3px;align-items:center;padding-right:6px}
+.meter i{display:block;height:15px;width:2px;background:var(--a);animation:meter .74s ease-in-out infinite alternate}
+@keyframes meter{to{transform:scaleY(.18)}}
+#sky .muted i{animation:none;transform:scaleY(.17)}
+#sky .pop{animation:rise .42s cubic-bezier(.17,.7,.18,1) both}
+@keyframes rise{from{opacity:0;translate:0 12px}}
+#sky .list{display:grid;gap:3px;max-width:360px}
+#sky .list button{padding:13px 8px;text-align:left;justify-content:flex-start;border-radius:6px;font-size:16px}
+#sky .list button.selected{color:var(--a)}
+#sky .list button svg{width:19px}
+#sky .list button span{margin-left:auto;color:#93a5ba}
+#sky .list button:hover{padding-left:16px}
+#sky .railCenter{position:absolute;left:50%;transform:translateX(-50%)}
+#sky .switch{display:flex;gap:7px}
+#sky .switch button{font:12px monospace;color:#8294ad;letter-spacing:1px}
+#sky .switch .on{color:var(--a)}
+dialog{width:min(510px,93vw);padding:32px;border:1px solid #aecaff32;background:#101723f5;box-shadow:0 30px 120px #0008;border-radius:22px}
+dialog button{border:1px solid #cfebff12;background:#d1e4ff08;border-radius:10px;padding:12px 15px}
+dialog h2{font-size:26px;letter-spacing:-.8px;line-height:1.3}
+dialog input,dialog textarea{border:1px solid #b2cfff25;border-radius:10px}
+dialog #close{border-radius:50%;padding:8px;width:36px;height:36px}
+#join,#create,#make{background:var(--m);color:#081721;font-weight:600}
+#prefs{display:grid;grid-template-columns:1fr 1fr;gap:4px}#prefs label,#skipTrack{grid-column:1/-1}
+#prefs button{font-size:13px}#prefs .lit{color:var(--m);border-color:color-mix(in srgb,var(--m) 30%,transparent)}
+#prefs .swatch{width:20px;height:20px;border-radius:50%}
+#vol{padding:0}
+#extra{max-width:94vw;overflow:auto;white-space:nowrap}
+@media(max-width:930px){#sky .crew span,.word sup,#sky .railCenter{display:none}#sky .crew{padding:11px}#sky nav{gap:7px}#sky nav button{font-size:13px}#copyPanel{left:5%;width:37%}#sky .subnav{flex-wrap:wrap}}
+@media(max-width:680px) and (orientation:portrait){
+#sky .mast{top:10px}#sky nav{top:47px;gap:20px}
+#sky .foot{bottom:10px;padding-top:9px}#sky .track{gap:0}#sky .meter{display:none}#sky .track button{max-width:34vw;overflow:hidden;font-size:11px;padding:4px}
+#sky .rail{gap:5px}#sky .rail button{padding:5px;font-size:12px}#sky .circle{width:36px;height:36px}#sky .crew{padding:7px}
+#copyPanel{width:94%;left:3%;top:auto;bottom:82px;transform:none;text-align:center}
+#sky h1,#sky h1.long{font-size:36px;margin:8px 0}
+#sky .eyebrow,.cluster,#sky .subnav{justify-content:center}
+#sky .eyebrow:before{display:none}#sky .sub{margin:0 auto 13px;font-size:14px}
+#sky .go{height:45px;font-size:15px}
+#sky .subnav{margin-top:6px}#sky .list{margin:auto;display:grid;grid-template-columns:1fr 1fr;max-width:100%;gap:4px}
+#sky .list button{font-size:13px;white-space:normal;gap:5px;padding:9px 5px}
+#sky .list button span{display:none}#sky .list button svg{width:14px}
+#sky .word{font-size:19px}#sky .word svg{width:30px}
+}
+@media(max-height:610px) and (orientation:landscape){#sky .mast{top:5px}#sky .foot{bottom:6px;padding-top:6px}#sky .sub{margin-bottom:10px}#sky h1{font-size:36px;margin:5px 0}#sky .subnav{margin-top:5px}#sky .list{grid-template-columns:1fr 1fr}#sky .list button{font-size:12px;padding:8px}#sky .list button span{display:none}#sky .go{height:42px}#copyPanel{width:43%}}
+#extra select{background:#202838;color:#c4e4ef;border:1px solid #495469;border-radius:8px;font:14px "Noto Sans",sans-serif;padding:7px 8px;max-width:38vw}
+#rows label:nth-child(3){color:var(--g)}
+@media(max-width:650px){#extra button{font-size:12px;padding:8px 6px}#extra select{font-size:12px}#rows label{font-size:17px}#rows input{font-size:17px}}
+.lobbyHead{display:flex;align-items:center;gap:12px;color:var(--m);font:11px monospace;letter-spacing:2px;margin-bottom:20px}
+.lobby h2{font-size:30px;margin:0 0 24px}
+.lobby label{font-size:13px;color:#a9b5cb}.lobby input{margin:9px 0 16px;font-size:17px;height:50px;padding:0 16px}
+.lobby input:focus{border-color:var(--m);box-shadow:0 0 0 3px #74fedd12}
+.lobby #create{width:100%;margin:0;height:50px;font-weight:650}
+.rule{display:flex;align-items:center;gap:15px;font-size:12px;color:#96a5bf;margin:23px 0}
+.rule:before,.rule:after{content:'';height:1px;flex:1;background:#c7ecff1c}
+.joinRow,.buttons{display:flex;align-items:center;gap:9px}
+.joinRow #code,.joinRow button{margin:0;height:50px;font-size:15px;letter-spacing:1px;min-width:0}
+.lobby small{font:12px/1.6 "Noto Sans",sans-serif;letter-spacing:.3px}
+#members{margin:20px 0 26px}#members div{display:flex;gap:14px;align-items:center;border-bottom:1px solid #bbccee17;padding:12px 0}
+#members small{margin-left:auto;text-align:right}
+#members i{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;color:var(--m);background:#71ffde17;font-style:normal}
+#members div+div i{color:#cba4ff;background:#cba4ff19}
+#quality{color:#ffca73;font-size:13px}#quality.ok{color:#76eacd}
+#copy{display:flex;justify-content:space-between;width:100%;letter-spacing:2px;margin:8px 0}
+#net{font-size:13px;color:#c0cbe0}#leave{margin-left:auto;color:#ff9ca8}
+#retry[hidden]{display:none}
+@media(max-width:500px){dialog{padding:20px}.lobby #copy{font-size:15px}.buttons button{font-size:12px;padding:9px}#members strong{max-width:125px;overflow:hidden;text-overflow:ellipsis}}
 </style>
 <canvas></canvas>
 <header><div id="brand"><svg viewBox="0 0 40 40"><path stroke-width="3.5" d="M3 29C13 29 12 8 21 8S24 31 37 12"/><circle cx="8" cy="14" r="2" fill="currentColor"/></svg><span>Функция</span></div>
@@ -100,7 +209,7 @@ async function channelId(bytes,purpose){
 // Public brokers only transport encrypted frames. No retained messages.
 function backupRoom(id,bytes,onAvailable,onLink,onBusy){
  let clients=[],active=true,selected=null,last=Date.now(),counter=0,chain=Promise.resolve(),rx=Promise.resolve()
- let me=crypto.randomUUID(),isHost=host,key,topic
+ let retired=new Set(),me=crypto.randomUUID(),isHost=host,key,topic
  function valid(){return active&&session===id}
  function post(client,to,kind,body){
  if(!client?.connected)return
@@ -116,7 +225,7 @@ function backupRoom(id,bytes,onAvailable,onLink,onBusy){
  const c={open:true,relay:true,who,client,
  on:(k,f)=>handlers[k]=f,
  send:v=>{if(c.open)post(client,who,'data',v)},
- close:()=>{if(!c.open)return;post(client,who,'bye');c.open=false;selected=null;handlers.close?.()},
+ close:()=>{if(!c.open)return;post(client,who,'bye');c.open=false;retired.add(who);if(retired.size>48)retired.delete(retired.values().next().value);selected=null;handlers.close?.()},
  receive:m=>{
  if(Array.isArray(m.body)||m.kind==='ping'){if(m.num<=viewSeen)return;viewSeen=m.num}else{if(m.num<=seen)return;seen=m.num}
  last=Date.now()
@@ -133,7 +242,8 @@ function backupRoom(id,bytes,onAvailable,onLink,onBusy){
  let m=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))))
  if(!valid()||!m||typeof m.from!=='string'||!Number.isSafeInteger(m.num))return
  if(isHost&&m.kind==='join'){
- if(selected?.who===m.from)return
+ if(retired.has(m.from)||selected?.who===m.from)return
+ if(link?.open&&partnerTag&&m.body===partnerTag)link.close()
  if(link?.open){post(client,m.from,'busy');return}
  make(client,m.from);return
  }
@@ -142,7 +252,7 @@ function backupRoom(id,bytes,onAvailable,onLink,onBusy){
  if(!isHost&&!selected&&m.kind==='welcome'&&!link?.open)return make(client,m.from)
  if(selected?.client===client&&selected.who===m.from)selected.receive(m)
  }
- function invite(client){if(valid()&&!isHost&&!link?.open)post(client,'','join')}
+ function invite(client){if(valid()&&!isHost&&!link?.open)post(client,'','join',sessionTag)}
  async function setup(){
  topic='fn/rooms/5/'+await channelId(bytes,'topic')+'/'
  key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',bytes),'AES-GCM',false,['encrypt','decrypt'])
@@ -156,16 +266,16 @@ function backupRoom(id,bytes,onAvailable,onLink,onBusy){
  onAvailable();invite(c)
  }))
  c.on('message',(t,b)=>{if(valid()&&t.startsWith(topic))rx=rx.then(()=>read(c,b)).catch(()=>{})})
- c.on('offline',()=>{if(selected?.client===c)selected.close()})
+ c.on('offline',()=>{setTimeout(()=>{if(valid()&&!c.connected&&selected?.client===c)selected.close()},5500)})
  }
  }
  setup().catch(()=>{})
  let timer=setInterval(()=>{
  if(!valid())return
- if(selected){if(Date.now()-last>20000)selected.close();else post(selected.client,selected.who,'ping')}
+ if(selected){if(!document.hidden&&Date.now()>wakeUntil&&Date.now()-last>35000)selected.close();else post(selected.client,selected.who,'ping')}
  else if(!isHost)clients.forEach(invite)
  },1600)
- return {stop(){active=false;clearInterval(timer);chain.finally(()=>clients.forEach(c=>c.end(false)))}}
+ return {stop(){active=false;clearInterval(timer);chain.finally(()=>clients.forEach(c=>c.end(true)))}}
 }
 
 const funcs={sin:Math.sin,cos:Math.cos,tan:Math.tan,tg:Math.tan,asin:Math.asin,acos:Math.acos,atan:Math.atan,abs:Math.abs,sqrt:Math.sqrt,ln:Math.log,log:Math.log10,exp:Math.exp,cbrt:Math.cbrt}
@@ -176,6 +286,7 @@ function parse(s){
  function expr(min=0,bar=false){
  let f,c=a[i++]
  if(c==='-'||c==='+'){let b=expr(3,bar);f=c==='-'?x=>-b(x):b}
+ else if(c==='t')f=()=>simTime
  else if(c==='x')f=x=>x
  else if(c==='e'||c==='pi'||Number.isFinite(+c)){let v=c==='e'?Math.E:c==='pi'?Math.PI:+c;f=()=>v}
  else if(c==='('||c==='|'||Object.hasOwn(funcs,c)){
@@ -370,17 +481,17 @@ const pad=x=>String(x).padStart(2,'0'),fmt=x=>String(Math.round(x*100)/100)
 function note(s,color=mint){$('#status').textContent=s;$('#status').style.color=color}
 function load(j,shared){
  if(ready&&!host&&!receiving){sendGame('pick',{j,d:j===159?definition(j,custom):undefined});return}
- loading=true
+ sky.hidden=true;loading=true
  $('#coords').textContent=''
  n=j;L=shared||(j>=156?special(j):levels[j]);if(j<156)save.n=j;
- attempts=0;historyStack=[];mint=colors[Math.floor(j/6)%13];document.body.style.setProperty('--m',mint);toolsForMode();enterAudio();persist()
+ attempts=0;historyStack=[];tint();toolsForMode();enterAudio();persist()
  L.goals.forEach(g=>{delete g.at;g.y=g.base});born=now;transition=0;hint=0;particles=[];drag=null
  $('#stage').innerHTML=(j>=156?L.name:'<span><small>'+pad(j+1)+' / 156</small>　'+L.name+'  ⌄</span>')+'<div id="bars">'+Array.from({length:6},(_,i)=>'<i class="'+(i<=j%6?'lit':'')+'"></i>').join('')+'</div>'
  $('#rows').innerHTML=L.start.split(';').map(()=>'<label>y = <input aria-label="Функция" spellcheck="false" autocomplete="off"></label>').join('')
  inputs=[...document.querySelectorAll('#rows input')];if(n<18)inputs[0].className='short'
  inputs.forEach((e,i)=>{e.maxLength=160;e.onbeforeinput=()=>{if(!run){historyStack.push(inputs.map(v=>v.value));if(historyStack.length>60)historyStack.shift()}};e.oninput=()=>{if(!run){update()}};e.onkeydown=a=>{if((a.ctrlKey||a.metaKey)&&a.code==='KeyZ'&&!a.shiftKey&&historyStack.length&&!run){a.preventDefault();let h=historyStack.pop();inputs.forEach((v,k)=>v.value=h[k]);update();return}
  if(a.key==='Tab'&&inputs.length===1&&selectNext(e,a.shiftKey))a.preventDefault();if(a.key==='Enter'){a.preventDefault();e.blur();launch()}}})
- reset();center();loading=false;publishLevel()
+ reset();setupLab();center();loading=false;publishLevel()
 }
 function selectNext(e,back=false,first=false){
  let numbers=[...e.value.matchAll(/\d+(?:[.,]\d+)?/g)]
@@ -411,7 +522,7 @@ function update(){
  if(run)return
  localEdit()
  run=null;failed=false;dirty=true;note('');invalid=false
- try{let next=transform(inputs.map(e=>parse(e.value)));retarget(next);fs=next;edit=now}
+ try{let next=transform(inputs.map(e=>{if(![157,174].includes(n)&&/(^|[^a-z])t(?![a-z])/i.test(e.value))throw Error();return parse(e.value)}));retarget(next);fs=next;edit=now}
  catch{invalid=true;if(inputs.some(e=>e.value.trim()))note('Допиши формулу',gold)}
  if(invalid){tally(0);$('#play').classList.remove('ready')}else preview()
 }
@@ -431,6 +542,7 @@ function evaluate(){
  let cost=inputs.reduce((t,e)=>t+e.value.replace(/\s/g,'').length,0);let excess=L.limit&&cost>L.limit;return {sorted,ok,gates,cost,excess,blocked:excess||L.boxes.some(b=>fs.some(f=>!clear(f,b)))}
 }
 function launch(){
+ if(n===174||n===175)return beginLab()
  if(n===161)return toggleScan()
  if(run||invalid)return;if(L.free)return snapshot()
  if(ready&&!host&&!receiving){sendGame('try');return}
@@ -476,8 +588,9 @@ function tick(){
  if(transition>=1&&(!ready||host)){if(n>=159||n===155){load(save.n);modes()}else load(n===156?156:n+1)}}
 }
 function show(html){$('article').innerHTML=html;modal.showModal();musicToggle()}
-$('#stage').onclick=()=>musicMode()?songMenu():choose;$('#menu').onclick=modes
-$('#help').onclick=()=>{if(n===161){show('<h2>Голос графика</h2><p>Точка идёт от −5 до 5. В режиме «Ноты» она считывает высоту через равные интервалы. Нажми «Ноты», чтобы переключиться на непрерывный звук. Попробуй 2sin(x), |x|−2 или 2/x.</p>');return}if(L.free){show('<h2>'+L.name+'</h2><p>'+L.tip+'</p><p>Для выхода из режима обоев нажми Esc или дважды коснись экрана. Видео записывается до 20 секунд.</p>');return}
+$('#stage').onclick=()=>musicMode()?songMenu():launchMenu;$('#menu').onclick=launchMenu
+$('#help').onclick=()=>{if([157,174,175].includes(n)){show('<h2>'+L.name+'</h2><p>'+$('#tip').textContent+'</p><p>'+(n===174?'Выбери механизм, измени функцию и нажми ▶. Шар падает под действием гравитации. Для лазера отрази луч в кольцо, попробуй y = 0. В каскаде за каждую половину поля отвечает своя формула.':n===175?'Верхняя строка играет бас, средняя задаёт мелодию. В нижней строке удар звучит, если значение функции положительно. Нажми ▶ для прослушивания или WAV для сохранения.':'Выбирай тип построения. В режиме области окрашиваются точки между нижней и верхней границами. Время t измеряется в секундах. В параметрическом режиме x пробегает от 0 до 2π.')+'</p><button id="shareLab">Код сцены</button>');$('#shareLab').onclick=worldCode;return}
+ if(n===161){show('<h2>Голос графика</h2><p>Точка идёт от −5 до 5. В режиме «Ноты» она считывает высоту через равные интервалы. Нажми «Ноты», чтобы переключиться на непрерывный звук. Попробуй 2sin(x), |x|−2 или 2/x.</p>');return}if(L.free){show('<h2>'+L.name+'</h2><p>'+L.tip+'</p><p>Для выхода из режима обоев нажми Esc или дважды коснись экрана. Видео записывается до 20 секунд.</p>');return}
  show('<h2>'+L.name+'</h2><p>'+$('#tip').textContent+'</p><p><b>Enter</b> или ▶ запускает проверку. Впиши число или измени всю формулу. Верное попадание зажигает кольцо. Tab выделяет следующее число. Ctrl+Z отменяет ввод.</p><p>Тяни фон для перемещения, крути колесо для масштаба. Наведи курсор на цель, чтобы увидеть координаты.</p>'+(n<18?'':'<p>Степень x^2, модуль |x|, sqrt, cbrt, sin, cos, tan, exp, ln, log, pi, e.</p><button id="shape">Вставить заготовку вместо моей формулы</button>')+'<button id="hint">Показать '+(hint?'решение':'подсказку')+'</button><p id="answer"></p>')
  if($('#shape')){
  $('#shape').disabled=!!run
@@ -495,16 +608,16 @@ $('#help').onclick=()=>{if(n===161){show('<h2>Голос графика</h2><p>�
  $('#hint').onclick=()=>{$('#answer').textContent=hint++?L.answer.replace(';','  и  '):(['Сколько клеток от середины до колец?','Оставь минус и попробуй другую цифру.','Что произойдёт, если вычесть больше?','Можно вычесть больше, чем было в начале.','Между линией и кольцами одна клетка.','Чем больше число после /, тем ниже луч.','Что станет с концами луча, если удвоить число?','Попробуй сделать склон положе.','Число после / меняет наклон.','Что изменится, если прибавить больше?','Посмотри, где линия проходит через середину.','Сначала зажги кольцо на центральной оси, потом меняй число перед x.','Посмотри на дно чаши.','Арка должна быть выше стены.','Число после / меняет ширину чаши.','Попробуй опустить угол.','Найди место, где угол касается горизонтали.','Одно число двигает пик вверх, другое — вбок.'][n]||'Попробуй форму '+L.answer.replace(/\d+(\.\d+)?/g,'a').replace(';','  и  ')+'. Подбери числа на месте букв a.');$('#hint').textContent='Показать решение'}
 }
 $('#close').onclick=()=>modal.close()
-$('#reset').onclick=()=>{if(!run){historyStack=[];reset()}}
+$('#reset').onclick=()=>{if(!run){historyStack=[];reset();setupLab()}}
 $('#play').onclick=launch
-window.onkeydown=e=>{if(!modal.open&&e.target===document.body&&e.key==='Enter')launch()}
+window.onkeydown=e=>{if(sky.hidden&&!modal.open&&e.target===document.body&&e.key==='Enter')launch()}
 
 let W,H,z,X,Y,tx,ty,tz,vx=0,vy=0,pointer=[-100,-100],last=0
 const smooth=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
 function center(){
  let max=Math.max(3.45,...L.goals.map(g=>Math.abs(g.base)+(g.k==='M'?.9:0)))
- tz=Math.min(W/13,(H-(inputs.length===2?292:252))/(2*max),110)
- tz=Math.max(11,tz);tx=W/2;ty=H/2-(inputs.length===2?54:34);vx=vy=0
+ tz=Math.min(W/13,(H-(inputs.length===3?360:inputs.length===2?292:252))/(2*max),110)
+ tz=Math.max(11,tz);tx=W/2;ty=H/2-(inputs.length===3?85:inputs.length===2?54:34);vx=vy=0
  if(!z){z=tz;X=tx;Y=ty}
 }
 function resize(){
@@ -538,13 +651,13 @@ function burst(g){
 }
 function animate(ms){
  let dt=Math.min(50,ms-last);last=ms
- if((!modal.open||ready)&&!document.hidden){
+ if(((!modal.open&&sky.hidden)||ready)&&!document.hidden){
  now+=dt/1000;particlesScale=Math.min(1,Math.max(.25,particlesScale+(dt>24?-.04:.003)))
  if(!drag){tx+=vx*dt;ty+=vy*dt;vx*=Math.exp(-dt/115);vy*=Math.exp(-dt/115)}
  let k=1-Math.exp(-dt/(drag?25:90))
  if(Math.abs(tx-X)+Math.abs(ty-Y)+Math.abs(tz-z)>.002){
  X+=(tx-X)*k;Y+=(ty-Y)*k;z+=(tz-z)*k;dirty=true}
- tick();draw()
+ advanceLab();tick();draw()
  }
  requestAnimationFrame(animate)
 }
@@ -589,29 +702,15 @@ const total=levels.length
 let custom=null,attempts=0,historyStack=[],artKind=0,recorder
 save.stars??={};save.best??={}
 function special(j){
+ if(j===174)return {name:'Механизмы',start:presets[example],free:true,goals:[],boxes:[]}
+ if(j===175)return {name:'Студия',start:'sin(x);2cos(x);cos(5x)',tip:'Три дорожки · x от −5 до 5 · 32 шага',goals:[],boxes:[],free:true}
  if(j>=161)return songLevel(j)
  if(j===156)return endless()
- if(j===157)return {name:'Песочница',start:'sin(x);cos(x)',goals:[],boxes:[],free:true,tip:'Две свободные кривые · ▶ сохраняет кадр'}
+ if(j===157)return {name:'Песочница',start:models[labChoice],goals:[],boxes:[],free:true,tip:'Две свободные кривые · ▶ сохраняет кадр'}
  if(j===158)return {name:'Симфония функций',start:'3cos(5x)',goals:[],boxes:[],free:true,tip:'Меняй формулу · ▶ сохраняет кадр'}
  if(j===159)return custom
  let day=Math.floor(Date.now()/86400000)
  return {...levels[78+day%78],name:'Задача дня'}
-}
-function modes(){
- show('<h2>Играть</h2><div id="choices"></div><p id="prefs"></p><small>Пройдено '+(save.open+save.main+Object.keys(save.extra).length)+' / 156　 ·　 ✧ '+Object.keys(save.stars).length+'</small>')
- function item(t,cb,where='#choices'){
- let b=document.createElement('button');b.textContent=t;b.onclick=cb;$(where).append(b)
- }
- item('♫ Голос графика',()=>{modal.close();load(161)});item('♫ 12 мелодий',songMenu)
- item('✧  Созвездия',choose);item('◉  Вместе',rooms)
- for(let [j,s] of [[160,'Задача дня'],[156,'∞ Орбита · '+save.score],[157,'Песочница'],[158,'Симфония функций']])item(s,()=>{modal.close();load(j)})
- item('Редактор',editor);item('Минимализм',()=>{modal.close();load(96)})
- item('Испытания',()=>{modal.close();load(78)})
- for(let [k,t] of [['fx','Частицы'],['labels','Координаты'],['quiet','Меньше движения'],['music','Кольца'],['bg','Музыка'],['notes','Ноты'],['arrange','Аккомпанемент']])item(t+' · '+(save[k]?'вкл':'выкл'),()=>{save[k]=!save[k];if(k==='music'&&save.music){ac??=new AudioContext();ac.resume();chime(0)}persist();musicToggle();modes()},'#prefs')
- let skip=document.createElement('button');skip.id='skipTrack';skip.textContent='♫ '+songNames[trackIndex]+'  ›';skip.title='Следующая композиция';skip.onclick=nextTrack;$('#prefs').append(skip)
- let vol=document.createElement('label');vol.innerHTML='Громкость фона <input type="range" min="0" max="70" id="vol">';$('#prefs').append(vol)
- $('#vol').value=save.vol;$('#vol').oninput=e=>{save.vol=+e.target.value;persist();musicToggle()}
- item('Продолжить',()=>modal.close(),'#prefs')
 }
 function choose(){
  show('<h2>Созвездия</h2><div id="atlas"></div>')
@@ -672,25 +771,65 @@ cv.ondblclick=()=>document.body.classList.remove('wall')
 // One private two-player room. Send world coordinates, never screen content.
 let peer=null,link=null,room='',host=false,remote=null,watch=false,roomState='',guestCode='',roomTimer,session=0
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+let retryTimeout=0,retryCount=0,recovering=false,everJoined=false,lastReceive=0,lastNick='',latency=0,wakeUntil=0,sessionTag=crypto.randomUUID(),partnerTag=''
+function scheduleJoin(instant=false){
+ if(!room||host||ready)return
+ clearTimeout(retryTimeout)
+ recovering=true
+ let code=room,id=session
+ const delay=instant?0:Math.min(8000,700*2**Math.min(4,retryCount++))
+ roomState=navigator.onLine?'Восстанавливаем связь…':'Нет сети · ждём подключения'
+ roomButton()
+ retryTimeout=setTimeout(()=>{
+ if(session!==id||ready)return
+ if(!navigator.onLine){scheduleJoin();return}
+ connectRoom(code,true)
+ },delay)
+}
+function repaintStatus(){
+ let s=$('#quality')
+ if(!s)return
+ s.textContent=ready?(link?.relay?'Резервный канал':'Прямая связь')+(latency?' · '+latency+' мс':''):host?'Комната открыта':recovering?'Повторное подключение':'Подключение'
+ s.classList.toggle('ok',ready)
+}
 function roomButton(){
  $('#together').classList.toggle('online',!!remote)
- $('#together span').textContent=room||'Вместе'
+ $('#together span').textContent=room?(recovering?'Переподключение…':ready?otherNick:'Комната'):'Вместе'
  $('#together').title=roomState||'Играть вдвоём'
+ if($('.crew span'))$('.crew span').textContent=room?'Комната':'Вместе'
  if($('#net'))$('#net').textContent=roomState
  if($('#visit')){$('#visit').disabled=!remote||!ready;$('#visit').textContent=otherNick?'Камера · '+otherNick:'Камера'}
- if($('#members'))$('#members').textContent=[myNick,otherNick].filter(Boolean).join('  ·  ')
+ if($('#retry'))$('#retry').hidden=host||ready
+ if($('#members')){
+ $('#members').replaceChildren()
+ for(let [nick,desc] of [[myNick,host?'Вы · создатель':'Вы'],[otherNick||lastNick||'Свободное место',ready?(host?'В сети':'Создатель'):'Ожидание']]){
+ let row=document.createElement('div'),a=document.createElement('i'),v=document.createElement('strong'),d=document.createElement('small')
+ a.textContent=nick.slice(0,1).toUpperCase();v.textContent=nick;d.textContent=desc;row.append(a,v,d);$('#members').append(row)
+ }
+ }
+ repaintStatus()
 }
-function disconnect(){
+function disconnect(keep=false){
+ clearTimeout(retryTimeout)
+ if(!keep){recovering=false;retryCount=0;everJoined=false;lastNick='';partnerTag='';latency=0}
  roomReset();session++;clearTimeout(roomTimer);link?.close();relay?.stop();relay=null;peer?.destroy()
- room='';remote=link=peer=null;watch=false;roomState='';roomButton()
+ room='';remote=link=peer=null;roomState='';roomButton()
 }
-function failRoom(msg){disconnect();roomState=msg;roomButton();if(!modal.open||$('#members'))rooms()}
+function failRoom(msg){
+ if(!host&&room&&everJoined){scheduleJoin();return}
+ disconnect();roomState=msg;roomButton();if(!modal.open||$('#members'))rooms()
+}
 function rooms(){
- show('<h2>Вместе</h2>'+(room?'<p id="members"></p><small>Код комнаты</small><br><button id="copy">'+room+'　⧉</button><p id="net"></p><button id="visit">Камера</button><button id="leave">Выйти</button>':'<p>Общая формула и прохождение. Камеры независимы.</p><label>Твой ник<input id="nick" maxlength="18" placeholder="Ник" autocomplete="off"></label><button id="create">Создать комнату</button><p>или введи код комнаты</p><input id="code" maxlength="40" placeholder="Код комнаты" autocomplete="off"><button id="join">Войти</button><p id="net"></p><small>WebRTC или зашифрованная передача через EMQX и Mosquitto. Собеседнику может быть виден твой IP.</small>'))
+ show('<div class="lobby"><div class="lobbyHead">'+$('#together svg').outerHTML+' СОВМЕСТНАЯ ИГРА</div><h2>'+(room?'Комната':'Играть вместе')+'</h2>'+(room?'<div id="quality"></div><div id="members"></div><small>КОД ПРИГЛАШЕНИЯ</small><button id="copy" title="Скопировать код"><span></span>'+icon('M8 8h12v13H8zM4 16H3V3h12v2')+'</button><p id="net"></p><div class="buttons"><button id="visit">Камера</button><button id="retry">Повторить</button><button id="leave">Выйти</button></div>':'<label>Твой ник<input id="nick" maxlength="18" placeholder="Как тебя называть?" autocomplete="off"></label><button id="create">'+sym('more')+' Создать комнату</button><div class="rule">или по коду</div><div class="joinRow"><input id="code" maxlength="40" placeholder="Код комнаты" autocomplete="off"><button id="join">Войти '+sym('right')+'</button></div><p id="net" role="status"></p><small>Общая формула, независимые камеры. WebRTC может раскрывать IP участникам. Резервный канал через EMQX и Mosquitto.</small>')+'</div>')
  if(room){
- $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(room);$('#copy').textContent=room+' ✓'}catch{let sel=getSelection();sel.selectAllChildren($('#copy'))}}
- $('#leave').onclick=()=>{disconnect();rooms()}
- $('#visit').onclick=()=>{if(!remote||run)return;modal.close();follow();note(otherNick+' · '+remote.title);setTimeout(()=>{if(!run)note('')},2400)}
+ $('#copy span').textContent=room.match(/.{1,4}/g).join(' ')
+ $('#copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(room);$('#net').textContent='Код скопирован';setTimeout(roomButton,1600)}
+ catch{let sel=getSelection();sel.selectAllChildren($('#copy span'))}
+ }
+ $('#retry').onclick=()=>scheduleJoin(true)
+ $('#leave').onclick=()=>{link?.open&&sendGame('leave');disconnect();rooms()}
+ $('#visit').onclick=()=>{if(!remote||run)return;sky.hidden=true;modal.close();follow();note(otherNick+' · '+remote.title);setTimeout(()=>{if(!run)note('')},2400)}
  }else{
  $('#nick').value=save.nick||'';$('#nick').focus();$('#create').onclick=()=>connectRoom('')
  $('#code').value=guestCode
@@ -699,13 +838,14 @@ function rooms(){
  }
  roomButton()
 }
-function connectRoom(code){
- let typed=$('#nick').value.trim()
+function connectRoom(code,resume=false){
+ let typed=resume?myNick:$('#nick').value.trim()
  if(!validNick(typed)){$('#net').textContent='Введи ник до 18 знаков. Подойдут буквы, цифры, пробел, точка, дефис и _';$('#nick').focus();return}
  myNick=typed;save.nick=myNick;persist()
- disconnect();let id=session
+ disconnect(resume);let id=session
  host=!code;room=code||Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>alphabet[v%32]).join('')
- roomState='Подключение…';rooms()
+ roomState=resume?'Восстанавливаем связь…':'Подключение…'
+ if(!resume||$('#members'))rooms();else roomButton()
  const legacy=room.length===8,codeBytes=new TextEncoder().encode('function-room:5:'+room)
  let signal=false,brokerReady=false,trying=false,issue='',directTimer
  const active=()=>session===id
@@ -748,10 +888,14 @@ function connectRoom(code){
  if(!active()||link?.open)return
  signal=true
  if(host)waiting()
- else if(!link&&!trying)attach(current.connect(key,{reliable:true,serialization:'json'}))
+ else if(!link&&!trying)attach(current.connect(key,{reliable:true,serialization:'json',metadata:{tag:sessionTag}}))
  })
  current.on('connection',c=>{
- if(!host||!active()||link?.open){c.close();return}
+ if(!host||!active()){c.close();return}
+ if(link?.open){
+ if(!partnerTag||partnerTag!==c.metadata?.tag){c.close();return}
+ let prev=link;link=null;prev.close();remote=null;roomReset()
+ }
  if(link){let prev=link;link=null;prev.close()}
  attach(c)
  })
@@ -762,24 +906,37 @@ function connectRoom(code){
  link=c
  c.on('open',()=>{
  if(!active()||link!==c)return
- clearTimeout(directTimer);clearTimeout(roomTimer)
+ lastReceive=Date.now();clearTimeout(directTimer);clearTimeout(roomTimer)
  status('Синхронизация…')
- sendGame('hello',{nick:myNick});sendView()
+ sendGame('hello',{nick:myNick,tag:sessionTag});sendView()
  roomTimer=setTimeout(()=>{if(active()&&link===c&&!ready)c.close()},9000)
  })
  c.on('data',v=>{
  if(id!==session||link!==c)return
- if(!Array.isArray(v)){receiveGame(v);return}
+ lastReceive=Date.now()
+ if(!Array.isArray(v)){
+ if(v?.type==='ping'){sendGame('pong',{at:v.at});return}
+ if(v?.type==='pong'){latency=Math.max(1,Math.round(Date.now()-v.at));repaintStatus();return}
+ if(v?.type==='leave'){everJoined=false;partnerTag='';lastNick='';if(!host){disconnect();roomState='Создатель закрыл комнату';rooms()}else c.close();return}
+ if(v?.type==='hello'&&validNick(v.nick)){
+ everJoined=true;recovering=false;retryCount=0;clearTimeout(retryTimeout)
+ lastNick=v.nick;partnerTag=typeof v.tag==='string'?v.tag:''
+ }
+ receiveGame(v);return}
  if(!ready||v.length!==7||!v.every(q=>Number.isFinite(q)&&Math.abs(q)<1e7))return
  let [x,y,a,b,w,h,j]=v
- if(w<=0||h<=0||!Number.isInteger(j)||j<0||j>173)return
+ if(w<=0||h<=0||!Number.isInteger(j)||j<0||j>175)return
  let first=!remote;clearTimeout(roomTimer)
  remote={x,y,a,b,w,h,n:j,px:remote?.px??x,py:remote?.py??y,title:j<156?'Уровень '+(j+1):'Свободный режим'}
- if(first&&modal.open&&$('#members')){modal.close();focusFormula()}
+ if(first&&modal.open&&$('#members')){sky.hidden=true;modal.close();focusFormula()}
  if(first||roomState!==otherNick+' · '+remote.title){roomState=otherNick+' · '+remote.title;roomButton()}
  })
- c.on('close',()=>{if(session!==id||link!==c)return;let joined=ready;remote=link=null;roomReset();if(host){roomState='Ждём подключения…';roomButton()}else if(!joined&&!c.relay)fallback();else failRoom('Соединение закрыто. Можно войти снова с тем же кодом.')})
- c.on('error',e=>{if(link===c)error(e)})
+ c.on('close',()=>{if(session!==id||link!==c)return;let joined=ready;remote=link=null;roomReset();clearTimeout(roomTimer)
+ if(host){roomState=everJoined?'Связь прервалась · ждём возврата':'Ждём подключения…';roomButton()}
+ else if(everJoined)scheduleJoin()
+ else if(!joined&&!c.relay){fallback();roomTimer=setTimeout(()=>{if(active()&&!ready)failRoom('Нет ответа. Проверь код комнаты.')},16000)}
+ else failRoom('Комната не ответила. Проверь код.')})
+ c.on('error',e=>{if(link===c){if(ready)c.close();else error(e)}})
  }
 }
 let lastFrame="",sentAt=0
@@ -805,7 +962,22 @@ function drawFriend(){
  ctx.fillStyle='#312541';ctx.beginPath();ctx.roundRect(14,14,nickWidth,25,8);ctx.fill();label(otherNick,14+nickWidth/2,31,'#eadfff',13);ctx.restore()
 }
 $('#together').onclick=rooms
-addEventListener('pagehide',disconnect)
+addEventListener('pagehide',()=>disconnect())
+function checkConnection(){
+ if(!room||!link?.open||!ready)return
+ if(Date.now()-lastReceive>30000&&Date.now()>wakeUntil&&!document.hidden){link.close();return}
+ sendGame('ping',{at:Date.now()})
+}
+setInterval(checkConnection,4500)
+function awake(){
+ wakeUntil=Date.now()+9000
+ if(!room)return
+ if(host&&peer?.disconnected&&!peer.destroyed)peer.reconnect()
+ if(!host&&recovering&&!ready)scheduleJoin(true)
+ else checkConnection()
+}
+addEventListener('online',awake)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake()})
 
 // The creator orders edits and starts checks. Acknowledgements protect newer local typing.
 let epoch=0,ack=0,pending=[],lastValues=[],receiving=false,loading=false,myNick='',otherNick='',ready=false
@@ -845,7 +1017,7 @@ function publishLevel(){
  lastValues=values();pending=[];ack=0
  if(!host||!ready)return
  epoch++
- sendGame('level',{j:n,d:definition(n,L),v:lastValues,phase:now-born,art:artKind})
+ sendGame('level',{j:n,d:definition(n,L),v:lastValues,phase:now-born,art:artKind,labChoice,example,bpm})
  if(run){publishCheck();if(run.won)sendGame("finish")}
 }
 function publishCheck(){
@@ -884,16 +1056,22 @@ function receiveGame(m){
  receiving=true
  try{
  if(!host&&m.type==='level'){
- if(!Number.isInteger(m.j)||m.j<0||m.j>173||!Number.isSafeInteger(m.epoch)||!Number.isFinite(m.phase))return
+ if(!Number.isInteger(m.j)||m.j<0||m.j>175||!Number.isSafeInteger(m.epoch)||!Number.isFinite(m.phase))return
  let shared=decodeLevel(m.j,m.d)
  epoch=m.epoch
  if(Number.isInteger(m.art)&&m.art>=0&&m.art<6)artKind=m.art
+ if(Number.isInteger(m.example)&&presets[m.example])example=m.example
+ if(Number.isInteger(m.labChoice)&&models[m.labChoice])labChoice=m.labChoice
+ if(Number.isInteger(m.bpm)&&m.bpm>=70&&m.bpm<=130)bpm=m.bpm
  load(m.j,shared);born=now-m.phase;applyValues(m.v)
  return
  }
  if(m.epoch!==epoch)return
+ if(m.type==='scene'&&Number.isInteger(m.i)&&m.i>=0&&(n===157&&m.i<4||n===174&&m.i<6))changeLab(m.i,false)
+ if(m.type==='tempo'&&n===175&&Number.isInteger(m.bpm)&&m.bpm>=70&&m.bpm<=130){bpm=m.bpm;$('#extra button').textContent=bpm+' BPM'}
+ if(m.type==='testLab'&&(n===174||n===175&&seqOn!==m.on))beginLab(false)
  if(host){
- if(m.type==='pick'&&(!run||run.won)&&Number.isInteger(m.j)&&m.j>=0&&m.j<=173){
+ if(m.type==='pick'&&(!run||run.won)&&Number.isInteger(m.j)&&m.j>=0&&m.j<=175){
  if(m.j<156&&!unlocked(m.j)){sendGame('locked');return}
  load(m.j,m.j===159?decodeLevel(159,m.d):undefined)
  }
@@ -1080,7 +1258,7 @@ const songs=[
 ]
 save.tunes??={};save.bg??=true;save.vol??=22;save.notes??=true
 let voice=null,scan=0,playing=false,rate=1,glide=false,lastStep=null,melodyBus,position=-5,previousFrame=0,lastAudio=-1
-const musicMode=()=>n>=161
+const musicMode=()=>n>=161&&n!==174
 const musicDeck=Array.from(document.querySelectorAll('audio[data-song]'))
 const songNames=musicDeck.map(m=>m.dataset.song)
 const gains=musicDeck.map(m=>Number(m.dataset.trim))
@@ -1144,7 +1322,7 @@ function mixDeck(){
 setInterval(mixDeck,70)
 function musicToggle(){
  if(!ac||!bgBus)return
- let on=save.bg&&!musicMode()&&!document.hidden
+ let on=save.bg&&(!sky.hidden||!musicMode())&&!document.hidden
  if(backgroundOn!==on){
  backgroundOn=on;clearTimeout(stopTimer)
  if(on){
@@ -1260,7 +1438,7 @@ function scanAudio(){
 }
 function scanDraw(){
  if(n===161)scanAudio()
- else if(n<162||!run)return
+ else if(n<162||n>173||!run)return
  let x=sx(position),y=invalid?NaN:sy(visibleFns[0](position))
  let g=ctx.createLinearGradient(x-48,0,x,0)
  g.addColorStop(0,mint+'00');g.addColorStop(1,mint+'12');ctx.fillStyle=g;ctx.fillRect(x-48,0,48,H)
@@ -1271,6 +1449,383 @@ function scanDraw(){
  let k=pitch(visibleFns[0](position)),name=['До','До♯','Ре','Ре♯','Ми','Фа','Фа♯','Соль','Соль♯','Ля','Ля♯','Си'][((k+4)%12+12)%12]
  label(name,x,y-23,'#efffff',14)
  }
+}
+
+const sky=document.createElement('div')
+sky.id='sky';sky.hidden=true;document.body.append(sky)
+const signs={play:'M6 4L20 12L6 20Z',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',skip:'M5 5l11 7-11 7zM19 5v14',set:'M4 7h8m4 0h4M4 17h4m4 0h8M16 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0M12 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0',map:'M4 7l6-3 5 3 6-3v14l-6 3-5-3-6 3zM10 4v14m5-11v14',spark:'M12 2Q12 12 2 12Q12 12 12 22Q12 12 22 12Q12 12 12 2Z',infty:'M12 12C0-5 0 29 12 12S24 29 12 12Z',edit:'M4 16L17 3l4 4-13 13H4zM14 6l4 4',wave:'M2 12Q7-5 12 12T22 12',ball:'M20 12a8 8 0 1 1-16 0a8 8 0 1 1 16 0M6 16l12-8',studio:'M3 8v8M8 4v16M13 8v8M18 2v20M22 10v4',note:'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0M20 16a3 3 0 1 1-6 0a3 3 0 1 1 6 0',more:'M3 12h18M12 3v18'}
+const sym=k=>icon(signs[k])
+let pageId=0,chapter=0,pick=0,skyHue,focusZoom=1,scrollOffset=0,skyFrame,skyCtx,skyPointer=[0,0],nodes=[],worldDrag,skyStamp=0,skyScale=1
+const portrait=()=>W<=680&&H>W
+function view(j){sky.hidden=true;modal.close();if(j!==n||j===156)load(j);else focusFormula();musicToggle()}
+function launchMenu(){modes(0)}
+function modes(page=0){
+ pageId=typeof page==='number'?page:0
+ if(sky.hidden){pick=n<156?n:save.n;chapter=Math.floor(pick/6);focusZoom=1;scrollOffset=0}
+ modal.close();document.body.classList.remove('wall');sky.hidden=false;musicToggle()
+ document.activeElement?.blur()
+ sky.innerHTML='<canvas id="space"></canvas><div class="mast"><div class="word">'+$('#brand svg').outerHTML+'Функция<sup>3.0</sup></div><nav>'+['Вселенная','Лаборатория','Музыка'].map((t,i)=>'<button class="'+(i===pageId?'selected':'')+'">'+t+'</button>').join('')+'</nav><div class="utility"><button class="crew" title="Вместе">'+$('#together svg').outerHTML+'<span>'+(room||'Вместе')+'</span></button><button class="circle" id="preferences" title="Настройки">'+sym('set')+'</button></div></div><div id="copyPanel"></div><div class="foot"><div class="track"><button id="listen" title="Фоновая музыка"><span class="meter">'+Array.from({length:6},(_,i)=>'<i style="animation-delay:-'+i*.21+'s"></i>').join('')+'</span><span id="titleTrack"></span></button><button title="Следующий трек" id="forward">'+sym('skip')+'</button></div><div class="rail railCenter"><small>ПРОЙДЕНО</small><strong>'+(save.open+save.main+Object.keys(save.extra).length)+' / 156</strong></div><div class="rail"><button title="Назад" class="circle" id="prevChapter">'+sym('left')+'</button><button id="indexMap">'+sym('map')+' Главы</button><button title="Вперёд" class="circle" id="nextChapter">'+sym('right')+'</button></div></div>'
+ skyCtx=$('#space').getContext('2d');sizeSky()
+ $('#preferences').onclick=preferences;$('.crew').onclick=rooms
+ $('#listen').onclick=()=>{save.bg=!save.bg;persist();musicToggle();radioLabel()}
+ $('#forward').onclick=()=>{nextTrack(true);radioLabel()}
+ $('#prevChapter').onclick=()=>moveChapter(-1);$('#nextChapter').onclick=()=>moveChapter(1)
+ $('#indexMap').onclick=choose
+ sky.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>modes(i))
+ const space=$('#space')
+ space.onpointerdown=e=>{worldDrag={x:e.clientX,y:e.clientY,offset:scrollOffset};space.setPointerCapture(e.pointerId)}
+ space.onpointermove=e=>{
+ skyPointer=[e.clientX/W-.5,e.clientY/H-.5]
+ space.style.cursor=nodes.some(b=>Math.hypot(b.x-e.clientX,b.y-e.clientY)<27)?'pointer':'grab'
+ if(worldDrag)scrollOffset=worldDrag.offset+(e.clientX-worldDrag.x)
+ }
+ space.onpointerup=e=>{
+ if(!worldDrag)return
+ let diff=e.clientX-worldDrag.x;worldDrag=null;scrollOffset=0
+ if(Math.abs(diff)>65){moveChapter(diff<0?1:-1);return}
+ let o=nodes.find(b=>Math.hypot(b.x-e.clientX,b.y-e.clientY)<27)
+ if(o&&pageId===0){if(pick===o.k&&unlocked(pick))view(pick);else{pick=o.k;panel()}}
+ }
+ space.onpointercancel=()=>{worldDrag=null;scrollOffset=0}
+ space.onwheel=e=>{e.preventDefault();focusZoom=Math.max(.52,Math.min(1.55,focusZoom*Math.exp(-e.deltaY*.001)))}
+ panel();radioLabel();cancelAnimationFrame(skyFrame);renderSky(performance.now())
+}
+function radioLabel(){
+ if(!$('#titleTrack'))return
+ $('#titleTrack').textContent=save.bg?songNames[trackIndex]:'Без музыки'
+ $('#listen').classList.toggle('muted',!save.bg)
+}
+function sizeSky(){
+ if(!skyCtx)return
+ skyScale=Math.min(devicePixelRatio,1.6);skyCtx.canvas.width=W*skyScale;skyCtx.canvas.height=H*skyScale;skyCtx.setTransform(skyScale,0,0,skyScale,0,0)
+}
+addEventListener('resize',()=>requestAnimationFrame(sizeSky))
+function moveChapter(dir){
+ if(save.ambience&&ac){let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(dir>0?160:380,t);o.frequency.exponentialRampToValueAtTime(dir>0?380:160,t+.38);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.022,t+.09);g.gain.exponentialRampToValueAtTime(.00001,t+.65);o.connect(g).connect(ac.destination);o.start();o.stop(t+.68)}
+ chapter=(chapter+dir+26)%26;pick=chapter*6
+ while(pick%6<5&&done(pick))pick++
+ if(pageId)modes();else panel()
+}
+function panel(){
+ let a=$('#copyPanel');a.replaceChildren();skyHue=save.tint||colors[chapter%13];sky.style.setProperty('--a',skyHue)
+ let name=chapters[chapter],open=unlocked(pick)
+ if(!pageId){
+ a.innerHTML='<div class="eyebrow">Глава '+pad(chapter+1)+' / 26</div><h1 class="'+(name.length>9?'long':'')+'">'+name+'</h1><div class="sub"><span>'+pad(pick+1)+'</span>'+levels[pick].name+'</div><div class="cluster"><button id="continue" class="go" '+(open?'':'disabled')+'>'+sym('play')+(open?(done(pick)?'Ещё раз':pick===0?'Играть':'Продолжить'):'Закрыто')+'</button>'+(n!==pick?'<button id="returnGame">К игре</button>':'')+'</div><div class="subnav"><button id="daily">'+sym('spark')+' Задача дня</button><button id="endless">'+sym('infty')+' Орбита</button></div>'
+ $('#continue').onclick=()=>view(pick);if($('#returnGame'))$('#returnGame').onclick=()=>view(n)
+ $('#daily').onclick=()=>view(160);$('#endless').onclick=()=>view(156)
+ }else{
+ let list=pageId===1?[['ball','Механизмы',174],['wave','Песочница',157],['infty','Симфония функций',158],['edit','Конструктор',editor],['spark','Испытания',78],['more','Минимализм',96]]:[['studio','Студия',175],['wave','Голос графика',161],['note','12 мелодий',songMenu],['infty','Симфония функций',158]]
+ a.innerHTML='<div class="eyebrow">'+(pageId===1?'Эксперименты':'Звук и ритм')+'</div><h1 class="long">'+(pageId===1?'Лаборатория':'Музыка')+'</h1><div class="list"></div>'
+ for(let [k,t,fn] of list){let b=document.createElement('button');b.innerHTML=sym(k)+t+'<span>↗</span>';b.onclick=typeof fn==='function'?fn:()=>view(fn);$('.list').append(b)}
+ }
+ a.animate([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:320,easing:'ease-out'})
+ skyStamp=performance.now()
+}
+function preferences(){
+ show('<h2>Настройки</h2><div id="prefs"></div><p>Цвет графика</p><div id="themes"></div>')
+ for(let [k,t] of [['fx','Частицы'],['labels','Координаты'],['quiet','Меньше движения'],['music','Кольца'],['bg','Музыка'],['notes','Ноты'],['arrange','Аккомпанемент'],['ambience','Звуки космоса']]){
+ let b=document.createElement('button');b.textContent=t+' · '+(save[k]?'вкл':'выкл');b.className=save[k]?'lit':''
+ b.onclick=()=>{save[k]=!save[k];persist();musicToggle();radioLabel();preferences()};$('#prefs').append(b)
+ }
+ $('#prefs').insertAdjacentHTML('beforeend','<button id="skipTrack">♫ '+songNames[trackIndex]+' ›</button><label>Громкость фона<input id="vol" type="range" min="0" max="70" value="'+save.vol+'"></label>')
+ $('#skipTrack').onclick=nextTrack;$('#vol').oninput=e=>{save.vol=+e.target.value;persist();musicToggle()}
+ for(let c of ['',colors[0],colors[1],colors[2],colors[6],colors[7]]){
+ let b=document.createElement('button');b.innerHTML=c?'<i style="background:'+c+';width:18px;height:18px;border-radius:50%"></i>':'Авто';b.title=c||'По главе'
+ b.onclick=()=>{save.tint=c;persist();tint();panel()};$('#themes').append(b)
+ }
+}
+function tint(){mint=save.tint||colors[Math.floor(n/6)%13];document.body.style.setProperty('--m',mint)}
+addEventListener('keydown',e=>{
+ if(modal.open)return
+ if(!sky.hidden){
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft')moveChapter(e.key==='ArrowRight'?1:-1)
+ if(e.key==='Escape')view(n)
+ if(e.key==='Enter'&&document.activeElement===document.body&&!pageId&&unlocked(pick))view(pick)
+ }else if(e.key==='Escape'&&!document.body.classList.contains('wall'))modes()
+},true)
+let sphereCache,skyKey='',backdrop,backKey='',lastSky=0
+function planet(){
+ if(skyKey===skyHue)return sphereCache
+ const c=document.createElement('canvas'),N=560;c.width=c.height=N
+ const g=c.getContext('2d'),img=g.createImageData(N,N),d=img.data,col=skyHue.slice(1).match(/../g).map(a=>parseInt(a,16))
+ const hash=(x,y)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263);h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296}
+ function noise(x,y){let a=Math.floor(x),b=Math.floor(y),u=smooth(x-a),v=smooth(y-b)
+ return (hash(a,b)*(1-u)+hash(a+1,b)*u)*(1-v)+(hash(a,b+1)*(1-u)+hash(a+1,b+1)*u)*v}
+ for(let i=0;i<N*N;i++){
+ let x=2*(i%N+.5)/N-1,y=2*(Math.floor(i/N)+.5)/N-1,r=x*x+y*y
+ if(r>1)continue
+ let z=Math.sqrt(1-r),u=x*1.7+z*.9,v=y*2.4+x*.48+z*.3
+ let turbulence=noise(u*4,v*3)+noise(u*12,v*9)*.4+noise(u*36,v*27)*.14
+ let bands=v*11+turbulence*3.2+noise(u*6,v*7)*1.8
+ let clouds=.27*noise(u*4,bands)+.16*noise(u*13,bands*3)+.13*noise(u*36,bands*10)+.05*noise(u*80,bands*28)
+ let light=Math.max(0,-.68*x-.74*y+.09*z),edge=(1-z)**3,heart=Math.max(0,-.64*x-.78*y)
+ let power=(.32+clouds)*light**1.65+edge*(.25+1.1*heart)+.035*clouds
+ for(let k=0;k<3;k++)d[i*4+k]=[4,9,21][k]+col[k]*power+edge*heart*130+hash(i,1)*5+((1-light)*[6,3,18][k])*clouds
+ d[4*i+3]=255
+ }
+ g.putImageData(img,0,0);skyKey=skyHue;sphereCache=c;return c
+}
+function heavens(){
+ let key=W+'-'+H+'-'+skyHue
+ if(key===backKey)return backdrop
+ backKey=key;let b=backdrop=document.createElement('canvas');b.width=W;b.height=H
+ let c=b.getContext('2d')
+ c.fillStyle='#060911';c.fillRect(0,0,W,H)
+ let seed=7181;const rnd=()=>((seed=Math.imul(48271,seed)>>>0)/4294967296)
+ let x=portrait()?W*.5:W*.67,y=portrait()?H*.33:H*.48
+ function haze(a,b,r,color){let g=c.createRadialGradient(a,b,1,a,b,r);g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00');c.fillStyle=g;c.fillRect(a-r,b-r,r*2,r*2)}
+ haze(x,y,W*.6,'#16366488');haze(x+.22*W,y+.22*H,H*.7,'#55369454')
+ haze(x-.16*W,y-.11*H,H*.6,skyHue+'17')
+ for(let i=0;i<Math.min(28000,W*H/40);i++){
+ let a=rnd()*W,b=y+(x-a)*.47+(rnd()+rnd()+rnd()-1.5)*H*.37+Math.cos(a*.008)*43
+ if(a<W*.32&&!portrait())continue
+ c.fillStyle=i%2?'#9473e914':'#75ccfa13';c.fillRect(a,b,1,1)
+ }
+ for(let i=0;i<W*H/600;i++){
+ let a=rnd()*W,b=rnd()*H,s=rnd()**5
+ c.globalAlpha=(.2+rnd()*.8)*(!portrait()&&a<W*.34?.34:1);c.fillStyle=i%3?'#b3c7ef':'#fff'
+ c.fillRect(a,b,.6+s,.6+s)
+ if(s>.965){haze(a,b,9,'#94cdff55');c.fillRect(a-2,b,5,.6);c.fillRect(a,b-2,.6,5)}
+ }
+ return backdrop
+}
+function renderSky(ms){
+ if(sky.hidden)return
+ skyFrame=requestAnimationFrame(renderSky)
+ if(document.hidden||ms-lastSky<26)return
+ lastSky=ms
+ let c=skyCtx,t=save.quiet?0:ms*.001,ph=portrait(),cx=W*(ph?.5:.671)+scrollOffset+skyPointer[0]*10,cy=H*(ph?.334:.484)+skyPointer[1]*9
+ let radius=Math.min(W*(ph?.197:.134),H*(ph?.118:.234))*focusZoom
+ c.drawImage(heavens(),0,0);nodes=[]
+ c.save();c.translate(cx,cy)
+ let a=skyHue
+ function halo(x,y,r,col){let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
+ function disk(x,y,r,col){c.beginPath();c.arc(x,y,r,0,tau);c.fillStyle=col;c.fill()}
+ function orbit(dist,tilt,angle,start,end,col,width=1){
+ c.beginPath();c.ellipse(0,0,dist*radius,tilt*radius,angle,start,end);c.strokeStyle=col;c.lineWidth=width;c.stroke()
+ }
+ const ang=-.39+.1*Math.sin(chapter*1.4)
+ for(let j=0;j<4;j++){
+ c.setLineDash(j===1?[2,6]:[]);orbit(2.7+j*.53,1.65+j*.45,ang,0,tau,'#9ab9ed22')
+ }
+ c.setLineDash([])
+ halo(-radius*.36,-radius*.46,radius*2.13,a+'47')
+ halo(-radius*.63,-radius*.62,radius*.94,a+'66')
+ function rings(start,end){
+ for(let j=0;j<46;j++){
+ let w=j/45,al=.095+.07*Math.cos(w*17+t*.3)
+ orbit(1.43+w*.5,.267+w*.11,ang,start,end,(j>29?'#d7cdff':a)+hex(al),.75)
+ }
+ orbit(1.39,.24,ang,start,end,a+'93');orbit(2.04,.4,ang,start,end,'#f5daaa70')
+ }
+ rings(Math.PI,tau)
+ c.save();c.rotate(.02*Math.sin(t*.12));c.drawImage(planet(),-radius,-radius,radius*2,radius*2);c.restore()
+ rings(0,Math.PI)
+ if(pageId===0){
+ let rx=radius*2.24,ry=radius*1.28
+ orbit(2.24,1.28,ang,0,tau,a+'72',1.25)
+ function pos(v){let x=rx*Math.cos(v),y=ry*Math.sin(v);return [x*Math.cos(ang)-y*Math.sin(ang),x*Math.sin(ang)+y*Math.cos(ang)]}
+ for(let j=0;j<4;j++){let [x,y]=pos(t*.12+j*1.57);halo(x,y,11,a+'88');disk(x,y,1.7,'#fff')}
+ for(let i=0;i<6;i++){
+ let k=chapter*6+i,[x,y]=pos(Math.PI+.12+i*tau/6+.11*Math.sin(chapter)+.013*Math.sin(t*.42))
+ nodes.push({x:x+cx,y:y+cy,k})
+ let hot=k===pick,s=ph?12:16,lit=unlocked(k),col=lit?a:'#8698be'
+ if(hot||done(k)){halo(x,y,55,col+'61');halo(x,y,27,col+'99')}
+ disk(x,y,s+1,col);disk(x,y,s,hot&&lit?col:'#101928')
+ if(hot){
+ let r=s+6+Math.sin(t*2)*1.3;c.strokeStyle=col;c.lineWidth=1.2;c.beginPath();c.arc(x,y,r,0,tau);c.stroke()
+ }
+ c.fillStyle=hot&&lit?'#052323':lit?col:'#b2bfd9';c.font='600 '+(ph?10:12)+'px monospace';c.textAlign='center';c.fillText(pad(k+1),x,y+4)
+ }
+ }else{
+ for(let j=0;j<12;j++){
+ c.beginPath()
+ for(let i=-200;i<=200;i++){let u=i/100,x=u*radius,y=radius*(.36*Math.sin(u*(pageId===2?6:3)+t+j*.14)+j*.026+.45);c.lineTo(x,y)}
+ c.strokeStyle=a+hex(.5-j*.032);c.stroke()
+ }
+ }
+ c.restore()
+}
+
+let simTime=0,labClock=0,freeze=false,labChoice=0,ball=null,example=0,seqOn=false,seqStart=0,bpm=90,stepNo=-1,master=null
+const engines=['Спуск','Пружина','Магнит','Маятник','Лазер','Каскад']
+const tools=['Графики','Область','Полярная','Параметры']
+const models=['sin(x+t);cos(x-t)','sin(x+t);2-x²/3','3cos(4x+t)','3sin(2x+t);2sin(3x)']
+const presets=['0.2x','-x/4','0.2x','-x/4','0.25x','-x/4;0.2x-1']
+const destinations=[[4,-1.85],[3.4,1.2],[4,-.8],[4,-.8],[2,2.4],[4,-1.1]]
+function labButton(text,action){
+ let b=document.createElement('button');b.textContent=text;b.onclick=action;$('#extra').append(b);return b
+}
+function changeLab(i,notify=true){
+ if(n===174)example=i;else labChoice=i
+ if(notify&&ready)sendGame('scene',{i})
+ loadLab()
+}
+function loadLab(){
+ let start=n===174?presets[example]:models[labChoice]
+ L.start=start
+ if(inputs.length!==start.split(';').length){
+ let keep=n;load(keep);return
+ }
+ reset();setupLab();center()
+}
+function changeShape(){
+ if(n===157){
+ let desc=['Время t в секундах · две функции','Закрашена область между графиками','Радиус r от угла x в радианах','Параметр x от 0 до 2π · t задаёт время']
+ $('#tip').textContent=desc[labChoice]
+ }
+ if(n===174)$('#tip').textContent=['Проведи шар со старта в кольцо · попробуй −x/2','Пружина подбросит шар у оси y','Светлое поле притягивает шар','Маятник может отбросить шар','Отрази луч графиком в кольцо','Первая кривая до x = 0, затем вторая'][example]
+}
+function setupLab(){
+ seqOn=false;stepNo=-1;freeze=false;ball=null;labClock=now;simTime=0
+ if(![157,174,175].includes(n))return
+ let ex=$('#extra');ex.hidden=false;ex.replaceChildren()
+ let descriptors=n===175?['Бас','Мелодия','Ритм']:n===157&&labChoice===3?['X','Y']:n===157&&labChoice===2?['r']:['y','y']
+ inputs.forEach((v,i)=>{v.parentNode.firstChild.textContent=descriptors[i]+' = ';v.setAttribute('aria-label',descriptors[i]+' '+(i+1))})
+ if(n===157||n===174){
+ let options=n===157?tools:engines,idx=n===157?labChoice:example
+ let select=document.createElement('select')
+ options.forEach((s,i)=>select.add(new Option(s,i,false,idx===i)))
+ select.onchange=()=>changeLab(+select.value)
+ ex.append(select)
+ if(n===157){
+ let b=labButton('Ⅱ Время',()=>{freeze=!freeze;b.textContent=freeze?'▶ Время':'Ⅱ Время'})
+ labButton('PNG',snapshot)
+ }else labButton('Сначала',()=>{ball=null;note('');simTime=0})
+ changeShape()
+ }else{
+ let change=labButton(bpm+' BPM',()=>{bpm=bpm>=130?70:bpm+10;change.textContent=bpm+' BPM';if(ready)sendGame('tempo',{bpm})})
+ labButton('↓ WAV',exportBeat)
+ labButton('Вариант',()=>{if(!run){inputs[0].value='cos(x/2)';inputs[1].value='2sin(2x)+cos(3x)';inputs[2].value='cos(4x)';update()}})
+ }
+ labButton('Код',worldCode)
+ $('#play').title=n===157?'Сохранить PNG':n===174?'Запустить':'Слушать / пауза'
+}
+function worldCode(){
+ show('<h2>Обмен сценами</h2><p>Скопируй код или вставь другой, чтобы открыть сцену.</p><textarea maxlength="5000" id="sceneText"></textarea><button id="take">Открыть</button><button id="keep">Сохранить здесь</button><p id="msg"></p>')
+ let data=btoa(encodeURIComponent(JSON.stringify([n,n===174?example:n===157?labChoice:0,values(),bpm])))
+ $('#sceneText').value=data;$('#sceneText').select()
+ $('#keep').onclick=()=>{save.scene=data;persist();$('#msg').textContent='Сцена сохранена'}
+ function take(s){
+ try{
+ let [j,k,v,b]=JSON.parse(decodeURIComponent(atob(s)))
+ if(![157,174,175].includes(j)||!Number.isInteger(k)||k<0||k>=(j===174?6:j===157?4:1)||!Array.isArray(v)||v.length!==(j===175?3:(j===174?presets:models)[k].split(';').length)||!v.every(validFormula))throw Error()
+ v.forEach(parse)
+ if(ready&&(!host||j!==n)){$('#msg').textContent='Импорт в комнате доступен создателю в текущем режиме';return}
+ if(j===174)example=k;else if(j===157)labChoice=k
+ if(Number.isFinite(b)&&b>=70&&b<=130)bpm=b
+ modal.close();load(j);inputs.forEach((e,i)=>e.value=v[i]);update()
+ }catch{$('#msg').textContent='Проверь код сцены'}
+ }
+ $('#take').onclick=()=>take($('#sceneText').value)
+ if(save.scene){let b=document.createElement('button');b.textContent='Моя сцена';b.onclick=()=>take(save.scene);$('article').append(b)}
+}
+function beginLab(sync=true){
+ if(invalid)return
+ if(n===174){
+ ball={x:-4,y:2.8,vx:1.8,vy:0,age:0,trail:[],bounced:false};simTime=0;note('')
+ }else if(n===175){
+ seqOn=!seqOn;seqStart=now;stepNo=-1;$('#play').textContent=seqOn?'Ⅱ':'▶'
+ }
+ if(sync&&ready)sendGame('testLab',{on:seqOn})
+}
+function advanceLab(){
+ let dt=Math.min(.05,Math.max(0,now-labClock));labClock=now
+ if(!freeze)simTime+=dt
+ if(n===157||n===174){
+ if(inputs.some(e=>/\bt\b|\dt/.test(e.value))&&!freeze)dirty=true
+ if(n===174&&ball&&!ball.stop&&!invalid){
+ let frames=Math.max(1,Math.ceil(dt*180))
+ for(let j=0;j<frames&&!ball.stop;j++)stepBall(ball,dt/frames)
+ ball.trail.push([ball.x,ball.y]);if(ball.trail.length>65)ball.trail.shift()
+ }
+ }
+ if(n===175&&seqOn&&!invalid){
+ let s=Math.floor((now-seqStart)*bpm/15)
+ if(stepNo!==s){stepNo=s;beatStep(s)}
+ }
+}
+function trackHeight(x){return fs[example===5&&x>=0?1:0](x)}
+function finishBall(b,won){
+ b.stop=true;b.won=won
+ if(won){burst({x:b.x,y:b.y});chime(3);save.machine??={};save.machine[example]=1;persist()}
+ note(won?'Попадание ✦ · выбери следующий механизм':'Измени кривую и запусти ещё раз',won?mint:gold)
+}
+function stepBall(b,h){
+ let [u,v]=destinations[example]
+ let x=b.x,y=b.y,dt=b.age+=h
+ if(example===4&&!b.bounced){b.x=-2;b.y=2.8;b.vx=0;b.vy=-5;x=-2;y=2.8-5*(dt-h);b.y=y}
+ if(example!==4){
+ b.vy-=8*h
+ if(example===2){let dx=u-x,dy=v-y,r=dx*dx+dy*dy+.6;b.vx+=dx*16*h/r;b.vy+=dy*16*h/r}
+ if(example===3){
+ let a=1.05*Math.sin(dt*2),px=2.65*Math.sin(a),py=2.8-2.65*Math.cos(a),dist=Math.hypot(x-px,y-py)
+ if(dist<.35){b.vx+=6*(x-px)/Math.max(.1,dist);b.vy+=4*(y-py)/Math.max(.1,dist)}
+ }
+ }
+ b.x+=h*b.vx;b.y+=h*b.vy
+ let ground=trackHeight(b.x),s=(trackHeight(b.x+.001)-trackHeight(b.x-.001))*500
+ if(Number.isFinite(ground+s)&&b.y<=ground+.115&&y>=trackHeight(x)+.108&&b.vy<s*b.vx){
+ let impulse=(b.vy-s*b.vx)/(1+s*s)*(example===4?2:1.04)
+ b.vx+=s*impulse;b.vy-=impulse;b.y=ground+.115
+ if(example===4)b.bounced=true
+ }
+ if(example===1&&x<0&&b.x>=0)b.vy=6.7
+ if((example!==4||b.bounced)&&Math.hypot(b.x-u,b.y-v)<.39)return finishBall(b,true)
+ if(dt>10||Math.abs(b.x)>9||Math.abs(b.y)>8)finishBall(b,false)
+}
+function machine(){
+ let [u,v]=destinations[example],x=sx(u),y=sy(v),b=ball
+ if(example===2){glow(x,y,z*2.6,mint+'30');for(let i=0;i<4;i++)circ(x,y,z*((i+1-now%1)*.55),mint+'42',1)}
+ if(example===3){let a=1.05*Math.sin((b?.age||0)*2),px=sx(2.65*Math.sin(a)),py=sy(2.8-2.65*Math.cos(a));line(X,sy(2.8),px,py,'#ff91ab');circ(px,py,z*.24,red)}
+ if(example===1){let py=sy(trackHeight(0));if(Number.isFinite(py))for(let j=0;j<7;j++)line(X+(j%2?8:-8),py-j*3,X+(j%2?-8:8),py-j*3-3,gold,2)}
+ glow(x,y,45,gold+'55');circ(x,y,.39*z,gold,2);circ(x,y,.39*z+6,gold+'66',1)
+ let px=sx(b?.x??(example===4?-2:-4)),py=sy(b?.y??2.8)
+ if(b){for(let i=1;i<b.trail.length;i++){let [a,d]=b.trail[i-1],[e,f]=b.trail[i];line(sx(a),sy(d),sx(e),sy(f),mint+hex(i/b.trail.length),2)}}
+ glow(px,py,32,mint+'bb');circ(px,py,Math.max(5,z*.115),'#efffff')
+}
+function parametric(){
+ let prev
+ ctx.beginPath()
+ for(let i=0;i<=1800;i++){
+ let t=tau*i/1800,r=fs[0](t),x=sx(labChoice===2?r*Math.cos(t):r),y=sy(labChoice===2?r*Math.sin(t):fs[1](t))
+ if(!Number.isFinite(x+y)){prev=null;continue}
+ if(!prev||Math.hypot(prev[0]-x,prev[1]-y)>100)ctx.moveTo(x,y);else ctx.lineTo(x,y)
+ prev=[x,y]
+ }
+ ctx.shadowColor=mint;ctx.shadowBlur=12;stroke(mint,2.3);ctx.shadowBlur=0
+}
+function region(){
+ ctx.fillStyle=mint+'24'
+ for(let i=0;i<W;i+=2){let x=(i-X)/z,y=sy(fs[0](x)),other=sy(fs[1](x));if(Number.isFinite(y+other)&&other>y)ctx.fillRect(i,y,2,other-y)}
+}
+function beatNotes(s){
+ let x=(s%32)/3.2-5,keys=[]
+ let a=fs[0](x),b=fs[1](x),r=fs[2](x)
+ if(Number.isFinite(a)&&s%4===0)keys.push([82.4*2**(pitch(a)/12),.16,.6,'triangle'])
+ if(Number.isFinite(b)&&s%2===0)keys.push([329.63*2**(pitch(b)/12),.115,.32,'sine'])
+ if(Number.isFinite(r)&&r>.05)keys.push([s%4?1360:85,s%4?.022:.13,.09,'triangle'])
+ return keys
+}
+function beatStep(s){
+ if(!ac||!save.notes||modal.open)return
+ for(let [hz,v,len,type] of beatNotes(s))instrument(hz,v,ac.currentTime+.004,.006,len,0,type)
+}
+async function exportBeat(){
+ if(invalid)return
+ let sr=44100,num=Math.ceil(sr*32*15/bpm),audio=new OfflineAudioContext(1,num,sr)
+ for(let s=0;s<32;s++)for(let [hz,v,len,type] of beatNotes(s)){
+ let o=audio.createOscillator(),g=audio.createGain(),t=s*15/bpm
+ o.type=type;o.frequency.value=hz;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.00001,t+len+.006)
+ o.connect(g).connect(audio.destination);o.start(t);o.stop(t+len+.01)
+ }
+ let data=(await audio.startRendering()).getChannelData(0),buf=new ArrayBuffer(44+num*2),d=new DataView(buf)
+ function str(i,t){[...t].forEach((c,j)=>d.setUint8(i+j,c.charCodeAt(0)))}
+ str(0,'RIFF');str(8,'WAVEfmt ');str(36,'data')
+ for(let [i,v] of [[4,36+num*2],[16,16],[24,sr],[28,sr*2],[40,num*2]])d.setUint32(i,v,true)
+ for(let [i,v] of [[20,1],[22,1],[32,2],[34,16]])d.setUint16(i,v,true)
+ for(let i=0;i<num;i++)d.setInt16(44+2*i,Math.min(1,(num-i)/600)*data[i]*32767,true)
+ let u=URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));download(u,'Функция.wav');setTimeout(()=>URL.revokeObjectURL(u),8000)
 }
 
 const tau=2*Math.PI,sx=x=>X+x*z,sy=y=>Y-y*z
@@ -1391,9 +1946,9 @@ function advanceGraph(){
 function curves(age){
  if(dirty||morph){
  advanceGraph()
- cached=visibleFns.map(f=>{
+ cached=visibleFns.map((f,i)=>{
  const path=new Path2D()
- for(const points of paths(f,-X/z,(W-X)/z,z,(Y-H-32)/z,(Y+32)/z)){
+ for(const points of paths(f,n===174&&example===5&&i===1?0:-X/z,n===174&&example===5&&i===0?0:(W-X)/z,z,(Y-H-32)/z,(Y+32)/z)){
  let start=true
  for(const [a,b] of points){
  const x=sx(a),y=Math.max(-100000,Math.min(100000,sy(b)))
@@ -1406,7 +1961,7 @@ function curves(age){
  if(drawIntro&&age<.95){ctx.beginPath();ctx.rect(0,0,W*smooth(age/.95),H);ctx.clip()}
  ctx.lineJoin='round'
  cached.forEach((path,i)=>{
- let c=invalid?'#778391':i?violet:mint
+ let c=invalid?'#778391':i===2?gold:i?violet:mint
  for(let [w,a] of [[18,'06'],[10,'0c'],[5,'24'],[2.35,'ff']]){
  ctx.strokeStyle=c+a;ctx.lineWidth=w;ctx.stroke(path)}
  let x=pulseX(),p=ctx.createLinearGradient(x-145,0,x+18,0)
@@ -1428,7 +1983,11 @@ function draw(){
  cosmos();let age=save.quiet?1:now-born,fade=smooth(age/.52)*(1-transition)
  ctx.save();ctx.globalAlpha=fade;ctx.translate(0,16*(1-fade)*(transition?-1:1))
  for(let b of L.boxes)box(b,fade)
- curves(age);echoLine()
+ if(n===157&&labChoice===1)region()
+ if(n===157&&labChoice>=2)parametric()
+ else{curves(age);if(n!==174)echoLine()}
+ if(n===174)machine()
+ if(n===175&&seqOn){let px=sx((((now-seqStart)*bpm/15)%32)/3.2-5);line(px,0,px,H,gold,2)}
  L.goals.forEach(target)
  particles=particles.filter(p=>now-p.t<.85)
  for(let p of particles){let a=(now-p.t)/.85,r=1-(1-a)**3;circ(sx(p.g.x)+p.dx*r,sy(p.g.y)+p.dy*r,1.7*(1-a),gold+hex(1-a))}
@@ -1437,6 +1996,6 @@ function draw(){
  let y=bottom?H:0,v=bottom?-145:102,g=ctx.createLinearGradient(0,y,0,y+v)
  g.addColorStop(0,'#101319fc');g.addColorStop(1,'#10131900');ctx.fillStyle=g;ctx.fillRect(0,y,W,v)}
 }
-onresize=resize;resize();load(save.n);requestAnimationFrame(animate)
+onresize=resize;resize();load(save.n);modes();requestAnimationFrame(animate)
 
 </script></html>
