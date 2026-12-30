@@ -1,0 +1,302 @@
+import { AnimatePresence, motion } from "motion/react";
+import { useRef, useState, type PointerEvent } from "react";
+import { Unit } from "./Piece.tsx";
+import { check } from "./engine.ts";
+import type { Move, Position, Side } from "./types.ts";
+import "./board.css";
+
+const abilities: Record<string, string> = {
+  step: "Первый ход до трёх клеток",
+  king: "Шаг короля",
+  knight: "Прыжок коня",
+  side: "Шаг вбок без взятия",
+  super: "Ходы ферзя и коня",
+  revive: "Возвращение после взятия",
+};
+const names: Record<string, string> = {
+  k: "Король",
+  q: "Ферзь",
+  b: "Слон",
+  n: "Конь",
+  r: "Ладья",
+  p: "Пешка",
+};
+const file = (x: number) => String.fromCharCode(x + 97);
+type Props = {
+  pos: Position;
+  side: Side;
+  draggableSide?: Side;
+  selected?: string;
+  targets: { x: number; y: number }[];
+  onCell: (x: number, y: number) => void;
+  last?: Move;
+};
+type Gesture = {
+  id: string;
+  x: number;
+  y: number;
+  startX: number;
+  startY: number;
+  pointer: number;
+};
+export function Board({
+  pos,
+  side,
+  draggableSide = side,
+  selected,
+  targets,
+  onCell,
+  last,
+}: Props) {
+  const { w, h, pieces } = pos;
+  const gesture = useRef<Gesture | null>(null);
+  const [drag, setDrag] = useState<{ id: string; x: number; y: number }>();
+  const [hover, setHover] = useState<string>();
+  const checked = check(pos, pos.turn);
+  const col = (x: number) => (side ? w - 1 - x : x);
+  const row = (y: number) => (side ? h - 1 - y : y);
+  const step = "min(90cqw / " + w + ",90cqh / " + h + ")";
+  function down(e: PointerEvent<HTMLDivElement>, x: number, y: number) {
+    if (!e.isPrimary || e.button !== 0) return;
+    const piece = pieces.find((p) => p.x === x && p.y === y);
+    if (piece && piece.s === draggableSide) {
+      gesture.current = {
+        id: piece.id,
+        x,
+        y,
+        startX: e.clientX,
+        startY: e.clientY,
+        pointer: e.pointerId,
+      };
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    if (!piece || piece.id !== selected) onCell(x, y);
+  }
+  function move(e: PointerEvent) {
+    const g = gesture.current;
+    if (!g || g.pointer !== e.pointerId) return;
+    const x = e.clientX - g.startX,
+      y = e.clientY - g.startY;
+    if (Math.hypot(x, y) > 4 || drag) setDrag({ id: g.id, x, y });
+  }
+  function cancel() {
+    gesture.current = null;
+    setDrag(undefined);
+    setHover(undefined);
+  }
+  function up(e: PointerEvent) {
+    const g = gesture.current;
+    if (!g || g.pointer !== e.pointerId) return;
+    const dest = document
+      .elementsFromPoint(e.clientX, e.clientY)
+      .find((el) => el.matches(".board [data-x][data-y]")) as
+      HTMLElement | undefined;
+    const x = Number(dest?.dataset.x),
+      y = Number(dest?.dataset.y);
+    if (dest && (g.x !== x || g.y !== y)) onCell(x, y);
+    cancel();
+  }
+  const unitW = 100 / w + "%",
+    unitH = 100 / h + "%";
+  return (
+    <div className="board-holder">
+      <div
+        className="board"
+        style={{
+          width: "calc(" + step + " * " + w + ")",
+          height: "calc(" + step + " * " + h + ")",
+        }}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={cancel}
+        onPointerLeave={() => setHover(undefined)}
+      >
+        <div className="board-rail">
+          {[0, 90, 180, 270].map((d) => (
+            <svg
+              key={d}
+              viewBox="0 0 40 40"
+              style={{
+                left: d === 90 || d === 180 ? "100%" : 0,
+                top: d >= 180 ? "100%" : 0,
+                transform: "translate(-50%,-50%) rotate(" + d + "deg)",
+              }}
+            >
+              <path
+                d="M7 33 Q16 30 20 20 Q30 16 33 7 L37 20 Q22 22 20 37Z"
+                fill="#241832"
+                stroke="#e8ba85"
+              />
+              <path
+                d="M13 13L22 16 16 22Z M16 16L30 30"
+                stroke="#ffe3aa"
+                fill="#fbd99c"
+              />
+            </svg>
+          ))}
+        </div>
+        <div
+          className="board-grid"
+          style={{
+            gridTemplateColumns: "repeat(" + w + ",1fr)",
+            gridTemplateRows: "repeat(" + h + ",1fr)",
+          }}
+        >
+          {Array.from({ length: w * h }, (_, i) => {
+            const x = col(i % w),
+              y = row(Math.floor(i / w));
+            const v = pieces.find((p) => p.x === x && p.y === y);
+            const hole = pos.holes?.includes(y * w + x);
+            const target = targets.some((m) => m.x === x && m.y === y);
+            const alert = v?.t === "k" && v.s === pos.turn && checked;
+            const text = v
+              ? [names[v.t], ...v.mods.map((m) => abilities[m])].join(" · ")
+              : "";
+            return (
+              <div
+                key={x + "-" + y}
+                data-x={x}
+                data-y={y}
+                role="button"
+                tabIndex={hole ? -1 : 0}
+                aria-label={file(x) + (h - y) + " " + text}
+                className={[
+                  "tile",
+                  hole ? "void" : (x + y) % 2 ? "dark" : "light",
+                  last?.x === x && last.y === y ? "recent" : "",
+                  v && v.id === selected ? "chosen" : "",
+                  alert ? "danger" : "",
+                  target ? (v ? "take" : "available") : "",
+                ].join(" ")}
+                onPointerDown={(e) => !hole && down(e, x, y)}
+                onPointerEnter={() => setHover(v?.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onCell(x, y);
+                  }
+                }}
+              >
+                {col(x) === 0 && <span className="rank-label">{h - y}</span>}
+                {row(y) === h - 1 && (
+                  <span className="file-label">{file(x)}</span>
+                )}
+                {v?.mods.length && hover === v.id && !drag ? (
+                  <span
+                    className="ability-tip"
+                    style={{
+                      [row(y) < 2 ? "top" : "bottom"]: "105%",
+                      left: col(x) < 2 ? "0" : col(x) > w - 3 ? "auto" : "50%",
+                      right: col(x) > w - 3 ? "0" : "auto",
+                      transform:
+                        col(x) >= 2 && col(x) <= w - 3
+                          ? "translateX(-50%)"
+                          : "",
+                    }}
+                  >
+                    {text}
+                  </span>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+        <div className="marble-grain" />
+        <svg
+          className="board-orbit"
+          viewBox="0 0 800 800"
+          preserveAspectRatio="none"
+        >
+          <g fill="none" stroke="#fbc383" strokeWidth="1.1">
+            {[285, 342, 372].map((r, i) => (
+              <ellipse
+                key={r}
+                cx="400"
+                cy="400"
+                rx={r}
+                ry={r * 0.77}
+                strokeDasharray={i === 1 ? "3 7" : undefined}
+              />
+            ))}
+          </g>
+          {Array.from({ length: 12 }, (_, i) => (
+            <path
+              key={i}
+              transform={
+                "translate(" +
+                (400 + 342 * Math.cos((i * Math.PI) / 6)) +
+                " " +
+                (400 + 263 * Math.sin((i * Math.PI) / 6)) +
+                ")"
+              }
+              d="M0 -13L3 -3 10 0 3 3 0 13 -3 3 -10 0 -3 -3Z"
+              fill="#ffe5af"
+            />
+          ))}
+        </svg>
+        <AnimatePresence initial={false}>
+          {pieces.map((p) => {
+            const held = drag?.id === p.id;
+            const chosen = selected === p.id;
+            return (
+              <motion.div
+                key={p.id}
+                className="unit"
+                style={{
+                  width: unitW,
+                  height: unitH,
+                  zIndex: held ? 8 : chosen ? 6 : last?.id === p.id ? 5 : 3,
+                }}
+                initial={{
+                  opacity: 0,
+                  scale: 0.25,
+                  x: col(p.x) * 100 + "%",
+                  y: row(p.y) * 100 + "%",
+                }}
+                animate={{
+                  opacity: 1,
+                  scale: 1,
+                  x: col(p.x) * 100 + "%",
+                  y: row(p.y) * 100 + "%",
+                }}
+                exit={{
+                  opacity: 0,
+                  scale: 0.3,
+                  rotate: 25,
+                  filter: "brightness(3) blur(3px)",
+                }}
+                transition={{ duration: 0.29, ease: [0.22, 0.75, 0.25, 1] }}
+              >
+                <div
+                  className={
+                    "lift" + (chosen ? " raised" : "") + (held ? " held" : "")
+                  }
+                  style={
+                    held
+                      ? {
+                          transform:
+                            "translate(" +
+                            drag.x +
+                            "px," +
+                            drag.y +
+                            "px) scale(1.14)",
+                        }
+                      : {}
+                  }
+                >
+                  <div
+                    key={p.mods.join(".") + p.t}
+                    className={p.mods.length ? "enchanted" : ""}
+                  >
+                    <Unit p={p} />
+                    {p.mods.length > 0 && <i className="sigil" />}
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}

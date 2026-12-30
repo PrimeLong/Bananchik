@@ -1,0 +1,231 @@
+.board-holder {
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  user-select: none;
+}
+.board {
+  position: relative;
+  isolation: isolate;
+  touch-action: none;
+  background: #100c20;
+  transition:
+    width 0.52s,
+    height 0.52s;
+  --rail: 3.8cqmin;
+  --brass: #eecc94;
+}
+.board .board-rail {
+  position: absolute;
+  inset: calc(-1 * var(--rail));
+  background: linear-gradient(
+    125deg,
+    #514365,
+    #211930 31%,
+    #382956 55%,
+    #171224 84%
+  );
+  border: 1px solid var(--brass);
+  box-shadow:
+    inset 0 0 0 3px #231b37,
+    inset 0 0 0 4px #ae835f,
+    inset 0 0 22px #0c051d,
+    0 1px 0 2px #4a3140,
+    0 12px 35px #08031cdb;
+  pointer-events: none;
+}
+.board .board-rail svg {
+  position: absolute;
+  width: 7cqmin;
+  overflow: visible;
+}
+.board .board-grid,
+.board .marble-grain,
+.board .board-orbit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.board .board-grid {
+  display: grid;
+  box-shadow:
+    0 0 0 1px #d5a079,
+    0 0 0 3px #1a1426,
+    0 0 0 4px #947563;
+}
+.board .tile {
+  position: relative;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 0.5px #a7869866;
+  transition: box-shadow 0.16s;
+}
+.board .tile.light {
+  background: #b9b4cb;
+}
+.board .tile.dark {
+  background: #392b50;
+}
+.board .tile.void {
+  background: #100a20;
+  box-shadow: inset 0 0 10px #000;
+  cursor: default;
+}
+.board .tile.recent {
+  box-shadow:
+    inset 0 0 0 2px #edc28b88,
+    inset 0 0 25px #f5cb7866;
+}
+.board .tile:hover,
+.board .tile:focus-visible {
+  box-shadow:
+    inset 0 0 0 2px #f4dbb4ad,
+    inset 0 0 12px #eed8ff66;
+  outline: none;
+}
+.board .tile.chosen {
+  box-shadow:
+    inset 0 0 0 2px #fff2c6,
+    inset 0 0 18px #ffb64c,
+    0 0 14px #ffc562;
+}
+.board .tile.danger {
+  background: radial-gradient(#ff8573, #bb2446 65%, #470c23);
+}
+.board .tile.available:after,
+.board .tile.take:after {
+  content: "";
+  position: absolute;
+  inset: 38%;
+  border-radius: 50%;
+  background: #ffe8af;
+  box-shadow:
+    0 0 0 2px #774e4da3,
+    0 0 14px #ffe698;
+  animation: board-dot 0.17s ease-out;
+  pointer-events: none;
+  z-index: 4;
+}
+.board .tile.take:after {
+  inset: 4%;
+  background: none;
+  border: 2px solid #ffdf93;
+  box-shadow: inset 0 0 9px #ffbe66;
+}
+.board .tile.available:hover:after {
+  inset: 29%;
+}
+.board .rank-label,
+.board .file-label {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  color: #ffe5b7;
+  font:
+    clamp(10px, 2.35cqmin, 22px) Georgia,
+    serif;
+  pointer-events: none;
+  text-shadow: 0 1px 3px #000;
+}
+.board .rank-label {
+  right: 100%;
+  width: var(--rail);
+  height: 100%;
+}
+.board .file-label {
+  top: 100%;
+  height: var(--rail);
+  width: 100%;
+}
+.board .marble-grain {
+  pointer-events: none;
+  opacity: 0.6;
+  mix-blend-mode: overlay;
+  background:
+    radial-gradient(ellipse at 36% 38%, #e9d7ed45, transparent 55%, #1106285c),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='490' height='490'%3E%3Cfilter id='vein'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .026' numOctaves='6' seed='8' result='marble'/%3E%3CfeColorMatrix values='1.3 0 0 0 -.2 1.3 0 0 0 -.2 1.3 0 0 0 -.2 0 0 0 0 1'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='table' tableValues='.2 .32 .36 .39 .41 .48 .53 .95 .58 .64 .8'/%3E%3CfeFuncG type='table' tableValues='.2 .32 .36 .39 .41 .48 .53 .85 .58 .64 .8'/%3E%3CfeFuncB type='table' tableValues='.2 .32 .36 .39 .41 .48 .53 .7 .58 .64 .8'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23vein)'/%3E%3C/svg%3E");
+}
+.board .board-orbit {
+  pointer-events: none;
+  opacity: 0.39;
+}
+.board .unit {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.board .lift,
+.board .lift > div {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.board .lift {
+  transition:
+    transform 0.29s cubic-bezier(0.22, 0.75, 0.25, 1),
+    filter 0.18s;
+}
+.board .lift.raised {
+  transform: translateY(-9%) scale(1.075);
+  filter: drop-shadow(0 5px 4px #1e122cb5);
+}
+.board .lift.held {
+  transition: none;
+  filter: drop-shadow(0 9px 5px #170b28bb);
+}
+.board .unit .sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0.38cqmin 0.31cqmin #130b21a8);
+}
+.board .enchanted {
+  animation: board-flare 0.62s ease-out;
+}
+.board .sigil {
+  position: absolute;
+  right: 6%;
+  top: 6%;
+  width: 15%;
+  height: 15%;
+  transform: rotate(45deg);
+  border: 1px solid #ffeca2;
+  background: #b7792a;
+  box-shadow:
+    0 0 5px #ffc75d,
+    inset 0 0 0 2px #642e4c;
+}
+.board .ability-tip {
+  position: absolute;
+  z-index: 10;
+  background: #22162ef5;
+  border: 1px solid var(--brass);
+  max-width: 44cqmin;
+  width: max-content;
+  color: #fff3d5;
+  font:
+    clamp(12px, 2cqmin, 17px)/1.4 Georgia,
+    serif;
+  padding: 8px 12px;
+  box-shadow: 0 5px 16px #0d071d99;
+  pointer-events: none;
+  animation: board-dot 0.16s 0.25s backwards;
+}
+@keyframes board-dot {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes board-flare {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.18);
+    filter: brightness(2) drop-shadow(0 0 10px #ffbf62);
+  }
+}
