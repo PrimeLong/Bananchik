@@ -1,3 +1,4 @@
+import { poll } from "./poll.ts";
 import type { Match, Side, Action } from "./types.ts";
 
 export type Snapshot = {
@@ -15,6 +16,8 @@ export function connect(
   status: (message: string) => void,
 ) {
   code = code.trim().toUpperCase();
+  if (location.hostname?.endsWith(".vercel.app"))
+    return poll(name, code, update, status);
   let version = 0;
   let token = "";
   try {
