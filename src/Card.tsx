@@ -1,0 +1,92 @@
+import { motion } from "motion/react";
+import { cards } from "./cards";
+export const hues = ["#ced7f4", "#68f1bb", "#68bcff", "#d886ff", "#ffca56"];
+export function Card({
+  id,
+  i = 0,
+  count = 1,
+  chosen = false,
+  pick,
+  drop,
+}: {
+  id: number;
+  i?: number;
+  count?: number;
+  chosen?: boolean;
+  pick?: () => void;
+  drop?: (x: number, y: number) => void;
+}) {
+  const c = cards[id],
+    a = i - (count - 1) / 2;
+  return (
+    <motion.div
+      className={"card " + (chosen ? "chosen" : "")}
+      style={{ "--hue": hues[c.rarity], zIndex: chosen ? 30 : i + 1 } as any}
+      initial={{ opacity: 0, scale: 0.6 }}
+      animate={{
+        opacity: 1,
+        scale: chosen ? 1.1 : 1,
+        rotate: chosen ? 0 : a * 5,
+        y: chosen ? -15 : Math.abs(a) * 8,
+      }}
+      whileHover={{ scale: 1.13, y: -20, rotate: 0, zIndex: 40 }}
+      drag={!!drop}
+      dragSnapToOrigin
+      dragMomentum={false}
+      whileDrag={{ zIndex: 80, scale: 0.86, rotate: 0, opacity: 0.84 }}
+      onDragStart={() =>
+        document.querySelector(".hand")?.classList.add("dragging")
+      }
+      onDragEnd={(_, info) => {
+        document.querySelector(".hand")?.classList.remove("dragging");
+        const el = document
+          .elementsFromPoint(info.point.x - scrollX, info.point.y - scrollY)
+          .find((e) => e.hasAttribute("data-x")) as HTMLElement;
+        if (el) drop?.(+el.dataset.x!, +el.dataset.y!);
+        else pick?.();
+      }}
+      onTap={pick}
+      title={c.desc}
+    >
+      <div
+        className="art"
+        style={{
+          backgroundPosition:
+            (id % 5) * 25 + "% " + Math.floor(id / 5) * 50 + "%",
+        }}
+      />
+      <strong>{c.name}</strong>
+      <small>
+        {
+          ["Обычная", "Необычная", "Редкая", "Эпическая", "Легендарная"][
+            c.rarity
+          ]
+        }
+      </small>
+      <b>✦</b>
+    </motion.div>
+  );
+}
+export function Dust({ r = 3 }: { r?: number }) {
+  return (
+    <div className="dust">
+      {Array.from({ length: 12 + r * 13 }, (_, i) => (
+        <motion.i
+          key={i}
+          style={{ background: hues[r], color: hues[r] }}
+          animate={{
+            x: Math.sin(i * 31) * (90 + i * 3),
+            y: Math.cos(i * 31) * (90 + i * 3),
+            opacity: [0, 1, 0],
+            scale: [0, 1 + r * 0.35, 0],
+          }}
+          transition={{
+            duration: 1 + r * 0.24,
+            delay: i * 0.008,
+            repeat: Infinity,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
