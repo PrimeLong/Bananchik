@@ -158,6 +158,18 @@ dialog #close{border-radius:50%;padding:8px;width:36px;height:36px}
 #net{font-size:13px;color:#c0cbe0}#leave{margin-left:auto;color:#ff9ca8}
 #retry[hidden]{display:none}
 @media(max-width:500px){dialog{padding:20px}.lobby #copy{font-size:15px}.buttons button{font-size:12px;padding:9px}#members strong{max-width:125px;overflow:hidden;text-overflow:ellipsis}}
+dialog:has(.album){width:min(790px,95vw);background:radial-gradient(ellipse at 8% -14%,#283b53,transparent 62%),#101520}
+.album small{display:block;color:#98becf;font:11px monospace;letter-spacing:1.4px}
+.album h2{margin:7px 0 22px;font-size:32px}
+.tracks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+dialog .songTile{margin:0;display:flex;text-align:left;justify-content:start;gap:14px;min-width:0;color:#eff6ff;padding:12px}
+.songTile svg{color:var(--ink);width:25%;height:43px;background:color-mix(in srgb,var(--ink) 9%,transparent);border-radius:8px}
+.songTile small{font-size:10px;letter-spacing:1px;margin-top:5px;color:#9caec6}
+.songTile b{margin-left:auto;color:var(--ink)}
+dialog .songTile:is(:hover,.current,:focus-visible){border-color:var(--ink);background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.album #studio{margin-top:15px}
+#demo,#mine{font-size:13px;padding:9px 12px}
+@media(max-width:665px){.tracks{grid-template-columns:1fr}.album h2{font-size:26px}.songTile svg{height:36px}}
 </style>
 <canvas></canvas>
 <header><div id="brand"><svg viewBox="0 0 40 40"><path stroke-width="3.5" d="M3 29C13 29 12 8 21 8S24 31 37 12"/><circle cx="8" cy="14" r="2" fill="currentColor"/></svg><span>Функция</span></div>
@@ -547,19 +559,23 @@ function launch(){
  if(run||invalid)return;if(L.free)return snapshot()
  if(ready&&!host&&!receiving){sendGame('try');return}
  if(drag&&!receiving)return;dirty=true;let r=evaluate();run={...r,t:now,index:0,num:0,won:false};failed=false;note('')
- if(n>=162){position=r.sorted[0].x-.45;tally(0);for(let g of r.sorted)delete g.at}
+ if(n>=162){listen();position=r.sorted[0].x-.45;tally(0);for(let g of r.sorted)delete g.at}
  inputs.forEach(e=>e.readOnly=true);if(ready&&host)publishCheck()
 }
 function tick(){
+ if(!run&&listenMode&&n>=162&&n<=173){
+ let duration=sequenced(null,now-listenAt)
+ if(now-listenAt>=duration){listenAt=now;listenStep=-1}
+ }
  if(!run){for(let g of L.goals)if(g.k==='M'){g.y=g.base+Math.sin((now-born)*1.8)*.84;if(!invalid){let ok=fs.some(f=>hit(f,g));if(ok!==g.ready)preview()}}return}
  let r=run,t=now-r.t
  let song=n>=162,last=r.sorted.at(-1).x
- if(song)position=Math.min(last+.45,r.sorted[0].x-.45+t*2.05)
+ let length=song?sequenced(r,t):0
  while(r.index<r.sorted.length&&(song?r.sorted[r.index].x<=position:t>=.32+r.index*.23)){
  let i=r.index++,g=r.sorted[i]
- if(r.ok[i]){g.at=now;burst(g);if(song)ring(pitch(fs[0](g.x)));else chime(i);tally(++r.num)}
+ if(r.ok[i]){g.at=now;burst(g);if(!song)chime(i);tally(++r.num)}
  }
- let end=song?(last-r.sorted[0].x+.9)/2.05:.45+r.sorted.length*.23
+ let end=song?length:.45+r.sorted.length*.23
  if(t>=end&&!r.won){
  if(ready&&!host&&!receiving)return
  if(ready&&host)sendGame("finish")
@@ -588,7 +604,7 @@ function tick(){
  if(transition>=1&&(!ready||host)){if(n>=159||n===155){load(save.n);modes()}else load(n===156?156:n+1)}}
 }
 function show(html){$('article').innerHTML=html;modal.showModal();musicToggle()}
-$('#stage').onclick=()=>musicMode()?songMenu():launchMenu;$('#menu').onclick=launchMenu
+$('#stage').onclick=()=>musicMode()?songMenu():n<156?choose():launchMenu();$('#menu').onclick=launchMenu
 $('#help').onclick=()=>{if([157,174,175].includes(n)){show('<h2>'+L.name+'</h2><p>'+$('#tip').textContent+'</p><p>'+(n===174?'Выбери механизм, измени функцию и нажми ▶. Шар падает под действием гравитации. Для лазера отрази луч в кольцо, попробуй y = 0. В каскаде за каждую половину поля отвечает своя формула.':n===175?'Верхняя строка играет бас, средняя задаёт мелодию. В нижней строке удар звучит, если значение функции положительно. Нажми ▶ для прослушивания или WAV для сохранения.':'Выбирай тип построения. В режиме области окрашиваются точки между нижней и верхней границами. Время t измеряется в секундах. В параметрическом режиме x пробегает от 0 до 2π.')+'</p><button id="shareLab">Код сцены</button>');$('#shareLab').onclick=worldCode;return}
  if(n===161){show('<h2>Голос графика</h2><p>Точка идёт от −5 до 5. В режиме «Ноты» она считывает высоту через равные интервалы. Нажми «Ноты», чтобы переключиться на непрерывный звук. Попробуй 2sin(x), |x|−2 или 2/x.</p>');return}if(L.free){show('<h2>'+L.name+'</h2><p>'+L.tip+'</p><p>Для выхода из режима обоев нажми Esc или дважды коснись экрана. Видео записывается до 20 секунд.</p>');return}
  show('<h2>'+L.name+'</h2><p>'+$('#tip').textContent+'</p><p><b>Enter</b> или ▶ запускает проверку. Впиши число или измени всю формулу. Верное попадание зажигает кольцо. Tab выделяет следующее число. Ctrl+Z отменяет ввод.</p><p>Тяни фон для перемещения, крути колесо для масштаба. Наведи курсор на цель, чтобы увидеть координаты.</p>'+(n<18?'':'<p>Степень x^2, модуль |x|, sqrt, cbrt, sin, cos, tan, exp, ln, log, pi, e.</p><button id="shape">Вставить заготовку вместо моей формулы</button>')+'<button id="hint">Показать '+(hint?'решение':'подсказку')+'</button><p id="answer"></p>')
@@ -727,7 +743,7 @@ function choose(){
  })
  $('#atlas').append(a)
  })
- $('.active')?.scrollIntoView({block:'center'})
+ $('#atlas .active')?.scrollIntoView({block:'center'})
 }
 function editor(){
  show('<h2>Своя головоломка</h2><p>Задай формулу и позиции колец по x через пробел.</p><input id="expr" value="x²-2" maxlength="80"><input id="points" value="-2 0 2" maxlength="80"><p><button id="make">Испытать</button><button id="share">Получить код</button></p><textarea id="ticket" placeholder="Код головоломки" maxlength="2400"></textarea><button id="import">Открыть код</button><p id="error"></p>')
@@ -1249,12 +1265,12 @@ const songs=[
  ['Арка','1 − |x|','2-|x|',[-5,-3,-2,0,1,3,4]],
  ['Лодка','x² / 4 − 1','x²/4-2',[-4,-3,-2,0,1,2,3,4]],
  ['Невесомость','2 − x² / 2','2-x²/4',[-4,-3,-1,0,2,3,4]],
- ['Прилив','sin(x)','2sin(x)',[-5,-4,-3,-2,-1,0,1,2,3,4,5]],
- ['Фонари','cos(x) + 1','2cos(x)+1',[-5,-4,-3,-1.5,0,1,2,3,5]],
- ['Карусель','2sin(x)','2sin(2x)',[-4.7,-4,-3.1,-2.4,-1.6,-.8,0,.8,1.6,2.4,3.1,4,4.7]],
+ ['Прилив','sin(x) + cos(2x)','2sin(x)+cos(2x)',[-5,-4,-3,-2,-1,0,1,2,3,4,5]],
+ ['Фонари','cos(x) + sin(3x)','2cos(x)+sin(3x)',[-5,-4,-3,-1.5,0,1,2,3,5]],
+ ['Карусель','2sin(x) − x/4','2sin(2x)-x/4',[-4.7,-4,-3.1,-2.4,-1.6,-.8,0,.8,1.6,2.4,3.1,4,4.7]],
  ['Ступени','||x| − 1| − 1','||x|-2|-1',[-5,-4,-3,-2,-1,0,1,2,3,4,5]],
- ['Кометы','3 / (x² + 1)','3/(x²+1)-1',[-5,-3,-2,-1,-.5,0,.5,1,2,4]],
- ['Полярный свет','sin(x) + cos(2x)','2sin(x)+cos(2x)',[-5,-4.5,-4,-3,-2.5,-2,-1.5,-.5,0,1,1.5,2.5,3,4,5]]
+ ['Кометы','3 / (x² + 1) + sin(x)','3/(x²+1)+sin(3x)',[-5,-3,-2,-1,-.5,0,.5,1,2,4]],
+ ['Полярный свет','sin(x) + cos(2x) − sin(4x)','2sin(x)+cos(2x)-sin(4x)',[-5,-4.5,-4,-3,-2.5,-2,-1.5,-.5,0,1,1.5,2.5,3,4,5]]
 ]
 save.tunes??={};save.bg??=true;save.vol??=22;save.notes??=true
 let voice=null,scan=0,playing=false,rate=1,glide=false,lastStep=null,melodyBus,position=-5,previousFrame=0,lastAudio=-1
@@ -1344,15 +1360,81 @@ modal.addEventListener('close',musicToggle)
 function songLevel(j){
  if(j===161)return {name:'Голос графика',start:'2sin(2x)',free:true,goals:[],boxes:[],tip:'Чем выше точка, тем выше звук · Enter или ▶'}
  let [title,start,answer,xs]=songs[j-162],f=parse(answer)
- return {name:'♫ '+title,start,answer,goals:xs.map(x=>({x,y:f(x),base:f(x),k:''})),boxes:[],tip:'Собери кольца, чтобы услышать мелодию'}
+ return {name:'♫ '+title,start,answer,goals:xs.map(x=>({x,y:f(x),base:f(x),k:''})),boxes:[],tip:'Сравни на слух · ▶ проверит мелодию'}
 }
+const tempos=[88,96,84,104,91,82,110,98,118,108,94,100]
+const grooves=[
+ [1,4,7,9,12,16,20,23,26,28,30],
+ [1,3,6,10,12,15,17,20,22,25,28,30],
+ [1,5,7,10,13,16,18,21,24,26,29],
+ [1,4,6,8,11,14,16,19,21,24,27,29,30]]
+let sampleGoal,listenMode='',listenAt=0,listenStep=-1
 function songMenu(){
- show('<h2>Музыкальные уровни</h2><p>Проведи линию через кольца. Каждое попадание звучит сразу. Собери все ноты, чтобы перейти дальше.</p><div id="choices"></div><button id="studio">♫ Свободная игра</button>')
- songs.forEach(([name],i)=>{
- let b=document.createElement('button');b.textContent=pad(i+1)+'　'+name+(save.tunes[i]?' ✓':'')
- b.onclick=()=>{modal.close();load(i+162)};$('#choices').append(b)
+ show('<div class="album"><small>МУЗЫКА　 /　 '+songs.filter((_,i)=>save.tunes[i]).length+' ИЗ 12</small><h2>Мелодии</h2><div class="tracks"></div><button id="studio">'+sym('wave')+' Голос графика</button></div>')
+ songs.forEach(([name,,answer,xs],i)=>{
+ let b=document.createElement('button'),f=parse(answer)
+ b.className='songTile'+(n===162+i?' current':'')
+ b.style.setProperty('--ink',['#83edda','#bda5ff','#ffba89','#96c8ff'][i%4])
+ let points=Array.from({length:81},(_,j)=>j+','+(17-4*f(j/8-5))).join(' ')
+ b.innerHTML='<svg viewBox="0 0 80 34"><polyline fill="none" stroke="currentColor" stroke-width="1.6" points="'+points+'"/></svg><span>'+name+'<small>'+pad(i+1)+'　·　'+tempos[i]+' BPM</small></span><b>'+(save.tunes[i]?'✓':'›')+'</b>'
+ b.onclick=()=>{modal.close();load(i+162)};$('.tracks').append(b)
  })
  $('#studio').onclick=()=>{modal.close();load(161)}
+}
+function listen(mode=''){
+ listenMode=mode;listenAt=now;listenStep=-1
+ if(!$('#demo'))return
+ $('#demo').textContent=mode==='goal'?'■ Образец':'▷ Образец'
+ $('#mine').textContent=mode==='mine'?'■ Моя версия':'▷ Моя версия'
+}
+function audition(mode){
+ if(run)return
+ if(listenMode===mode)return listen()
+ if(!listenMode){listenAt=now;listenStep=-1}
+ let a=listenAt,s=listenStep;listen(mode);listenAt=a;listenStep=s
+}
+function sequenced(r,t){
+ const id=n-162,step=15/tempos[id],q=t/step,notes=grooves[id%4],goals=L.goals
+ const slots=goals.map((g,i)=>Math.round(1+29*(g.x-goals[0].x)/(goals.at(-1).x-goals[0].x)))
+ let i=slots.findIndex(k=>k>q)
+ if(i<0)position=goals.at(-1).x+(q-30)*.25
+ else{
+ let a=i?goals[i-1].x:goals[0].x-.5,b=i?slots[i-1]:0
+ position=a+(goals[i].x-a)*(q-b)/(slots[i]-b)
+ }
+ let last=r?r.step??-1:listenStep
+ for(let k=last+1;k<=Math.min(31,Math.floor(q));k++){
+ if(!ac||modal.open||document.hidden)continue
+ let at=ac.currentTime+.006,bar=k>>3,sub=k%8
+ let base=[0,-3,5,-5][(bar+Math.floor(id/3))%4],root=82.407*2**(base/12)
+ if(save.arrange){
+ if(!sub){
+ instrument(root,.045,at,.012,step*6,0,'triangle')
+ for(let [j,v] of [12,19,base===-3?27:28,35].entries())instrument(root*2**(v/12),.013,at+j*.025,.07,step*9,(j-1.5)*.26)
+ }
+ if(sub===6&&id%2)instrument(root*1.5,.032,at,.01,.23)
+ if(sub===0||sub===(id%2?5:6)){
+ let o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(133,at);o.frequency.exponentialRampToValueAtTime(47,at+.09)
+ g.gain.setValueAtTime(.064,at);g.gain.exponentialRampToValueAtTime(.0001,at+.24);o.connect(g).connect(melodyBus);o.start(at);o.stop(at+.25)
+ }
+ if(sub===4||notes.includes(k)){
+ let len=sub===4?.105:.044,buf=ac.createBuffer(1,Math.ceil(ac.sampleRate*len),ac.sampleRate),a=buf.getChannelData(0),prev=0
+ for(let j=0;j<a.length;j++){let v=Math.random()-.5;a[j]=(v-prev)*(sub===4?.065:.022)*(1-j/a.length)**4;prev=v}
+ let src=ac.createBufferSource();src.buffer=buf;src.connect(melodyBus);src.start(at)
+ }
+ }
+ let j=slots.indexOf(k)
+ if(j<0||!save.notes)continue
+ let y=listenMode==='goal'?goals[j].y:invalid?NaN:fs[0](goals[j].x)
+ if(!Number.isFinite(y))continue
+ let hz=329.628*2**(pitch(y)/12),pan=.38*Math.sin(j*.92)
+ instrument(hz,.078,at,.008,step*5,pan)
+ instrument(hz*2.002,.022,at,.004,.24,pan,id%3===2?'triangle':'sine')
+ instrument(hz*3,.009,at,.003,.11,pan)
+ if(save.arrange&&notes.includes(k))instrument(hz*(id%2?1.5:2),.015,at+step*1.5,.015,.46,-pan)
+ }
+ if(r)r.step=Math.floor(q);else listenStep=Math.floor(q)
+ return step*32
 }
 function pitch(y){
  let k=Math.round(Math.max(-8,Math.min(8,y))*1.38)
@@ -1405,6 +1487,12 @@ function transport(){
  b.title=playing?'Пауза':n===161?'Слушать график':L.free?'Сохранить PNG':'Пустить импульс'
 }
 function enterAudio(){
+ listen()
+ if(n>=162&&n<=173){
+ sampleGoal=parse(L.answer)
+ let ex=$('#extra');ex.hidden=false;ex.innerHTML='<button id="demo">▷ Образец</button><button id="mine">▷ Моя версия</button>'
+ $('#demo').onclick=()=>audition('goal');$('#mine').onclick=()=>audition('mine')
+ }
  muteVoice();playing=false;scan=0;position=-5;lastStep=null;previousFrame=now;transport();musicToggle()
  if(n!==161)return
  let ex=$('#extra');ex.hidden=false
@@ -1438,15 +1526,16 @@ function scanAudio(){
 }
 function scanDraw(){
  if(n===161)scanAudio()
- else if(n<162||n>173||!run)return
- let x=sx(position),y=invalid?NaN:sy(visibleFns[0](position))
+ else if(n<162||n>173||(!run&&!listenMode))return
+ let f=listenMode==='goal'?sampleGoal:visibleFns[0]
+ let x=sx(position),y=invalid&&listenMode!=='goal'?NaN:sy(f(position))
  let g=ctx.createLinearGradient(x-48,0,x,0)
  g.addColorStop(0,mint+'00');g.addColorStop(1,mint+'12');ctx.fillStyle=g;ctx.fillRect(x-48,0,48,H)
  line(x,0,x,H,mint+'66')
  if(!Number.isFinite(y)||y<0||y>H)return
  glow(x,y,46,mint+'80');circ(x,y,10,mint,1.5);circ(x,y,5,'#fff')
  if(!glide||n!==161){
- let k=pitch(visibleFns[0](position)),name=['До','До♯','Ре','Ре♯','Ми','Фа','Фа♯','Соль','Соль♯','Ля','Ля♯','Си'][((k+4)%12+12)%12]
+ let k=pitch(f(position)),name=['До','До♯','Ре','Ре♯','Ми','Фа','Фа♯','Соль','Соль♯','Ля','Ля♯','Си'][((k+4)%12+12)%12]
  label(name,x,y-23,'#efffff',14)
  }
 }
@@ -1464,7 +1553,7 @@ function modes(page=0){
  if(sky.hidden){pick=n<156?n:save.n;chapter=Math.floor(pick/6);focusZoom=1;scrollOffset=0}
  modal.close();document.body.classList.remove('wall');sky.hidden=false;musicToggle()
  document.activeElement?.blur()
- sky.innerHTML='<canvas id="space"></canvas><div class="mast"><div class="word">'+$('#brand svg').outerHTML+'Функция<sup>3.0</sup></div><nav>'+['Вселенная','Лаборатория','Музыка'].map((t,i)=>'<button class="'+(i===pageId?'selected':'')+'">'+t+'</button>').join('')+'</nav><div class="utility"><button class="crew" title="Вместе">'+$('#together svg').outerHTML+'<span>'+(room||'Вместе')+'</span></button><button class="circle" id="preferences" title="Настройки">'+sym('set')+'</button></div></div><div id="copyPanel"></div><div class="foot"><div class="track"><button id="listen" title="Фоновая музыка"><span class="meter">'+Array.from({length:6},(_,i)=>'<i style="animation-delay:-'+i*.21+'s"></i>').join('')+'</span><span id="titleTrack"></span></button><button title="Следующий трек" id="forward">'+sym('skip')+'</button></div><div class="rail railCenter"><small>ПРОЙДЕНО</small><strong>'+(save.open+save.main+Object.keys(save.extra).length)+' / 156</strong></div><div class="rail"><button title="Назад" class="circle" id="prevChapter">'+sym('left')+'</button><button id="indexMap">'+sym('map')+' Главы</button><button title="Вперёд" class="circle" id="nextChapter">'+sym('right')+'</button></div></div>'
+ sky.innerHTML='<canvas id="space"></canvas><div class="mast"><div class="word">'+$('#brand svg').outerHTML+'Функция<sup>3.1</sup></div><nav>'+['Вселенная','Лаборатория','Музыка'].map((t,i)=>'<button class="'+(i===pageId?'selected':'')+'">'+t+'</button>').join('')+'</nav><div class="utility"><button class="crew" title="Вместе">'+$('#together svg').outerHTML+'<span>'+(room||'Вместе')+'</span></button><button class="circle" id="preferences" title="Настройки">'+sym('set')+'</button></div></div><div id="copyPanel"></div><div class="foot"><div class="track"><button id="listen" title="Фоновая музыка"><span class="meter">'+Array.from({length:6},(_,i)=>'<i style="animation-delay:-'+i*.21+'s"></i>').join('')+'</span><span id="titleTrack"></span></button><button title="Следующий трек" id="forward">'+sym('skip')+'</button></div><div class="rail railCenter"><small>ПРОЙДЕНО</small><strong>'+(save.open+save.main+Object.keys(save.extra).length)+' / 156</strong></div><div class="rail"><button title="Назад" class="circle" id="prevChapter">'+sym('left')+'</button><button id="indexMap">'+sym('map')+' Главы</button><button title="Вперёд" class="circle" id="nextChapter">'+sym('right')+'</button></div></div>'
  skyCtx=$('#space').getContext('2d');sizeSky()
  $('#preferences').onclick=preferences;$('.crew').onclick=rooms
  $('#listen').onclick=()=>{save.bg=!save.bg;persist();musicToggle();radioLabel()}
@@ -1898,7 +1987,7 @@ function target(g,i){
 }
 function hex(v){return Math.round(255*Math.max(0,Math.min(1,v))).toString(16).padStart(2,'0')}
 function pulseX(){
- if(n===161||n>=162&&run)return sx(position)
+ if(n===161||listenMode||n>=162&&run)return sx(position)
  let r=run
  if(!r)return ((now*.085)%1)*W
  if(r.won)return direction===1?W*(now-r.winTime)/.94:W*(1-(now-r.winTime)/.94)
@@ -1943,10 +2032,41 @@ function advanceGraph(){
  if(k>=1){visibleFns=fs;morph=null;return}
  visibleFns=fs.map((f,i)=>morph.moving[i]?blendGraph(morph.from[i],f,k):f)
 }
+// Dense oscillations: rasterize column spans once, retaining gaps at poles.
+function waveLayer(f,i){
+ let changes=0,travel=0,prev=f(-X/z),d=0
+ for(let j=1;j<=256;j++){
+ let v=f(((j-.42*Math.sin(j*2.39))*W/256-X)/z),delta=v-prev
+ if(delta*d<0)changes++
+ if(Number.isFinite(delta))travel+=Math.min(H,Math.abs(delta)*z)
+ prev=v;d=delta
+ }
+ if(changes<55||travel<W*2)return
+ let layer=document.createElement('canvas'),g=layer.getContext('2d')
+ layer.width=W;layer.height=H;g.fillStyle=invalid?'#778391':i===2?gold:i?violet:mint
+ let a=-X/z,u=sy(f(a))
+ for(let x=0;x<W;x++){
+ let lo=Infinity,hi=-Infinity
+ for(let k=1;k<=5;k++){
+ let b=(x+k/5-X)/z,v=sy(f(b))
+ if(Number.isFinite(u+v)&&!f.breaks(a,b)){lo=Math.min(lo,u,v);hi=Math.max(hi,u,v)}
+ else{if(lo<=hi)span();lo=Infinity;hi=-Infinity}
+ a=b;u=v
+ }
+ if(lo<=hi)span()
+ function span(){
+ let y=Math.max(0,Math.floor(lo)-1),end=Math.min(H,Math.ceil(hi)+1)
+ if(end>y)g.fillRect(x,y,1,end-y)
+ }
+ }
+ return layer
+}
 function curves(age){
  if(dirty||morph){
  advanceGraph()
  cached=visibleFns.map((f,i)=>{
+ const raster=n===174&&example===5?null:waveLayer(f,i)
+ if(raster)return raster
  const path=new Path2D()
  for(const points of paths(f,n===174&&example===5&&i===1?0:-X/z,n===174&&example===5&&i===0?0:(W-X)/z,z,(Y-H-32)/z,(Y+32)/z)){
  let start=true
@@ -1962,11 +2082,13 @@ function curves(age){
  ctx.lineJoin='round'
  cached.forEach((path,i)=>{
  let c=invalid?'#778391':i===2?gold:i?violet:mint
+ let x=pulseX()
+ if(path instanceof HTMLCanvasElement){ctx.drawImage(path,0,0)}else{
  for(let [w,a] of [[18,'06'],[10,'0c'],[5,'24'],[2.35,'ff']]){
  ctx.strokeStyle=c+a;ctx.lineWidth=w;ctx.stroke(path)}
- let x=pulseX(),p=ctx.createLinearGradient(x-145,0,x+18,0)
+ let p=ctx.createLinearGradient(x-145,0,x+18,0)
  p.addColorStop(0,c+'00');p.addColorStop(.86,run?'#ffffff':'#ffffffbf');p.addColorStop(1,c+'00')
- ctx.strokeStyle=p;ctx.lineWidth=run?4:2.8;ctx.stroke(path)
+ ctx.strokeStyle=p;ctx.lineWidth=run?4:2.8;ctx.stroke(path)}
  let y=sy(visibleFns[i]((x-X)/z));if(y>=0&&y<=H){glow(x,y,23,c+'88');circ(x,y,run?4:2.5,'#ffffff')}
  })
  ctx.restore()
