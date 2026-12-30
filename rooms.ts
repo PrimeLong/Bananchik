@@ -38,7 +38,51 @@ export async function exchange(cache: Store, input: Request): Promise<any> {
     );
   async function work() {
     const key = "arcane3:" + code;
-    let r = (await cache.get(key)) as Room | null;
+    const snapshot = (v: number) => key + ":v:" + v;
+    const read = async (k: string) => (await cache.get(k)) as Room | null;
+    let r = await read(key);
+    // The mutable head can lag behind a just-written snapshot on another instance.
+    if (input.code) {
+      const stale = () =>
+        !r ||
+        input.version > r.version ||
+        (input.token &&
+          r.seats.length === 1 &&
+          input.token !== r.seats[0].token);
+      for (const delay of [0, 175, 450, 900]) {
+        if (delay && !stale()) break;
+        if (delay) await new Promise((done) => setTimeout(done, delay));
+        const current = r?.version ?? 0;
+        const latest = await read(
+          snapshot(
+            Math.max(
+              current,
+              Number.isSafeInteger(input.version) ? input.version : 0,
+            ),
+          ),
+        );
+        if (
+          latest &&
+          (!r ||
+            latest.version > r.version ||
+            (latest.version === r.version &&
+              latest.seats.length > r.seats.length))
+        )
+          r = latest;
+        if (stale()) {
+          const retry = await read(key);
+          if (retry && (!r || retry.version >= r.version)) r = retry;
+        }
+      }
+      if (r && input.version > r.version) throw Error("snapshot pending");
+      if (r && (input.action || !input.token)) {
+        for (let step = 0; step < 4; step++) {
+          const ahead = await read(snapshot(r.version + 1));
+          if (!ahead) break;
+          r = ahead;
+        }
+      }
+    }
     if (!input.code) {
       if (r) return bad("Повторите создание комнаты");
       r = { state: create(), version: 0, seats: [] };
@@ -83,7 +127,11 @@ export async function exchange(cache: Store, input: Request): Promise<any> {
     }
     const pulse = key + ":seat:";
     const [, , other] = await Promise.all([
-      save ? cache.set(key, r, { ttl: 86400 }) : null,
+      save
+        ? cache
+            .set(snapshot(r.version), r, { ttl: 300 })
+            .then(() => cache.set(key, r!, { ttl: 86400 }))
+        : null,
       input.beat || save || input.version === -1
         ? cache.set(pulse + i, Date.now(), { ttl: 60 })
         : null,

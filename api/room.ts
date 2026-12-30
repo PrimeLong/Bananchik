@@ -6,6 +6,7 @@ export default async function room(
   res: ServerResponse,
 ) {
   res.setHeader("Content-Type", "application/json");
+  res.setHeader("X-Arcane-Protocol","2");
   res.setHeader("Cache-Control", "private, no-store");
   if (
     req.method !== "POST" ||

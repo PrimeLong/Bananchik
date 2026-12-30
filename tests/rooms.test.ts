@@ -36,3 +36,29 @@ test("Vercel rooms: two seats, private hand, contested writes, legal moves and r
   );
   assert.equal((await request(a.code, b.token)).state.pos.turn, 1);
 });
+test("stale head must not roll back a newer purchase", async () => {
+  const map = new Map<string, any>();
+  const store = {
+    get: async (k: string) => structuredClone(map.get(k)),
+    set: async (k: string, v: unknown) => {
+      map.set(k, structuredClone(v));
+    },
+  };
+  const first = await exchange(store, {
+    code: "",
+    name: "A",
+    version: -1,
+    token: "",
+  });
+  const { token, code } = first;
+  const key = "arcane3:" + code;
+  const old = map.get(key);
+  const buy = { code, token, name: "A", version: 0, action: { type: "buy" } };
+  await exchange(store, buy);
+  map.set(key, old);
+  const duplicate = await exchange(store, buy);
+  assert.ok(duplicate.error);
+  const next = await exchange(store, { ...buy, version: 1 });
+  assert.equal(next.version, 2);
+  assert.equal(next.state.players[0].hand.length, 2);
+});
