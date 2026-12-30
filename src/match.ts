@@ -1,3 +1,12 @@
+import {
+  activate,
+  allowed,
+  echo,
+  goal,
+  remember,
+  split,
+  transfer,
+} from "./laws.ts";
 import { advance } from "./events.ts";
 import {
   applyMove,
@@ -7,7 +16,7 @@ import {
   legalMoves,
   outcome,
 } from "./engine.ts";
-import { draw } from "./cards.ts";
+import { cards, draw } from "./cards.ts";
 import {
   price,
   income,
@@ -36,10 +45,10 @@ function requireRule(
 ): asserts valid {
   if (!valid) throw new Error(message);
 }
-export function create(): Match {
+export function create(config?: Match["config"]): Match {
   const pos = initial();
   const player = (): Player => ({
-    points: income,
+    points: config?.points ?? income,
     score: 0,
     ready: false,
     hand: [],
@@ -50,6 +59,7 @@ export function create(): Match {
     pos,
     start: structuredClone(pos),
     round: 1,
+    config,
     phase: "shop",
     players: [player(), player()],
     history: [],
@@ -90,6 +100,9 @@ function expand(m: Match, n: number) {
   for (const f of m.dead) f.x += n / 2;
   requireRule(p.w + n <= maxWidth, `Предел ширины — ${maxWidth} клеток`);
   for (const f of p.pieces) f.x += n / 2;
+  const shift = (i: number) => i + n * Math.floor(i / p.w) + n / 2;
+  if (p.anomaly !== undefined) p.anomaly = shift(p.anomaly);
+  p.portals = p.portals?.map(shift);
   p.holes = p.holes?.map((i) => i + n * Math.floor(i / p.w) + n / 2);
   p.w += n;
 }
@@ -130,9 +143,12 @@ function use(m: Match, s: Side, a: Action) {
     );
     let n = 0;
     while (
-      [...p.pieces, ...m.dead, ...m.start.pieces].some(
-        (f) => f.id === "extra" + n,
-      )
+      [
+        ...p.pieces,
+        ...m.dead,
+        ...m.start.pieces,
+        ...(m.other?.pieces ?? []),
+      ].some((f) => f.id === "extra" + n)
     )
       n++;
     const f: Piece = { id: "extra" + n, s, t, x, y, mods: [] };
@@ -149,7 +165,7 @@ function use(m: Match, s: Side, a: Action) {
       upgrade(own(a.id, "p"), "step");
       break;
     case 2:
-      u.hand = u.hand.map(() => draw());
+      u.hand = u.hand.map(() => draw(Math.random, m.config?.disabled));
       break;
     case 3: {
       const f = own(a.id);
@@ -261,7 +277,12 @@ function use(m: Match, s: Side, a: Action) {
       upgrade(add("q", x, y), "super");
       break;
     default:
-      throw new Error("Нет такой карты");
+      requireRule(c >= 20 && c <= 28);
+      activate(m, c, s);
+      u.used.push(c);
+      u.hand.splice(i, 1);
+      clearUndo(m);
+      return;
   }
   for (const side of [0, 1] as const) {
     requireRule(
@@ -280,8 +301,10 @@ function use(m: Match, s: Side, a: Action) {
   }
   u.used.push(c);
   if (c !== 2 && c !== 14) u.hand.splice(i, 1);
-  if (!live) m.start = structuredClone(p);
-  else {
+  if (!live) {
+    m.start = structuredClone(p);
+    if (m.other) split(m);
+  } else {
     clearUndo(m);
     if (c !== 2 && c !== 14) m.history = [key(p)];
   }
@@ -293,7 +316,9 @@ function finish(m: Match, winner: Side | null, reason: string) {
   m.reason = reason;
   m.winner = winner;
   m.phase =
-    winner !== null && ++m.players[winner].score >= wins ? "over" : "end";
+    winner !== null && ++m.players[winner].score >= (m.config?.wins ?? wins)
+      ? "over"
+      : "end";
 }
 function recall(p: Position, f: Piece, x: number, y: number): Position {
   return {
@@ -315,11 +340,43 @@ function canRecall(m: Match) {
   }
   return false;
 }
+function swap(m: Match) {
+  requireRule(m.other);
+  const primary = m.pos;
+  m.pos = m.other;
+  m.other = primary;
+  const history = m.history;
+  m.history = m.history2 ?? [];
+  m.history2 = history;
+}
+function playCard(m: Match, s: Side, a: Action) {
+  const c = m.players[s].hand[a.index!];
+  requireRule(!m.config?.disabled.includes(c));
+  if (c >= 20) return use(m, s, a);
+  requireRule(!m.results || m.results[a.board ?? 0] === -1);
+  if (a.board) {
+    requireRule(m.phase === "play");
+    swap(m);
+  }
+  use(m, s, a);
+  if (a.board) swap(m);
+}
 function turn(m: Match, s: Side, a: Action) {
-  requireRule(m.pos.turn === s, "Сейчас ход соперника");
+  requireRule(allowed(m, s, a), "Ход недоступен");
+  const b = a.board ?? 0;
+  if (b) swap(m);
+  const f = (a.type === "revive" ? m.dead : m.pos.pieces).find(
+    (f) => f.id === a.id,
+  )!;
+  const oldDead = m.dead.length;
   const previousCount = m.pos.pieces.length;
-  const move: Move = { id: a.id!, x: a.x!, y: a.y! };
-  if (a.type === "move") {
+  const move: Move = { id: a.id!, x: a.x ?? f.x, y: a.y ?? f.y };
+  if (a.type === "transfer") {
+    requireRule(m.other && m.results?.[1 - b] === -1);
+    transfer(m.pos, m.other, f);
+    m.history2 = [];
+  } else if (a.type === "move") {
+    requireRule(Number.isInteger(a.x) && Number.isInteger(a.y));
     if (a.promotion !== undefined) move.promotion = a.promotion;
     const next = applyMove(m.pos, move);
     m.dead.push(
@@ -338,23 +395,54 @@ function turn(m: Match, s: Side, a: Action) {
     requireRule(!check(m.pos, s), "Король под шахом");
     m.dead.splice(m.dead.indexOf(f), 1);
   }
+  const capture = m.dead.length > oldDead;
+  remember(m, f, a, capture);
   m.last = move;
+  m.lastBoard = b;
   m.ply = (m.ply ?? 0) + 1;
-  advance(m);
-  // Enhanced pawns may move back, even though they reset the 50-move clock.
-  // Captures and returns irreversibly change material or consume a return.
+  advance(m, () => {
+    m.seed = (Math.imul(m.seed ?? 1, 1664525) + 1013904223) >>> 0;
+    return m.seed / 4294967296;
+  });
   if (m.pos.pieces.length !== previousCount) m.history = [];
-  m.history.push(key(m.pos));
-  const pending = m.dead.some((f) => f.mods.includes("revive"));
-  const end = outcome(m.pos, m.history, pending);
-  if (!end) return;
-  if ((end.reason === "Мат" || end.reason === "Пат") && canRecall(m)) {
-    if ((m.pos.half ?? 0) >= 100) finish(m, null, "Правило 50 ходов");
-    else if (m.history.filter((k) => k === m.history.at(-1)).length >= 3)
-      finish(m, null, "Троекратное повторение");
+  if (m.other) {
+    m.other.turn = m.pos.turn;
+    delete m.other.ep;
+    if (a.type === "transfer") m.history2 = [key(m.other)];
+  }
+  if (b) swap(m);
+  echo(m, other(s));
+  const won = goal(m, s, a, capture);
+  if (won) {
+    finish(m, won.s, cards[won.id].name);
     return;
   }
-  finish(m, end.winner, end.reason);
+  for (const i of m.other ? [0, 1] : [0]) {
+    if (m.results && m.results[i] !== -1) continue;
+    if (i) swap(m);
+    if (i === b && m.history.at(-1) !== key(m.pos)) m.history.push(key(m.pos));
+    const end = outcome(
+      m.pos,
+      m.history,
+      m.dead.some((f) => f.mods.includes("revive")),
+    );
+    const rescued =
+      end && (end.reason === "Мат" || end.reason === "Пат") && canRecall(m);
+    if (i) swap(m);
+    if (!end || rescued) continue;
+    if (!m.results) {
+      finish(m, end.winner, end.reason);
+      return;
+    }
+    m.results[i] = end.winner;
+    if (!m.results.includes(-1)) {
+      const score =
+        m.results.filter((v) => v === 0).length -
+        m.results.filter((v) => v === 1).length;
+      finish(m, score === 0 ? null : score > 0 ? 0 : 1, "Итог двух досок");
+      return;
+    }
+  }
 }
 
 function clearUndo(m: Match) {
@@ -387,10 +475,10 @@ export function expire(state: Match, now = Date.now()): Match {
   return m;
 }
 
-function buy(p: Player) {
+function buy(m: Match, p: Player) {
   requireRule(p.points >= price, "Недостаточно очков");
   p.points -= price;
-  p.hand.push(draw());
+  p.hand.push(draw(Math.random, m.config?.disabled));
 }
 
 export function act(state: Match, s: Side, a: Action): Match {
@@ -403,20 +491,30 @@ export function act(state: Match, s: Side, a: Action): Match {
   if (m.phase === "shop") {
     if (a.type === "ready") {
       u.ready = !u.ready;
+      u.bonus = a.copy === 1 ? 1 : 0;
       if (m.players.every((p) => p.ready)) {
-        for (const p of m.players) while (p.points >= price) buy(p);
+        for (const p of m.players)
+          while (
+            !p.bonus &&
+            p.points >= price &&
+            (m.config?.disabled.length ?? 0) < cards.length
+          )
+            buy(m, p);
         m.phase = "play";
-        m.clock = [startTime, startTime];
+        const time = m.config ? m.config.minutes * 60000 : startTime;
+        if (time > 0) m.clock = [time, time];
+        m.seed = Math.floor(Math.random() * 4294967296);
+        if (m.other) split(m);
         m.since = now;
         m.ply = 0;
         m.history = [key(m.pos)];
       }
     } else {
       requireRule(!u.ready, "Сначала отмените готовность");
-      if (a.type === "buy") buy(u);
+      if (a.type === "buy") buy(m, u);
       else {
         requireRule(a.type === "card");
-        use(m, s, a);
+        playCard(m, s, a);
       }
     }
   } else if (m.phase === "play") {
@@ -426,7 +524,7 @@ export function act(state: Match, s: Side, a: Action): Match {
         finish(m, other(s), "Сдача");
         break;
       case "card":
-        use(m, s, a);
+        playCard(m, s, a);
         break;
       case "request":
         requireRule(
@@ -448,6 +546,7 @@ export function act(state: Match, s: Side, a: Action): Match {
         clearUndo(m);
         break;
       }
+      case "transfer":
       case "move":
       case "revive": {
         clearUndo(m);
@@ -467,6 +566,15 @@ export function act(state: Match, s: Side, a: Action): Match {
     m.pos = structuredClone(m.start);
     m.dead = [];
     m.history = [];
+    delete m.laws;
+    delete m.goals;
+    delete m.memory;
+    delete m.cancelled;
+    delete m.other;
+    delete m.results;
+    delete m.history2;
+    delete m.lastBoard;
+    delete m.seed;
     delete m.event;
     delete m.ply;
     delete m.clock;
@@ -476,8 +584,7 @@ export function act(state: Match, s: Side, a: Action): Match {
     delete m.last;
     for (const p of m.players) {
       p.ready = false;
-      p.points = income;
-      p.hand = [];
+      p.points += m.config?.points ?? income;
       p.bonus = 0;
     }
   }

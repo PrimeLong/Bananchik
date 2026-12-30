@@ -108,3 +108,37 @@ test("a zombie advances one diagonal step towards its nearest victim", () => {
   assert.deepEqual([z?.x, z?.y], [4, 4]);
   assert.equal(m.dead.length, 0);
 });
+test("portals allow captures, protect friendly pieces and give check", () => {
+  const p = game(piece("r", 2, 2), piece("n", 6, 4, 1)).pos;
+  p.portals = [18, 38];
+  assert.equal(applyMove(p, { id: "r22", x: 6, y: 4 }).pieces.length, 3);
+  p.pieces.at(-1)!.s = 0;
+  assert.throws(() => applyMove(p, { id: "r22", x: 6, y: 4 }));
+  p.portals = [18, 7];
+  assert.ok(check(p, 1));
+});
+test("anomaly transforms a visitor but never a king", () => {
+  const p = game(piece("r", 2, 2)).pos;
+  p.anomaly = 26;
+  assert.notEqual(
+    applyMove(p, { id: "r22", x: 2, y: 3 }).pieces.at(-1)?.t,
+    "r",
+  );
+  p.anomaly = 48;
+  assert.equal(applyMove(p, { id: "k07", x: 0, y: 6 }).pieces[0].t, "k");
+});
+test("frequency, seeded replay and disabled events", () => {
+  const m = create();
+  m.ply = 3;
+  m.seed = 14;
+  m.config = { frequency: 3 } as any;
+  const replay = structuredClone(m);
+  advance(m);
+  advance(replay);
+  assert.ok(m.event);
+  assert.deepEqual(m, replay);
+  m.config!.frequency = 0;
+  m.ply = 10;
+  advance(m);
+  assert.equal(m.event, undefined);
+});

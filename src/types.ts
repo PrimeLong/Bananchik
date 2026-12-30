@@ -17,6 +17,8 @@ export type Position = {
   ep?: any;
   half?: number;
   holes?: number[];
+  portals?: number[];
+  anomaly?: number;
 };
 export type Move = { id: string; x: number; y: number; promotion?: string };
 export type Player = {
@@ -27,7 +29,36 @@ export type Player = {
   ready: boolean;
   bonus: number;
 };
+export type GameConfig = {
+  wins: number;
+  minutes: number;
+  points: number;
+  frequency: number;
+  level: number;
+  color: number;
+  disabled: number[];
+};
 export type Match = {
+  other?: Position;
+  results?: (Side | null | -1)[];
+  laws?: { id: number; s: Side }[];
+  goals?: { id: number; s: Side; progress: number; target: number }[];
+  cancelled?: number;
+  config?: GameConfig;
+  memory?: {
+    id: string;
+    t: string;
+    dx: number;
+    dy: number;
+    board: number;
+    capture: boolean;
+    count: number;
+    echo: boolean;
+  }[];
+  history2?: string[];
+  seed?: number;
+  lastBoard?: number;
+
   ply?: number;
   event?: string;
   clock?: number[];
@@ -47,6 +78,7 @@ export type Match = {
   dead: Piece[];
 };
 export type Action = {
+  board?: number;
   type:
     | "buy"
     | "ready"
@@ -58,6 +90,7 @@ export type Action = {
     | "request"
     | "accept"
     | "decline"
+    | "transfer"
     | "tick";
   index?: number;
   id?: string;

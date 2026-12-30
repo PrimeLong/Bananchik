@@ -724,3 +724,11 @@ p {
     margin-left: -3%;
   }
 }
+.menu{max-height:98dvh;overflow:auto;justify-content:safe center;gap:1.05vh}
+.menu .solo{background:linear-gradient(115deg,#291847,#704f89,#291847);letter-spacing:.055em}
+.rune{display:block;width:100%;height:63%;padding:6%;color:var(--hue);background:radial-gradient(#284457,#0b1125 75%);filter:drop-shadow(0 0 6px var(--hue))}
+.orbit{transform-origin:center;animation:turnRune 22s linear infinite}
+@keyframes turnRune{to{transform:rotate(360deg)}}
+.card:has(.rune) strong{font-size:9.2cqw;white-space:normal}
+.reveal:has(.rune){animation:unseal 1.35s ease-out}
+@keyframes unseal{from{filter:brightness(5) blur(10px)}to{filter:none}}

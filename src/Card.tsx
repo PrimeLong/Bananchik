@@ -1,3 +1,4 @@
+import { Rune } from "./Rune";
 import { motion } from "motion/react";
 import { cards } from "./cards";
 export const hues = [
@@ -7,6 +8,7 @@ export const hues = [
   "#d886ff",
   "#ffca56",
   "#ff598b",
+  "#6af7ee",
 ];
 export function Card({
   id,
@@ -21,7 +23,7 @@ export function Card({
   count?: number;
   chosen?: boolean;
   pick?: () => void;
-  drop?: (x: number, y: number) => void;
+  drop?: (x: number, y: number, board?: number) => void;
 }) {
   const c = cards[id],
     a = i - (count - 1) / 2;
@@ -51,23 +53,32 @@ export function Card({
         const el = document
           .elementsFromPoint(info.point.x - scrollX, info.point.y - scrollY)
           .find((e) => e.hasAttribute("data-x")) as HTMLElement;
-        if (el) drop?.(+el.dataset.x!, +el.dataset.y!);
+        if (el)
+          drop?.(
+            +el.dataset.x!,
+            +el.dataset.y!,
+            Number(el.closest("[data-world]")?.getAttribute("data-world") || 0),
+          );
         else pick?.();
       }}
       onTap={pick}
       title={c.desc}
     >
-      <div
-        className="art"
-        style={{
-          backgroundImage: id >= 15 ? "url(/legends.webp)" : undefined,
-          backgroundSize: id >= 15 ? "300% 200%" : undefined,
-          backgroundPosition:
-            id >= 15
-              ? (id % 3) * 50 + "% " + Math.floor((id - 15) / 3) * 100 + "%"
-              : (id % 5) * 25 + "% " + Math.floor(id / 5) * 50 + "%",
-        }}
-      />
+      {id >= 20 ? (
+        <Rune id={id} />
+      ) : (
+        <div
+          className="art"
+          style={{
+            backgroundImage: id >= 15 ? "url(/legends.webp)" : undefined,
+            backgroundSize: id >= 15 ? "300% 200%" : undefined,
+            backgroundPosition:
+              id >= 15
+                ? (id % 3) * 50 + "% " + Math.floor((id - 15) / 3) * 100 + "%"
+                : (id % 5) * 25 + "% " + Math.floor(id / 5) * 50 + "%",
+          }}
+        />
+      )}
       <strong>{c.name}</strong>
       <small>
         {
@@ -78,6 +89,7 @@ export function Card({
             "Эпическая",
             "Легендарная",
             "Мифик",
+            "Тайный закон",
           ][c.rarity]
         }
       </small>

@@ -20,15 +20,15 @@ test("three online rounds and reopening the browser tab", async ({
   let b = await ctx.newPage();
   await a.goto(process.env.URL || "http://localhost:3000");
   await a.getByText("Создать комнату").click();
-  await a.locator(".link").waitFor();
+  await a.locator(".link").first().waitFor();
   await b.goto(a.url());
   await b.getByText("Войти").click();
-  await b.locator(".link").waitFor();
+  await b.locator(".link").first().waitFor();
   await b.close();
   b = await ctx.newPage();
   await b.goto(a.url());
   await b.getByText("Вернуться ·").click();
-  await expect(b.locator(".link")).toBeVisible();
+  await expect(b.locator(".link").first()).toBeVisible();
   for (let i = 0; i < 3; i++) {
     await a.getByText("Готов", { exact: true }).click();
     await b.locator("aside").getByText("Готов", { exact: true }).waitFor();

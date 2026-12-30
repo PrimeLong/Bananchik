@@ -87,21 +87,42 @@ function hunt(m: Match, z: Piece) {
 
 function occurrence(m: Match, random: () => number) {
   const p = m.pos;
-  const kinds = ["hole", "zombie", "pawns"];
+  const kinds = ["hole", "portal", "zombie", "anomaly", "pawns"];
   const first = Math.floor(random() * kinds.length);
   const cells = Array.from({ length: p.w * p.h }, (_, i) => ({
     x: i % p.w,
     y: Math.floor(i / p.w),
-  })).filter((c) => c.y > 0 && c.y < p.h - 1 && free(p, c));
+  })).filter(
+    (c) =>
+      c.y > 0 &&
+      c.y < p.h - 1 &&
+      !p.portals?.includes(c.y * p.w + c.x) &&
+      p.anomaly !== c.y * p.w + c.x &&
+      free(p, c),
+  );
   for (let i = cells.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [cells[i], cells[j]] = [cells[j], cells[i]];
   }
   const id = "event-" + m.ply;
-  for (let n = 0; n < 3; n++) {
-    const kind = kinds[(first + n) % 3];
+  for (let n = 0; n < kinds.length; n++) {
+    const kind = kinds[(first + n) % kinds.length];
     for (const c of cells) {
       const square = label(p, c);
+      if (kind === "portal") {
+        const d = cells.find((v) => distance(v, c) >= 3);
+        if (!d) continue;
+        const next = { ...p, portals: [c.y * p.w + c.x, d.y * p.w + d.x] };
+        if (!safe(p, next)) continue;
+        m.pos = next;
+        return "Порталы · " + square + " ↔ " + label(p, d);
+      }
+      if (kind === "anomaly") {
+        const next = { ...p, anomaly: c.y * p.w + c.x };
+        if (!safe(p, next)) continue;
+        m.pos = next;
+        return "Превращение · " + square;
+      }
       if (kind === "pawns") {
         const mirror = { x: p.w - 1 - c.x, y: p.h - 1 - c.y };
         if (c.y < Math.ceil(p.h / 2) || !free(p, mirror)) continue;
@@ -132,10 +153,17 @@ function occurrence(m: Match, random: () => number) {
   return "Затишье · нет безопасных клеток";
 }
 
-export function advance(m: Match, random: () => number = Math.random): void {
+export function advance(
+  m: Match,
+  random: () => number = () => {
+    m.seed = (Math.imul(m.seed ?? 1, 1664525) + 1013904223) >>> 0;
+    return m.seed / 4294967296;
+  },
+): void {
   delete m.event;
   const zombies = m.pos.pieces.filter((a) => a.t === "z");
-  const scheduled = !!m.ply && m.ply % 10 === 0;
+  const frequency = m.config?.frequency ?? 10;
+  const scheduled = frequency > 0 && !!m.ply && m.ply % frequency === 0;
   if (!scheduled && !zombies.length) return;
   if (
     outcome(

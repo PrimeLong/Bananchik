@@ -201,6 +201,14 @@ export function Board({
                   }
                 }}
               >
+                {pos.portals?.includes(y * w + x) && (
+                  <i className="gate" title="Портал" />
+                )}
+                {pos.anomaly === y * w + x && (
+                  <i className="morph-zone" title="Аномалия превращения">
+                    ✧
+                  </i>
+                )}
                 {col(x) === 0 && <span className="rank-label">{h - y}</span>}
                 {row(y) === h - 1 && (
                   <span className="file-label">{file(x)}</span>
@@ -312,10 +320,24 @@ export function Board({
                   }
                 >
                   <div
-                    key={p.mods.join(".") + p.t}
+                    key={
+                      p.mods.join(".") +
+                      p.t +
+                      (last?.id === p.id && pos.portals?.includes(p.y * w + p.x)
+                        ? p.x + "-" + p.y
+                        : "")
+                    }
                     className={
                       (p.mods.length ? "enchanted" : "") +
-                      (p.high ? " airborne" : "")
+                      (p.high ? " airborne" : "") +
+                      (last?.id === p.id && pos.portals?.includes(p.y * w + p.x)
+                        ? " warp"
+                        : "") +
+                      (last?.id === p.id &&
+                      pos.anomaly === p.y * w + p.x &&
+                      p.t !== "k"
+                        ? " morphing"
+                        : "")
                     }
                   >
                     <Unit p={p} />

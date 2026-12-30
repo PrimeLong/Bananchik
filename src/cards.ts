@@ -97,11 +97,65 @@ export const cards = [
     desc: "На свободные клетки трёх ближних рядов встанут два Астрала.",
     rarity: 5,
   },
+
+  {
+    name: "Господство",
+    rarity: 3,
+    desc: "Удерживайте численное большинство в четырёх центральных клетках первой доски три своих хода подряд.",
+  },
+  {
+    name: "Превосходство",
+    rarity: 3,
+    desc: "Завершите взятие на первой доске с перевесом минимум в четыре фигуры.",
+  },
+  {
+    name: "Прорыв",
+    rarity: 3,
+    desc: "Ходом доведите любую фигуру, кроме короля, до дальнего ряда первой доски.",
+  },
+  {
+    name: "Эхо",
+    rarity: 6,
+    desc: "После ответа соперника фигура по возможности повторит перемещение без шаха.",
+  },
+  {
+    name: "Инерция",
+    rarity: 6,
+    desc: "Нельзя ходить одной фигурой два своих хода подряд.",
+  },
+  {
+    name: "Равновесие",
+    rarity: 6,
+    desc: "После взятия следующий ход этого игрока должен быть тихим.",
+  },
+  {
+    name: "Чередование",
+    rarity: 6,
+    desc: "Каждый третий ход игрока требует другого типа фигуры, чем предыдущий.",
+  },
+  {
+    name: "Параллельные миры",
+    rarity: 6,
+    desc: "Две доски, один ход. Можно перебросить фигуру, кроме короля, на те же свободные координаты. Побеждает выигравший больше досок.",
+  },
+  {
+    name: "Отмена закона",
+    rarity: 2,
+    desc: "Снимите последний закон. При слиянии миров остаётся первая незавершённая доска.",
+  },
 ];
 
-export function draw(random = Math.random) {
-  let roll = random() * odds.reduce((a, b) => a + b, 0);
-  const rarity = odds.findIndex((weight) => (roll -= weight) < 0);
-  const pool = cards.flatMap((c, i) => (c.rarity === rarity ? [i] : []));
-  return pool[Math.floor(random() * pool.length)];
+export function draw(random = Math.random, disabled: number[] = []) {
+  const pools = odds.map((_, r) =>
+    cards.flatMap((c, i) =>
+      c.rarity === r && !disabled.includes(i) ? [i] : [],
+    ),
+  );
+  let roll =
+    random() * odds.reduce((sum, w, r) => sum + (pools[r].length ? w : 0), 0);
+  for (const [r, pool] of pools.entries()) {
+    if (pool.length && (roll -= odds[r]) < 0)
+      return pool[Math.floor(random() * pool.length)];
+  }
+  throw Error("Все карты отключены");
 }

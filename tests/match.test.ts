@@ -32,7 +32,7 @@ test("Shop, persistence, exchange, resets and match victory", () => {
     if (i < 3) {
       m = act(m, 0, { type: "next" });
       assert.deepEqual(m.pos, m.start);
-      assert.equal(m.players[0].hand.length, 0);
+      assert.ok(m.players[0].hand.length > 0);
       assert.equal(m.players[0].points, income);
       assert.deepEqual(m.start.pieces.find((p) => p.id === "0p0")?.mods, [
         "step",
@@ -115,7 +115,7 @@ test("A knight-enhanced pawn can return and claim threefold repetition", () => {
   assert.equal(m.reason, "Троекратное повторение");
 });
 
-test("Three slots, automatic deal only when both ready, no hand carryover", () => {
+test("Three slots, automatic deal only when both ready, hand carryover", () => {
   let m = card(create(), 0, { x: 0, y: 5 });
   m = act(m, 0, { type: "ready" });
   assert.deepEqual(
@@ -145,7 +145,7 @@ test("Three slots, automatic deal only when both ready, no hand carryover", () =
   assert.equal(m.pos.w, 8);
   assert.deepEqual(
     m.players.map((p) => p.hand.length),
-    [0, 0],
+    [2, 2],
   );
   assert.equal(m.pos.pieces.length, 33);
 });
@@ -230,8 +230,8 @@ test("No fourth purchase after spending shop slots, mythics at 0.2%", () => {
   m = play(m);
   assert.equal(m.players[0].hand.length, 0);
   assert.equal(m.players[1].hand.length, 3);
-  assert.equal(cards[draw(() => 0.9979)].rarity, 4);
-  assert.equal(cards[draw(() => 0.9981)].rarity, 5);
+  assert.equal(cards[draw(() => 0.9829)].rarity, 4);
+  assert.equal(cards[draw(() => 0.9831)].rarity, 5);
 });
 
 test("The tenth ply schedules an event, undo restores the previous state", () => {
@@ -249,4 +249,9 @@ test("The tenth ply schedules an event, undo restores the previous state", () =>
   assert.equal(next.ply, 9);
   assert.equal(next.event, undefined);
   assert.equal(next.undo, undefined);
+  const replay = act(next, 1, { type: "move", id: "1p4", x: 4, y: 2 });
+  assert.deepEqual(
+    replay.pos,
+    act(m, 1, { type: "move", id: "1p4", x: 4, y: 2 }).pos,
+  );
 });

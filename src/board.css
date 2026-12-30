@@ -273,3 +273,80 @@
     transform: translateY(-18%) scale(0.93);
   }
 }
+.board .gate,
+.board .morph-zone {
+  position: absolute;
+  inset: 7%;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  animation:
+    gate-appear 0.7s both,
+    gate-swirl 6s linear infinite;
+}
+.board .gate {
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #1610379c 38%, transparent 60%),
+    conic-gradient(#5945ed, #6dfbff, #26215f, #cc79ff, #5945ed);
+  box-shadow:
+    0 0 10px #2bbfff,
+    inset 0 0 0 1px #c6f7ff;
+}
+.board .gate:before {
+  content: "";
+  position: absolute;
+  inset: 9%;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  border-color: #fff transparent #d6faff transparent;
+}
+.board .morph-zone {
+  font: normal 6cqmin/1 Georgia;
+  color: #fff3ac;
+  text-shadow: 0 0 8px #ee7437;
+  background: radial-gradient(circle, #dc498c, #a6357333 60%, transparent 70%);
+}
+.board .unit .warp {
+  animation: gate-passage 0.58s ease-in-out;
+}
+.board .unit .morphing {
+  animation: shape-change 0.75s ease-in-out;
+}
+@keyframes gate-passage {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  35%,
+  58% {
+    transform: scale(0.1) rotate(160deg);
+    filter: brightness(4);
+    opacity: 0;
+  }
+}
+@keyframes shape-change {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scaleX(0.12) scaleY(1.27);
+    filter: brightness(4) drop-shadow(0 0 7px #ffe377);
+  }
+  70% {
+    transform: scale(1.15);
+    filter: brightness(1.5);
+  }
+}
+@keyframes gate-appear {
+  from {
+    opacity: 0;
+    scale: 0.12;
+  }
+}
+@keyframes gate-swirl {
+  to {
+    transform: rotate(360deg);
+  }
+}

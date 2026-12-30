@@ -2,6 +2,7 @@ import { poll } from "./poll.ts";
 import type { Match, Side, Action } from "./types.ts";
 
 export type Snapshot = {
+  thinking?:boolean;
   offset?: number;
   state: Match;
   side: Side;

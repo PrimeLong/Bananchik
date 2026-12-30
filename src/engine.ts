@@ -75,6 +75,11 @@ function generate(
     }
   }
   if (a.t === "z") return found;
+  const origin = a.y * p.w + a.x;
+  if (p.portals?.includes(origin)) {
+    const exit = p.portals.find((square) => square !== origin);
+    if (exit !== undefined) add(exit % p.w, Math.floor(exit / p.w));
+  }
   if (a.t === "a") {
     // Both levels share a footprint. Change altitude in place for one turn.
     if (!attacks) found.set(a.y * p.w + a.x, { id: a.id, x: a.x, y: a.y });
@@ -137,6 +142,29 @@ function resolve(p: Position, a: Piece, m: Candidate): Position {
   const pieces = p.pieces
     .filter((v) => v !== m.capture)
     .map((v) => {
+      if (
+        v === a &&
+        v.t !== "k" &&
+        p.anomaly === m.y * p.w + m.x &&
+        (v.x !== m.x || v.y !== m.y)
+      ) {
+        const cycle: Record<string, string> = {
+          p: "n",
+          n: "b",
+          b: "r",
+          r: "q",
+          q: "a",
+          a: "n",
+        };
+        return {
+          ...v,
+          x: m.x,
+          y: m.y,
+          t: cycle[v.t] ?? "n",
+          high: false,
+          moved: true,
+        };
+      }
       if (v === a && v.t === "a")
         return {
           ...v,
@@ -155,6 +183,7 @@ function resolve(p: Position, a: Piece, m: Candidate): Position {
     a.t === "p" &&
     !a.moved &&
     m.x === a.x &&
+    p.anomaly !== m.y * p.w + m.x &&
     distance >= 2 &&
     distance <= (a.mods.includes("step") ? 3 : 2) &&
     !m.capture &&
@@ -269,6 +298,8 @@ export function key(p: Position): string {
     p.turn,
     [...(p.holes ?? [])].sort().join(","),
     ep ? p.ep.x + "." + p.ep.rows.join(".") : "",
+    p.portals?.join(".") ?? "",
+    p.anomaly ?? "",
     ...ranks,
   ].join("|");
 }
@@ -276,7 +307,12 @@ export function key(p: Position): string {
 function insufficient(p: Position) {
   const material = p.pieces.filter((a) => a.t !== "k" && a.t !== "z");
   if (!material.length) return !p.pieces.some((a) => a.mods.includes("revive"));
-  if (p.holes?.length || p.pieces.some((a) => a.mods.length || a.t === "z"))
+  if (
+    p.anomaly !== undefined ||
+    p.portals?.length ||
+    p.holes?.length ||
+    p.pieces.some((a) => a.mods.length || a.t === "z")
+  )
     return false;
   if (material.length === 1 && material[0].t === "n") return true;
   const color = (a: Piece) => (a.x + a.y) % 2;
