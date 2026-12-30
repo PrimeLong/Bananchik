@@ -55,7 +55,12 @@ function generate(
   function add(x: number, y: number, victim?: Piece) {
     if (!b.valid(x, y)) return false;
     const occupant = b.at(x, y);
-    if (attacks || !occupant || (occupant.s !== a.s && occupant.t !== "k")) {
+    if (
+      attacks ||
+      !occupant ||
+      occupant.t === "z" ||
+      (occupant.s !== a.s && occupant.t !== "k")
+    ) {
       found.set(y * p.w + x, { id: a.id, x, y, capture: occupant ?? victim });
     }
     return !occupant;
@@ -68,6 +73,25 @@ function generate(
         /* continue until blocked */
       }
     }
+  }
+  if (a.t === "z") return found;
+  if (a.t === "a") {
+    // Both levels share a footprint. Change altitude in place for one turn.
+    if (!attacks) found.set(a.y * p.w + a.x, { id: a.id, x: a.x, y: a.y });
+    if (a.high) {
+      for (const [dx, dy] of straight) {
+        for (
+          let x = a.x + dx, y = a.y + dy;
+          x >= 0 && y >= 0 && x < p.w && y < p.h;
+          x += dx, y += dy
+        ) {
+          add(x, y);
+          if (b.at(x, y)?.high) break;
+        }
+      }
+      return found;
+    }
+    rays(diagonal, true);
   }
   if (a.t === "r" || a.t === "q" || mod("super")) rays(straight, true);
   if (a.t === "b" || a.t === "q" || mod("super")) rays(diagonal, true);
@@ -113,6 +137,14 @@ function resolve(p: Position, a: Piece, m: Candidate): Position {
   const pieces = p.pieces
     .filter((v) => v !== m.capture)
     .map((v) => {
+      if (v === a && v.t === "a")
+        return {
+          ...v,
+          x: m.x,
+          y: m.y,
+          moved: true,
+          high: m.x === a.x && m.y === a.y && !a.high,
+        };
       if (v === a)
         return { ...v, x: m.x, y: m.y, moved: true, t: m.promotion ?? v.t };
       if (v === m.rook) return { ...v, x: (m.x + a.x) / 2, moved: true };
@@ -146,7 +178,7 @@ function resolve(p: Position, a: Piece, m: Candidate): Position {
 }
 
 function candidates(p: Position, id: string): Candidate[] {
-  const a = p.pieces.find((v) => v.id === id && v.s === p.turn);
+  const a = p.pieces.find((v) => v.id === id && v.s === p.turn && v.t !== "z");
   if (!a) return [];
   const b = board(p);
   const options = generate(p, b, a);
@@ -211,9 +243,14 @@ export function key(p: Position): string {
                 k.y === a.y &&
                 Math.abs(k.x - a.x) >= 3,
             )));
-      return [a.y * p.w + a.x, a.t, a.s, +rights, ...[...a.mods].sort()].join(
-        ".",
-      );
+      return [
+        a.y * p.w + a.x,
+        a.t,
+        a.s,
+        Number(!!a.high),
+        +rights,
+        ...[...a.mods].sort(),
+      ].join(".");
     })
     .sort();
   const ep =
@@ -237,9 +274,10 @@ export function key(p: Position): string {
 }
 
 function insufficient(p: Position) {
-  const material = p.pieces.filter((a) => a.t !== "k");
+  const material = p.pieces.filter((a) => a.t !== "k" && a.t !== "z");
   if (!material.length) return !p.pieces.some((a) => a.mods.includes("revive"));
-  if (p.holes?.length || p.pieces.some((a) => a.mods.length)) return false;
+  if (p.holes?.length || p.pieces.some((a) => a.mods.length || a.t === "z"))
+    return false;
   if (material.length === 1 && material[0].t === "n") return true;
   const color = (a: Piece) => (a.x + a.y) % 2;
   return material.every((a) => a.t === "b" && color(a) === color(material[0]));

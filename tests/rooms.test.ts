@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { exchange } from "../rooms.ts";
-test("Vercel rooms: two seats, private hand, contested writes, legal moves and resume", async () => {
+test("Vercel rooms: two seats, private hand, contested writes, legal moves and resume", async (t) => {
   const map = new Map();
   const store = {
     get: async (k: string) => structuredClone(map.get(k)),
@@ -21,6 +21,17 @@ test("Vercel rooms: two seats, private hand, contested writes, legal moves and r
   assert.ok((await request(a.code, "")).fatal);
   const call = (side: number, v: number, type: string, extra = {}) =>
     request(a.code, side ? b.token : a.token, v, { type, ...extra });
+  const conflict = await exchange(store, {
+    code: a.code,
+    name: "Test",
+    token: a.token,
+    version: 0,
+    revision: "other",
+    action: { type: "buy" },
+  });
+  assert.ok(conflict.error);
+  assert.equal(conflict.state.players[0].hand.length, 0);
+  assert.equal(conflict.revision, a.revision);
   const results = await Promise.all([call(0, 0, "buy"), call(0, 0, "buy")]);
   assert.equal(results.filter((r) => r.error).length, 1);
   assert.deepEqual(
@@ -34,7 +45,31 @@ test("Vercel rooms: two seats, private hand, contested writes, legal moves and r
     (await call(0, 3, "move", { id: "0p4", x: 4, y: 4 })).version,
     4,
   );
-  assert.equal((await request(a.code, b.token)).state.pos.turn, 1);
+  // An expired cached head must not overwrite a newer, live position.
+  const key = "arcane3:" + a.code;
+  const active = map.get(key);
+  const stale = structuredClone(map.get(key + ":v:3"));
+  stale.state.since = Date.now() - 86400000;
+  map.set(key, stale);
+  const recovered = await request(a.code, b.token, 3);
+  assert.equal(recovered.state.pos.turn, 1);
+  assert.equal(recovered.state.phase, "play");
+  map.set(key, active);
+  const peer = await request(a.code, b.token);
+  assert.equal(peer.state.pos.turn, 1);
+  assert.ok(!("undo" in peer.state));
+  assert.equal(peer.state.canUndo, true);
+  assert.ok(Number.isFinite(peer.now));
+  assert.ok((await call(1, 4, "tick")).error);
+  await call(0, 4, "request");
+  const declined = await call(1, 5, "decline");
+  assert.equal(declined.state.request, undefined);
+  const time = Date.now() + 86400000;
+  t.mock.method(Date, "now", () => time);
+  const end = await request(a.code, a.token, 6);
+  assert.equal(end.state.phase, "end");
+  assert.equal(end.state.winner, 0);
+  assert.equal((await request(a.code, b.token, 7)).version, 7);
 });
 test("stale head must not roll back a newer purchase", async () => {
   const map = new Map<string, any>();

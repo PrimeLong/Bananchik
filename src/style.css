@@ -538,3 +538,189 @@ p {
   letter-spacing: -0.035em;
   font-size: 11.5cqw;
 }
+.play aside {
+  gap: 1.2vh;
+}
+.play .face {
+  width: min(8.4vw, 12vh);
+}
+.play time {
+  font: 600 clamp(19px, 3.6vh, 42px)/1.2 Georgia;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: #ddd5f0;
+}
+.play .active time {
+  color: #ffe2a6;
+  text-shadow: 0 0 12px #ffbe5b99;
+}
+.play time.urgent {
+  color: #ff8a8f;
+}
+.taken {
+  display: flex;
+  justify-content: center;
+  max-width: 90%;
+  min-height: 2.7vh;
+}
+.taken svg {
+  width: 2.9vh;
+  height: 2.9vh;
+  min-width: 0;
+  margin-inline: -0.3vh;
+  filter: drop-shadow(0 1px 2px #000);
+}
+.material,
+.omen {
+  font: clamp(13px, 1.8vh, 19px) system-ui;
+  background: #100e29de;
+  color: #f9d8a7;
+  border-block: 1px solid #dbab6d90;
+  padding: 6px 12px;
+}
+.omen {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.happened {
+  background: linear-gradient(90deg, #1a182bbc, #48305e, #1a182bbc);
+  animation: rise 0.45s ease;
+  box-shadow: 0 0 22px #bd8aff66;
+}
+.omen i {
+  background: url(/legends.webp) 100% 100% /300% 200%;
+  width: 40px;
+  aspect-ratio: 1;
+  flex: none;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+}
+.play .right {
+  gap: 1.15vh;
+}
+.play .hand {
+  height: clamp(152px, 28vh, 360px);
+}
+.play .card {
+  width: min(10.1vw, 16vh);
+}
+.hand.empty {
+  height: 7vh;
+}
+.consent {
+  width: 100%;
+  background: #29213e;
+  padding: 8px;
+  box-shadow: 0 0 26px #b267b94d;
+}
+.consent button {
+  font-size: 16px;
+}
+.mythic {
+  background: radial-gradient(ellipse, #ff476a99, transparent 55%), #14001cec;
+}
+.card.myth {
+  box-shadow:
+    0 0 22px #ff406f,
+    0 0 6px #fff4c9,
+    inset 0 0 23px #e52558;
+}
+.myth:after {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  background: linear-gradient(
+    105deg,
+    transparent 44%,
+    #fff5d858,
+    transparent 56%
+  );
+  animation: gleam 3.6s infinite;
+  pointer-events: none;
+}
+@keyframes gleam {
+  0% {
+    translate: -70%;
+  }
+  65%,
+  100% {
+    translate: 70%;
+  }
+}
+@media (max-aspect-ratio: 11/10), (max-width: 760px) {
+  .play .profile {
+    width: 28%;
+  }
+  .play aside {
+    position: relative;
+    padding-bottom: 28px;
+    gap: 4vw;
+  }
+  .play .material {
+    position: absolute;
+    bottom: 0;
+    padding: 3px 10px;
+    font-size: 12px;
+  }
+  .play time {
+    font-size: 20px;
+  }
+  .play .profile small {
+    display: none;
+  }
+  .play .hand {
+    height: 130px;
+  }
+  .play .hand.empty {
+    height: 36px;
+  }
+  .play .card {
+    width: 75px;
+  }
+  .play .reveal .card {
+    width: 55vw;
+  }
+  .play .right {
+    gap: 6px;
+  }
+  .play .right .link {
+    font-size: 14px;
+  }
+  .omen {
+    padding: 4px;
+  }
+}
+.settings {
+  max-height: 94dvh;
+  overflow-y: auto;
+  justify-content: safe center;
+}
+.play .card + .card {
+  margin-left: -5%;
+}
+.play .card strong {
+  font-size: 10.8cqw;
+}
+.play .card:hover strong {
+  letter-spacing: -0.04em;
+}
+.play .right > .link {
+  padding: 7px;
+}
+.play .right {
+  padding-top: 6vh;
+}
+.play .profile .name {
+  margin-bottom: 0.25vh;
+}
+@media (max-width: 760px) {
+  .play .right {
+    padding-top: 0;
+  }
+  .play .card + .card {
+    margin-left: -3%;
+  }
+}

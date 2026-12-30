@@ -1,3 +1,4 @@
+import { Time, Material } from "./Hud";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { motion } from "motion/react";
@@ -9,7 +10,7 @@ import { cards } from "./cards";
 import { legalMoves, check } from "./engine";
 import { connect, type Snapshot } from "./network";
 import type { Side, Action, Match } from "./types";
-import { fx, unlock } from "./audio";
+import { fx, unlock, adjustMusic } from "./audio";
 import "./style.css";
 const room = new URLSearchParams(location.search).get("room") || "";
 const stored = () => localStorage.getItem("arcane2");
@@ -21,6 +22,7 @@ const local = (state = create(), side: Side = 0): Snapshot => ({
   online: [true, true],
 });
 function App() {
+  const [music, setMusic] = useState(Number(localStorage.music ?? 0.72));
   const [game, set] = useState<Snapshot>(),
     [name, rename] = useState(localStorage.nick || ""),
     [code, edit] = useState(room),
@@ -29,6 +31,22 @@ function App() {
     [settings, toggle] = useState(false),
     [veil, cover] = useState(false);
   const conn = useRef<ReturnType<typeof connect> | null>(null);
+  useEffect(() => {
+    if (
+      !game ||
+      game.code ||
+      game.state.phase !== "play" ||
+      !game.state.clock ||
+      !game.state.since
+    )
+      return;
+    const m = game.state;
+    const t = setTimeout(
+      () => send({ type: "tick" }),
+      Math.max(0, m.since! + m.clock![m.pos.turn] - Date.now()) + 20,
+    );
+    return () => clearTimeout(t);
+  }, [game]);
   function join(c: string) {
     conn.current?.close();
     localStorage.nick = name;
@@ -57,7 +75,15 @@ function App() {
   function send(a: Action) {
     if (!game) return;
     if (game.code) return conn.current?.send(a);
-    const m = act(game.state, game.side, a),
+    const m = act(
+        game.state,
+        a.type === "request"
+          ? ((1 - game.state.pos.turn) as Side)
+          : a.type === "accept" || a.type === "decline" || a.type === "resign"
+            ? game.state.pos.turn
+            : game.side,
+        a,
+      ),
       s =
         m.phase === "play"
           ? m.pos.turn
@@ -74,6 +100,7 @@ function App() {
   function change(v: number) {
     volume(v);
     localStorage.volume = v;
+    adjustMusic();
   }
   return (
     <main onPointerDown={unlock}>
@@ -142,12 +169,17 @@ function App() {
           <button onClick={() => cover(false)}>Открыть доску</button>
         </div>
       ) : (
-        <Table {...game} send={send} leave={leave} />
+        <Table
+          {...game}
+          swap={() => set({ ...game, side: game.side === 1 ? 0 : 1 })}
+          send={send}
+          leave={leave}
+        />
       )}
       {status && <div className="notice">{status}</div>}
       {settings && (
         <div className="shade">
-          <div className="panel">
+          <div className="panel settings">
             <h2>Настройки</h2>
             <p>Громкость · {Math.round(vol * 100)}%</p>
             <input
@@ -158,10 +190,25 @@ function App() {
               value={vol}
               onChange={(e) => change(+e.target.value)}
             />
+            <p>Музыка · {Math.round(music * 100)}%</p>
+            <input
+              aria-label="Музыка"
+              type="range"
+              min="0"
+              max="1"
+              step=".01"
+              value={music}
+              onChange={(e) => {
+                setMusic(+e.target.value);
+                localStorage.music = e.target.value;
+                adjustMusic();
+              }}
+            />
             <p>
-              До {wins} побед. Перед раундом покупайте карты за очки, затем
-              нажмите «Готов». Чтобы применить карту, выберите её и укажите цель
-              на доске. Очки, карты и улучшения сохраняются.
+              До {wins} побед · 10 минут + 3 секунды за ход. Три карты на раунд.
+              Неоткрытые карты раздаются после готовности. Бросьте карту на
+              фигуру или клетку даже во время хода соперника. В бою эффект
+              действует до конца раунда. Каждые 10 ходов происходит событие.
             </p>
             {game && <button onClick={leave}>Главное меню</button>}
             <button onClick={() => toggle(false)}>Вернуться</button>
@@ -173,13 +220,19 @@ function App() {
 }
 function Table({
   state: m,
+  offset = 0,
+  swap,
   side: s,
   names,
   code,
   online,
   send,
   leave,
-}: Snapshot & { send: (a: Action) => void; leave: () => void }) {
+}: Snapshot & {
+  swap: () => void;
+  send: (a: Action) => void;
+  leave: () => void;
+}) {
   const [idx, select] = useState(-1),
     [id, choose] = useState(""),
     [preview, show] = useState<Action>(),
@@ -211,11 +264,19 @@ function Table({
   useEffect(() => {
     const old = prev.current;
     prev.current = m;
+    if (m.event && old.ply !== m.ply) fx("rare");
+    if (old.pos.turn !== m.pos.turn) {
+      choose("");
+      show(undefined);
+      promo(undefined);
+      rev("");
+    }
     if (old.phase !== m.phase) {
       reset();
       flip(undefined);
       go(0);
       fx(m.phase);
+      if (play && u.hand.some((n) => cards[n]?.rarity === 5)) fx("rare");
       return;
     }
     if (shop && old.players[s].points > u.points) {
@@ -224,7 +285,7 @@ function Table({
       go(Math.floor((u.hand.length - 1) / 3));
       fx(cards[n].rarity >= 2 ? "rare" : "buy");
     } else if (
-      shop &&
+      (shop || play) &&
       m.players.some((v, i) => v.used.length > old.players[i].used.length)
     ) {
       reset();
@@ -250,35 +311,38 @@ function Table({
       warn((e as Error).message);
     }
   }
-  function pick(i: number, x?: number, y?: number) {
+  function pick(i: number, x?: number, y?: number, dropped = false) {
     const n = u.hand[i];
     select(i);
+    rev("");
     show(undefined);
     warn("");
     choose("");
     const a: Action = { type: "card", index: i, x, y };
-    if ([2, 4, 9, 10, 11].includes(n)) return test(a);
+    if ([2, 4, 9, 10, 11, 16, 19].includes(n))
+      return dropped ? run(a) : test(a);
     if (n === 14 || x === undefined) return;
     const target = p.pieces.find((f) => f.x === x && f.y === y);
     if (n === 5) {
       if (!id || i !== idx) {
-        if (target?.s === s) choose(target.id);
+        if (target?.s === s && target.t !== "z") choose(target.id);
         else warn("Выберите свою фигуру");
         return;
       }
       a.id = id;
       a.id2 = target?.id;
     } else a.id = target?.id;
-    test(a);
+    run(a);
   }
-  const moves = myTurn && id ? legalMoves(p, id) : [];
+  const moves = myTurn && !c && id ? legalMoves(p, id) : [];
   function cell(x: number, y: number) {
-    if (shop && c && !u.ready) return pick(idx, x, y);
+    if ((play || (shop && !u.ready)) && c) return pick(idx, x, y);
     if (!myTurn) return;
     if (revive) return test({ type: "revive", id: revive, x, y });
     const f = p.pieces.find((v) => v.x === x && v.y === y);
-    if (f?.s === s) return choose(f.id);
+
     const move = moves.find((v) => v.x === x && v.y === y);
+    if (!move && f?.s === s && f.t !== "z") return choose(f.id);
     if (move) {
       if (move.promotion) promo({ type: "move", id, x, y });
       else run({ type: "move", id, x, y });
@@ -296,6 +360,7 @@ function Table({
       <div className={"profile " + (play && p.turn === k ? "active" : "")}>
         <div className={"face f" + k} />
         <div className="name">{names[k] || "Ожидание"}</div>
+        {play && <Time m={m} k={k} offset={offset} />}
         <small>
           {!online[k]
             ? "Нет связи"
@@ -314,7 +379,7 @@ function Table({
     bottom = code ? s : 0;
   const end = !shop && !play;
   return (
-    <div className="table">
+    <div className={"table " + m.phase}>
       <aside>
         <h1>CHESS II</h1>
         {profile(top)}
@@ -322,9 +387,13 @@ function Table({
           {m.players[top].score}　·　{m.players[bottom].score}
         </div>
         {profile(bottom)}
-        <div className="points" key={u.points}>
-          ✦ {u.points} очк.
-        </div>
+        {play ? (
+          <Material m={m} />
+        ) : (
+          <div className="points" key={u.points}>
+            ✦ {u.points} очк.
+          </div>
+        )}
       </aside>
       <div className="arena">
         <Board
@@ -346,8 +415,12 @@ function Table({
               ? check(p, p.turn)
                 ? "Шах"
                 : myTurn
-                  ? "Ваш ход"
-                  : "Ход соперника"
+                  ? code
+                    ? "Ваш ход"
+                    : "Ход · " + names[p.turn]
+                  : code
+                    ? "Ход соперника"
+                    : "Ход · " + names[p.turn]
               : "Итоги"}
         </h2>
         {code && (
@@ -366,9 +439,37 @@ function Table({
             {copied ? "Ссылка скопирована" : "Комната " + code + " ⧉"}
           </button>
         )}
-        {shop && !u.ready ? (
+        {play && (
+          <div className={"omen " + (m.event ? "happened" : "")} key={m.ply}>
+            {m.event?.includes("зомби") || m.event?.includes("Заражение") ? (
+              <i />
+            ) : null}
+            {m.event || "Событие через " + (10 - ((m.ply ?? 0) % 10)) + " ход."}
+          </div>
+        )}
+        {play &&
+          m.request !== undefined &&
+          (m.request === s && code ? (
+            <p>Ожидаем согласия на отмену</p>
+          ) : (
+            <div className="consent">
+              <p>{names[m.request]} · отменить ход?</p>
+              <div className="row">
+                <button onClick={() => run({ type: "accept" })}>Принять</button>
+                <button onClick={() => run({ type: "decline" })}>
+                  Отклонить
+                </button>
+              </div>
+            </div>
+          ))}
+        {(shop && !u.ready) || play ? (
           <>
-            <div className="hand">
+            <div
+              className={
+                "hand " +
+                (!hand.length && (play || u.points < price) ? "empty" : "")
+              }
+            >
               {hand.length ? (
                 hand.map((n, j) => (
                   <Card
@@ -378,9 +479,11 @@ function Table({
                     count={hand.length}
                     chosen={idx === group * 3 + j}
                     pick={() => pick(group * 3 + j)}
-                    drop={(x, y) => pick(group * 3 + j, x, y)}
+                    drop={(x, y) => pick(group * 3 + j, x, y, true)}
                   />
                 ))
+              ) : play || u.points < price ? (
+                <small>Карты разыграны</small>
               ) : (
                 <div className="deck" onClick={() => run({ type: "buy" })}>
                   <span>✧</span>
@@ -404,17 +507,27 @@ function Table({
             <p>
               {c
                 ? c.desc
-                : !code
-                  ? names[s] +
-                    " выбирают карты. Остаток очков и карты перейдут в следующий раунд."
-                  : "Выберите карту или сохраните очки до следующего раунда."}
+                : play
+                  ? p.pieces.find((f) => f.id === id)?.t === "a"
+                    ? "Нажмите ещё раз на Астрала, чтобы сменить высоту."
+                    : !code
+                      ? names[s] +
+                        " · " +
+                        (hand.length
+                          ? "Перетащите карту на доску"
+                          : "Сделайте ход")
+                      : hand.length
+                        ? "Бросьте карту на доску в любой момент."
+                        : "До следующего раунда новых карт нет."
+                  : (!code ? names[s] + " · " : "") +
+                    "3 карты на раунд. Остальные откроются при старте."}
             </p>
             {card === 14 && (
               <div className="copies">
                 {[...new Set(u.used.filter((n) => n !== 14))].map((n) => (
                   <button
                     key={n}
-                    onClick={() => test({ type: "card", index: idx, copy: n })}
+                    onClick={() => run({ type: "card", index: idx, copy: n })}
                   >
                     {cards[n].name}
                   </button>
@@ -426,17 +539,9 @@ function Table({
           </>
         ) : shop ? (
           <p>Ожидаем готовности соперника</p>
-        ) : (
+        ) : null}
+        {play && (
           <>
-            <h3>{names[p.turn]}</h3>
-            <p>Улучшения · {u.used.length}</p>
-            <div className="used">
-              {u.used.map((n, i) => (
-                <span key={i} title={cards[n].desc}>
-                  {cards[n].name}
-                </span>
-              ))}
-            </div>
             {myTurn &&
               m.dead
                 .filter((f) => f.s === s && f.mods.includes("revive"))
@@ -449,6 +554,7 @@ function Table({
                           p: "пешка",
                           q: "ферзь",
                           r: "ладья",
+                          a: "Астрал",
                           n: "конь",
                           b: "слон",
                         } as any
@@ -479,12 +585,36 @@ function Table({
             {u.ready ? "Отменить готовность" : "Готов"}
           </button>
         )}
+        {play && !code && !c && !revive && (
+          <button
+            className="link"
+            onClick={() => {
+              reset();
+              swap();
+            }}
+          >
+            Карты · {names[foe]}
+          </button>
+        )}
+        {play &&
+          m.canUndo &&
+          m.request === undefined &&
+          (!code || s !== p.turn) && (
+            <button className="link" onClick={() => run({ type: "request" })}>
+              Попросить отмену хода
+            </button>
+          )}
         {play && !revive && (
-          <button onClick={() => ask(true)}>Сдать раунд</button>
+          <button className="link" onClick={() => ask(true)}>
+            Сдать раунд
+          </button>
         )}
       </section>
       {reveal !== undefined && (
-        <div className="shade" onClick={() => flip(undefined)}>
+        <div
+          className={"shade " + (cards[reveal].rarity === 5 ? "mythic" : "")}
+          onClick={() => flip(undefined)}
+        >
           <Dust r={cards[reveal].rarity} />
           <motion.div
             className="deck"

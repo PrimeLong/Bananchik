@@ -229,3 +229,47 @@
     filter: brightness(2) drop-shadow(0 0 10px #ffbf62);
   }
 }
+.board .unit .airborne .sprite {
+  animation: board-soar 2.8s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 4px #9deeff) drop-shadow(0 5px 2px #19224496);
+}
+.board .airborne:before {
+  content: "";
+  position: absolute;
+  inset: 76% 9% 2%;
+  border: 2px solid #aaf4ff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 6px #3feafa,
+    inset 0 0 8px #45b2ff;
+}
+.board .unit .alt-tag {
+  position: absolute;
+  bottom: -8%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #c8fbff;
+  background: #142846;
+  border: 1px solid #88f2ff;
+  border-radius: 4px;
+  padding: 1px 3px;
+  font:
+    600 clamp(8px, 1.55cqmin, 14px) Georgia,
+    serif;
+}
+.board .unit .specter {
+  filter: drop-shadow(0 0 0.45cqmin #63ee88);
+}
+.board .tile.change-height {
+  box-shadow:
+    inset 0 0 0 2px #c7ffff,
+    inset 0 0 17px #3dc3ff;
+}
+@keyframes board-soar {
+  from {
+    transform: translateY(-10%) scale(0.93);
+  }
+  to {
+    transform: translateY(-18%) scale(0.93);
+  }
+}

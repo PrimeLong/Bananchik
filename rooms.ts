@@ -1,9 +1,10 @@
 import { randomBytes, randomInt } from "node:crypto";
-import { act, create } from "./src/match.ts";
-import { parseAction } from "./src/validate.ts";
+import { act, create, expire } from "./src/match.ts";
+import { parseAction, publicState } from "./src/validate.ts";
 import type { Match, Side } from "./src/types.ts";
 type Room = {
   state: Match;
+  revision?: string;
   version: number;
   seats: { name: string; token: string; last: number }[];
 };
@@ -15,6 +16,7 @@ type Request = {
   name: string;
   code: string;
   token: string;
+  revision?: string;
   version: number;
   action?: object;
   beat?: boolean;
@@ -75,10 +77,18 @@ export async function exchange(cache: Store, input: Request): Promise<any> {
         }
       }
       if (r && input.version > r.version) throw Error("snapshot pending");
-      if (r && (input.action || !input.token)) {
+      if (
+        r &&
+        (input.action ||
+          !input.token ||
+          r.state.phase === "play" ||
+          input.version === r.version)
+      ) {
         for (let step = 0; step < 4; step++) {
           const ahead = await read(snapshot(r.version + 1));
           if (!ahead) break;
+          if (step === 3 && (await read(snapshot(ahead.version + 1))))
+            throw Error("head pending");
           r = ahead;
         }
       }
@@ -103,7 +113,18 @@ export async function exchange(cache: Store, input: Request): Promise<any> {
       save = true;
     }
     const seat = r.seats[i];
-    if (input.action) {
+    const initial = r.state;
+    const expired = expire(initial);
+    const conflict =
+      input.version === r.version &&
+      input.revision !== undefined &&
+      input.revision !== r.revision;
+    if (expired !== r.state) {
+      r.state = expired;
+      r.version++;
+      for (const s of r.seats) s.last = r.version;
+      save = true;
+    } else if (input.action) {
       const a = input.action as Record<string, unknown>;
       const rebase =
         r.state.phase === "shop" &&
@@ -111,7 +132,7 @@ export async function exchange(cache: Store, input: Request): Promise<any> {
         input.version >= 0 &&
         input.version > seat.last &&
         input.version < r.version;
-      if (input.version !== r.version && !rebase)
+      if (conflict || (input.version !== r.version && !rebase))
         error = "Позиция изменилась. Повторите действие.";
       else
         try {
@@ -125,6 +146,9 @@ export async function exchange(cache: Store, input: Request): Promise<any> {
           error = (e as Error).message || "Недопустимое действие";
         }
     }
+    // Joining changes presence but does not invalidate pending moves.
+    if (save && (!r.revision || input.action || expired !== initial))
+      r.revision = randomBytes(12).toString("hex");
     const pulse = key + ":seat:";
     const [, , other] = await Promise.all([
       save
@@ -141,16 +165,13 @@ export async function exchange(cache: Store, input: Request): Promise<any> {
     online[i] = true;
     online[1 - i] = Date.now() - Number(other) < 25000;
     const state =
-      input.version === r.version
+      input.version === r.version && !conflict
         ? undefined
-        : {
-            ...r.state,
-            players: r.state.players.map((p, j) =>
-              i === j ? p : { ...p, hand: p.hand.map(() => -1) },
-            ),
-          };
+        : publicState(r.state, i);
     return {
       code,
+      now: Date.now(),
+      revision: r.revision,
       side: i,
       token: seat.token,
       names: [r.seats[0].name, r.seats[1]?.name || ""],

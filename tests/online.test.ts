@@ -80,6 +80,13 @@ test(
     const move = { type: "move", id, x: 4, y: 4 };
     assert.ok((await b.send(move)).error);
     assert.ok((await a.send({ ...move, y: -1 })).error);
+    assert.ok((await a.send({ type: "tick" })).error);
+    const moved = await sync(a, b, move);
+    assert.equal(moved.canUndo, true);
+    assert.ok(!("undo" in moved));
+    await sync(a, b, { type: "request" });
+    const undone = await sync(b, a, { type: "accept" });
+    assert.deepEqual(undone.pos, play.pos);
     const after = await sync(a, b, move);
     assert.equal(after.pos.turn, 1);
     a.ws.terminate();
@@ -92,8 +99,14 @@ test(
     const revived = await joinRoom(code, b.first.token);
     assert.equal(revived.first.side, 1);
     assert.equal(revived.first.version, version);
-    after.players[0].hand = [-1];
+    after.players[0].hand.fill(-1);
+    after.players[1].hand = play.players[1].hand;
     assert.deepEqual(revived.first.state, after);
+    const time = Date.now() + 86400000;
+    t.mock.method(Date, "now", () => time);
+    const timeout = await revived.read();
+    assert.equal(timeout.state.phase, "end");
+    assert.equal(timeout.state.winner, 0);
   },
 );
 
@@ -132,7 +145,9 @@ test(
     const restored = next();
     await server.stop();
     server = start(port, db);
-    assert.deepEqual(await restored, before);
+    const resume = await restored;
+    assert.ok(Math.abs(resume.offset!) < 1000);
+    assert.deepEqual({ ...resume, offset: before.offset }, before);
     const bought = next();
     client.send({ type: "buy" });
     assert.equal((await bought).state.players[0].hand.length, 1);

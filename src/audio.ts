@@ -2,6 +2,7 @@ let ctx: AudioContext;
 export function unlock() {
   ctx ??= new AudioContext();
   void ctx.resume();
+  soundtrack();
 }
 export function fx(type: string) {
   if (!ctx) return;
@@ -32,4 +33,21 @@ export function fx(type: string) {
     o.start(t);
     o.stop(t + 0.7);
   });
+}
+let winter: HTMLAudioElement | undefined;
+export function adjustMusic() {
+  if (!winter) return;
+  winter.volume = Math.min(
+    1,
+    Number(localStorage.volume ?? 0.45) * Number(localStorage.music ?? 0.72),
+  );
+  if (winter.volume === 0) winter.pause();
+  else if (winter.paused) void winter.play().catch(() => {});
+}
+function soundtrack() {
+  if (!winter) {
+    winter = new Audio("/winter.mp3");
+    winter.loop = true;
+  }
+  adjustMusic();
 }

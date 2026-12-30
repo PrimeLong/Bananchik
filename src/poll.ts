@@ -7,13 +7,15 @@ export function poll(
   status: (v: string) => void,
 ) {
   let token = code ? localStorage.getItem("chess:" + code) || "" : "";
+  let revision: string | undefined;
   let version = -1,
     closed = false,
     busy = false,
     interval = 1000,
     beat = 0,
     timer = 0;
-  let pending: { action: Action; version: number } | undefined,
+  let pending:
+      { action: Action; version: number; revision?: string } | undefined,
     previous: Snapshot | undefined;
   const controller = new AbortController();
   function close() {
@@ -32,6 +34,7 @@ export function poll(
     const command = pending;
     const heartbeat = Date.now() - beat >= 8000;
     try {
+      const sent = Date.now();
       const res = await fetch("/api/room", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -40,6 +43,7 @@ export function poll(
           code,
           token,
           version,
+          revision,
           beat: heartbeat,
           ...command,
         }),
@@ -61,6 +65,7 @@ export function poll(
       if (heartbeat) beat = Date.now();
       code = msg.code;
       token = msg.token;
+      revision = msg.revision;
       version = msg.version;
       if (!previous) localStorage.setItem("chess:" + code, token);
       if (
@@ -70,6 +75,9 @@ export function poll(
         String(msg.names) !== String(previous.names)
       ) {
         previous = {
+          offset: Math.round(
+            ((msg.received ?? msg.now) - sent + msg.now - Date.now()) / 2,
+          ),
           state: msg.state || previous?.state,
           code,
           side: msg.side,
@@ -86,6 +94,11 @@ export function poll(
           : previous?.state.phase === "over"
             ? 10000
             : 1250;
+      const state = previous?.state;
+      if (state?.phase === "play" && state.since && state.clock) {
+        const remaining = state.since + state.clock[state.pos.turn] - msg.now;
+        interval = Math.min(interval, Math.max(250, remaining + 25));
+      }
     } catch {
       if (!closed) {
         status("Восстанавливаем связь…");
@@ -109,7 +122,7 @@ export function poll(
         );
         return;
       }
-      pending = { action, version };
+      pending = { action, version, revision };
       wake();
     },
   };

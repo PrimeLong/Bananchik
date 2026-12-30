@@ -1,10 +1,19 @@
-import type { Action } from "./types.ts";
+import type { Action, Match } from "./types.ts";
 export function parseAction(data: Record<string, unknown>): Action {
   if (
     typeof data.type !== "string" ||
-    !["buy", "ready", "next", "resign", "move", "card", "revive"].includes(
-      data.type,
-    )
+    ![
+      "buy",
+      "ready",
+      "next",
+      "resign",
+      "move",
+      "card",
+      "revive",
+      "request",
+      "accept",
+      "decline",
+    ].includes(data.type)
   )
     throw Error();
   for (const k of ["index", "copy", "x", "y"]) {
@@ -34,4 +43,16 @@ export function parseAction(data: Record<string, unknown>): Action {
   )
     throw Error();
   return data as Action;
+}
+
+// An undo snapshot includes both hands and never leaves the server.
+export function publicState(state: Match, side: number): Match {
+  const { undo, ...view } = state;
+  return {
+    ...view,
+    canUndo: !!undo,
+    players: view.players.map((p, i) =>
+      i === side ? p : { ...p, hand: p.hand.map(() => -1) },
+    ),
+  };
 }

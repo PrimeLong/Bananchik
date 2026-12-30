@@ -1,9 +1,10 @@
 // All points are earned within this match.
 export const price = 2,
   income = 6,
-  reserve = 3,
+  startTime = 600_000,
+  increment = 3000,
   wins = 3;
-export const odds = [45, 30, 17, 7, 1];
+export const odds = [44.8, 30, 17, 7, 1, 0.2];
 export const maxWidth = 16,
   maxMods = 2,
   maxHoles = 6;

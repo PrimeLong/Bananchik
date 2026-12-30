@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { randomBytes, randomInt } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { WebSocketServer, WebSocket } from "ws";
-import { create, act } from "./src/match.ts";
+import { create, act, expire } from "./src/match.ts";
 import type { Match, Side, Action } from "./src/types.ts";
 
 type Seat = { name: string; token: string };
@@ -28,7 +28,7 @@ const mime: Record<string, string> = {
   ".ico": "image/x-icon",
 };
 
-import { parseAction } from "./src/validate.ts";
+import { parseAction, publicState } from "./src/validate.ts";
 export function start(
   port = Number(process.env.PORT || 3000),
   file = process.env.DB_PATH || "chess.sqlite",
@@ -80,12 +80,8 @@ export function start(
           online,
           code: room.code,
           version: room.version,
-          state: {
-            ...room.state,
-            players: room.state.players.map((p, i) =>
-              i === side ? p : { ...p, hand: p.hand.map(() => -1) },
-            ),
-          },
+          now: Date.now(),
+          state: publicState(room.state, side),
           token: room.seats[side].token,
         }),
       );
@@ -130,6 +126,23 @@ export function start(
     return { live, side: side as Side };
   }
   const pending = new Set<WebSocket>();
+  function expireRoom(live: Live) {
+    const state = expire(live.room.state);
+    if (state === live.room.state) return false;
+    const room = { ...live.room, state, version: live.room.version + 1 };
+    save.run(room.code, JSON.stringify(room));
+    live.room = room;
+    return true;
+  }
+  const clocks = setInterval(() => {
+    for (const live of active.values()) {
+      try {
+        if (expireRoom(live)) broadcast(live);
+      } catch (err) {
+        console.error("Clock persistence failed", err);
+      }
+    }
+  }, 200).unref();
   const heartbeat = setInterval(() => {
     for (const s of wss.clients) {
       if (pending.has(s)) {
@@ -193,11 +206,16 @@ export function start(
           const { live, side } = session;
           live.sockets[side]?.close(4001);
           live.sockets[side] = ws;
+          expireRoom(live);
           broadcast(live);
           return;
         }
         const { live, side } = session;
         if (live.sockets[side] !== ws) return;
+        if (expireRoom(live)) {
+          broadcast(live);
+          return;
+        }
         if (msg.version !== live.room.version) {
           ws.send(
             JSON.stringify({ error: "Позиция изменилась. Повторите действие" }),
@@ -226,6 +244,7 @@ export function start(
     stop: async () => {
       stopping = true;
       clearInterval(heartbeat);
+      clearInterval(clocks);
       for (const s of wss.clients) s.terminate();
       wss.close();
       db.close();

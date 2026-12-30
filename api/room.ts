@@ -6,7 +6,7 @@ export default async function room(
   res: ServerResponse,
 ) {
   res.setHeader("Content-Type", "application/json");
-  res.setHeader("X-Arcane-Protocol","2");
+  res.setHeader("X-Arcane-Protocol", "2");
   res.setHeader("Cache-Control", "private, no-store");
   if (
     req.method !== "POST" ||
@@ -17,11 +17,12 @@ export default async function room(
     return;
   }
   try {
+    const received = Date.now();
     const msg = await exchange(
       getCache(),
       req.body as Parameters<typeof exchange>[1],
     );
-    res.end(JSON.stringify(msg));
+    res.end(JSON.stringify({ ...msg, received }));
   } catch {
     res.writeHead(503).end("{}");
   }

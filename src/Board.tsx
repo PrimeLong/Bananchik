@@ -14,6 +14,8 @@ const abilities: Record<string, string> = {
   revive: "Возвращение после взятия",
 };
 const names: Record<string, string> = {
+  a: "Астрал",
+  z: "Зомби · заражает соседнюю фигуру после хода. Его могут взять обе стороны",
   k: "Король",
   q: "Ферзь",
   b: "Слон",
@@ -38,6 +40,7 @@ type Gesture = {
   startX: number;
   startY: number;
   pointer: number;
+  vertical: boolean;
 };
 export function Board({
   pos,
@@ -59,7 +62,7 @@ export function Board({
   function down(e: PointerEvent<HTMLDivElement>, x: number, y: number) {
     if (!e.isPrimary || e.button !== 0) return;
     const piece = pieces.find((p) => p.x === x && p.y === y);
-    if (piece && piece.s === draggableSide) {
+    if (piece && piece.t !== "z" && piece.s === draggableSide) {
       gesture.current = {
         id: piece.id,
         x,
@@ -67,6 +70,10 @@ export function Board({
         startX: e.clientX,
         startY: e.clientY,
         pointer: e.pointerId,
+        vertical:
+          piece.t === "a" &&
+          piece.id === selected &&
+          targets.some((t) => t.x === x && t.y === y),
       };
       e.currentTarget.setPointerCapture(e.pointerId);
     }
@@ -93,7 +100,7 @@ export function Board({
       HTMLElement | undefined;
     const x = Number(dest?.dataset.x),
       y = Number(dest?.dataset.y);
-    if (dest && (g.x !== x || g.y !== y)) onCell(x, y);
+    if (dest && (g.x !== x || g.y !== y || (g.vertical && !drag))) onCell(x, y);
     cancel();
   }
   const unitW = 100 / w + "%",
@@ -150,7 +157,18 @@ export function Board({
             const target = targets.some((m) => m.x === x && m.y === y);
             const alert = v?.t === "k" && v.s === pos.turn && checked;
             const text = v
-              ? [names[v.t], ...v.mods.map((m) => abilities[m])].join(" · ")
+              ? [
+                  names[v.t],
+                  ...(v.t === "a"
+                    ? [
+                        v.high
+                          ? "В воздухе. Летит по прямой и приземляется"
+                          : "На земле. Ходит по диагонали",
+                        "Повторный клик меняет высоту за ход",
+                      ]
+                    : []),
+                  ...v.mods.map((m) => abilities[m]),
+                ].join(" · ")
               : "";
             return (
               <div
@@ -166,7 +184,13 @@ export function Board({
                   last?.x === x && last.y === y ? "recent" : "",
                   v && v.id === selected ? "chosen" : "",
                   alert ? "danger" : "",
-                  target ? (v ? "take" : "available") : "",
+                  target
+                    ? v
+                      ? v.id === selected
+                        ? "change-height"
+                        : "take"
+                      : "available"
+                    : "",
                 ].join(" ")}
                 onPointerDown={(e) => !hole && down(e, x, y)}
                 onPointerEnter={() => setHover(v?.id)}
@@ -181,7 +205,10 @@ export function Board({
                 {row(y) === h - 1 && (
                   <span className="file-label">{file(x)}</span>
                 )}
-                {v?.mods.length && hover === v.id && !drag ? (
+                {v &&
+                (v.mods.length > 0 || v.t === "a" || v.t === "z") &&
+                hover === v.id &&
+                !drag ? (
                   <span
                     className="ability-tip"
                     style={{
@@ -286,9 +313,19 @@ export function Board({
                 >
                   <div
                     key={p.mods.join(".") + p.t}
-                    className={p.mods.length ? "enchanted" : ""}
+                    className={
+                      (p.mods.length ? "enchanted" : "") +
+                      (p.high ? " airborne" : "")
+                    }
                   >
                     <Unit p={p} />
+                    {chosen &&
+                      p.t === "a" &&
+                      targets.some((t) => t.x === p.x && t.y === p.y) && (
+                        <span className="alt-tag">
+                          {p.high ? "Вниз" : "Вверх"}
+                        </span>
+                      )}
                     {p.mods.length > 0 && <i className="sigil" />}
                   </div>
                 </div>

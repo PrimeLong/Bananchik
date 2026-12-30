@@ -2,6 +2,7 @@ import { poll } from "./poll.ts";
 import type { Match, Side, Action } from "./types.ts";
 
 export type Snapshot = {
+  offset?: number;
   state: Match;
   side: Side;
   names: string[];
@@ -55,7 +56,10 @@ export function connect(
       delay = Math.min(6000, delay * 2);
     }
     reset();
+    let sent = 0,
+      offset: number | undefined;
     s.onopen = () => {
+      sent = Date.now();
       if (s === socket && !closed)
         s.send(JSON.stringify({ name, code, token }));
     };
@@ -81,7 +85,8 @@ export function connect(
       delay = 500;
       status("");
       const { state, side, names, online } = msg;
-      update({ state, side, names, online, code });
+      offset ??= msg.now - Math.round((sent + Date.now()) / 2);
+      update({ state, side, names, online, code, offset });
     };
     s.onclose = (event) => {
       if (socket !== s || closed) return;

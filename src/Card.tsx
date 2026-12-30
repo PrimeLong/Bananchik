@@ -1,6 +1,13 @@
 import { motion } from "motion/react";
 import { cards } from "./cards";
-export const hues = ["#ced7f4", "#68f1bb", "#68bcff", "#d886ff", "#ffca56"];
+export const hues = [
+  "#ced7f4",
+  "#68f1bb",
+  "#68bcff",
+  "#d886ff",
+  "#ffca56",
+  "#ff598b",
+];
 export function Card({
   id,
   i = 0,
@@ -20,7 +27,9 @@ export function Card({
     a = i - (count - 1) / 2;
   return (
     <motion.div
-      className={"card " + (chosen ? "chosen" : "")}
+      className={
+        "card " + (c.rarity === 5 ? "myth " : "") + (chosen ? "chosen" : "")
+      }
       style={{ "--hue": hues[c.rarity], zIndex: chosen ? 30 : i + 1 } as any}
       initial={{ opacity: 0, scale: 0.6 }}
       animate={{
@@ -51,16 +60,25 @@ export function Card({
       <div
         className="art"
         style={{
+          backgroundImage: id >= 15 ? "url(/legends.webp)" : undefined,
+          backgroundSize: id >= 15 ? "300% 200%" : undefined,
           backgroundPosition:
-            (id % 5) * 25 + "% " + Math.floor(id / 5) * 50 + "%",
+            id >= 15
+              ? (id % 3) * 50 + "% " + Math.floor((id - 15) / 3) * 100 + "%"
+              : (id % 5) * 25 + "% " + Math.floor(id / 5) * 50 + "%",
         }}
       />
       <strong>{c.name}</strong>
       <small>
         {
-          ["Обычная", "Необычная", "Редкая", "Эпическая", "Легендарная"][
-            c.rarity
-          ]
+          [
+            "Обычная",
+            "Необычная",
+            "Редкая",
+            "Эпическая",
+            "Легендарная",
+            "Мифик",
+          ][c.rarity]
         }
       </small>
       <b>✦</b>

@@ -7,6 +7,7 @@ export type Piece = {
   y: number;
   mods: string[];
   moved?: boolean;
+  high?: boolean;
 };
 export type Position = {
   w: number;
@@ -27,6 +28,13 @@ export type Player = {
   bonus: number;
 };
 export type Match = {
+  ply?: number;
+  event?: string;
+  clock?: number[];
+  since?: number;
+  undo?: Match;
+  canUndo?: boolean;
+  request?: Side;
   pos: Position;
   start: Position;
   players: Player[];
@@ -39,7 +47,18 @@ export type Match = {
   dead: Piece[];
 };
 export type Action = {
-  type: "buy" | "ready" | "next" | "resign" | "move" | "card" | "revive";
+  type:
+    | "buy"
+    | "ready"
+    | "next"
+    | "resign"
+    | "move"
+    | "card"
+    | "revive"
+    | "request"
+    | "accept"
+    | "decline"
+    | "tick";
   index?: number;
   id?: string;
   id2?: string;

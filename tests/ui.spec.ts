@@ -14,7 +14,7 @@ for (const width of [1366, 390])
 test("three online rounds and reopening the browser tab", async ({
   browser,
 }) => {
-  test.setTimeout(90000);
+  test.setTimeout(150000);
   const a = await browser.newPage(),
     ctx = await browser.newContext();
   let b = await ctx.newPage();
@@ -37,6 +37,15 @@ test("three online rounds and reopening the browser tab", async ({
     await a.locator('[data-x="4"][data-y="6"]').click();
     await a.locator('[data-x="4"][data-y="4"]').click();
     await b.getByText("Ваш ход").waitFor();
+    if (i === 0) {
+      await expect(a.locator(".hand .card")).toHaveCount(3);
+      await a.getByText("Попросить отмену хода").click();
+      await b.getByText("Принять", { exact: true }).click();
+      await a.getByText("Ваш ход").waitFor();
+      await a.locator('[data-x="3"][data-y="6"]').click();
+      await a.locator('[data-x="3"][data-y="4"]').click();
+      await b.getByText("Ваш ход").waitFor();
+    }
     await b.getByText("Сдать раунд", { exact: true }).click();
     await b.getByText("Сдаться", { exact: true }).click();
     await a.getByText("Победа", { exact: true }).waitFor();
@@ -77,7 +86,6 @@ test("card drag, preview, board expansion, local handoff", async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(tile!.x + 32, tile!.y + 40, { steps: 18 });
   await page.mouse.up();
-  await page.getByText("Применить").click({ timeout: 5000 });
   await expect(page.locator(".enchanted")).toHaveCount(1);
   await page.getByText("Расширение").click();
   await expect(page.locator(".tile")).toHaveCount(80);
@@ -85,4 +93,52 @@ test("card drag, preview, board expansion, local handoff", async ({ page }) => {
   await page.getByText("Готов", { exact: true }).click();
   await page.getByText("Открыть доску").click();
   await expect(page.locator(".hand .card")).toHaveCount(0);
+});
+test("active spells, mythic, clock and flight", async ({ page }) => {
+  const state = create();
+  state.phase = "play";
+  state.since = Date.now();
+  state.clock = [600000, 600000];
+  state.players[0].hand = [15, 18, 5];
+  state.players[1].hand = [16, 17, 19];
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(process.env.URL || "http://localhost:3000");
+  await page.evaluate(
+    (m) =>
+      (localStorage.arcane2 = JSON.stringify({
+        state: m,
+        side: 0,
+        code: "",
+        names: ["Белые", "Чёрные"],
+        online: [true, true],
+      })),
+    state,
+  );
+  await page.reload();
+  await page.getByText("Продолжить партию").click();
+  await page.getByText("Открыть доску").click();
+  await expect(page.locator("time")).toHaveCount(2);
+  await page.getByText("Карты · Чёрные").click();
+  await page.getByText("Башня", { exact: true }).click();
+  await page.locator('[data-x="2"][data-y="2"]').click();
+  await expect(page.locator(".material")).toHaveText("Чёрные +5");
+  await expect(page.getByText("Ход · Белые")).toBeVisible();
+  await page.reload();
+  await page.getByText("Продолжить партию").click();
+  await page.getByText("Открыть доску").click();
+  await page.waitForTimeout(1300);
+  await page.screenshot({ path: "test-results/spells.jpg" });
+  const tile = page.locator('[data-x="2"][data-y="5"]');
+  await page.getByText("Астрал", { exact: true }).click();
+  await tile.click();
+  await expect(page.locator(".material")).toHaveText("Материал равен");
+  await tile.click();
+  await tile.click();
+  await expect(
+    page.getByText("Чёрные · Перетащите", { exact: false }),
+  ).toBeVisible();
+  await expect(page.locator(".hand .card")).toHaveCount(2);
+  await page.getByText("Звёздный легион").click();
+  await page.getByText("Применить").click();
+  await expect(page.locator(".material")).toHaveText("Чёрные +10");
 });
