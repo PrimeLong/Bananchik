@@ -2,7 +2,15 @@ import type { Position, Match, Side } from "./types.ts";
 function core(p: Position, x: number, y: number) {
   return Math.abs(2 * x + 1 - p.w) < 2 && Math.abs(2 * y + 1 - p.h) < 2;
 }
+const orders=new Map<number,readonly number[]>()
+export const firstIce=10,iceStep=2,cardStep=10
+export function untilIce(age:number){
+ return age<firstIce?firstIce-age:iceStep-(age-firstIce)%iceStep
+}
 export function front(p: Position) {
+ const key=p.w*100+p.h
+ const cached=orders.get(key)
+ if(cached)return cached
   const cells = Array.from(
     { length: Math.floor((p.w * p.h) / 2) },
     (_, i) => i,
@@ -14,7 +22,7 @@ export function front(p: Position) {
       Math.abs(2 * (i % p.w) + 1 - p.w) <= 3 &&
         Math.abs(2 * Math.floor(i / p.w) + 1 - p.h) <= 3,
     );
-  return cells.sort(
+  cells.sort(
     (a, b) =>
       Number(core(p, a % p.w, Math.floor(a / p.w))) -
         Number(core(p, b % p.w, Math.floor(b / p.w))) ||
@@ -23,6 +31,7 @@ export function front(p: Position) {
       ((a * 17) % 31) - ((b * 17) % 31) ||
       a - b,
   );
+ orders.set(key,cells);return cells
 }
 export function ice(p: Position, x: number, y: number) {
   if (p.winter === undefined) return false;
@@ -32,13 +41,15 @@ export function ice(p: Position, x: number, y: number) {
 export function locked(p: Pick<Position, "winter">, n: number, index: number) {
   return (
     p.winter !== undefined &&
-    ([4, 11].includes(n) || index < Math.floor(p.winter / 6))
+    ([4, 11].includes(n) || index < Math.floor(p.winter / cardStep))
   );
 }
 export function snow(p: Position) {
   if (p.winter === undefined) return;
-  const n = ++p.winter - 5;
-  if (n < 0) return;
+  const age=++p.winter
+ if(age<firstIce||(age-firstIce)%iceStep!==0)return
+ // Resume from the board itself, including matches saved at the earlier cadence.
+ const n=(p.ice?.length??0)/2
   const i = front(p)[n];
   if (i === undefined) return;
   p.ice ??= [];

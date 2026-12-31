@@ -1,70 +1,33 @@
-import { useRef, useEffect } from "react";
-export function Storm({ age }: { age: number }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const intensity = useRef(0);
-  intensity.current = Math.min(1, 0.08 + age / 12);
-  useEffect(() => {
-    const canvas = ref.current!,
-      c = canvas.getContext("2d");
-    if (!c) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const flakes = Array.from({ length: 1300 }, () => ({
-      x: Math.random(),
-      y: Math.random(),
-      d: Math.random(),
-      phase: Math.random() * 6.28,
-    }));
-    let frame = 0,
-      last = 0,
-      wind = 0,
-      clock = 0;
-    function paint(now: number) {
-      frame = requestAnimationFrame(paint);
-      if (document.hidden || now - last < (reduced ? 65 : 32)) return;
-      const dt = Math.min(0.08, (now - last) / 1000);
-      last = now;
-      clock += dt;
-      wind += (intensity.current - wind) * Math.min(1, dt * 2);
-      const w = innerWidth,
-        h = innerHeight;
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-      }
-      const g = c!;
-      g.clearRect(0, 0, w, h);
-      const gust =
-        (60 + wind * 330) *
-        (1 + 0.34 * Math.sin(clock * 1.8)) *
-        (reduced ? 0.35 : 1);
-      g.fillStyle = "#effaff";
-      for (let i = 0; i < Math.min(flakes.length, (w * h) / 1100) * wind; i++) {
-        const p = flakes[i],
-          d = 0.3 + p.d,
-          dx = gust * d,
-          dy = (80 + wind * 95) * d + 25 * Math.sin(clock + p.phase);
-        p.x = (p.x + (dx * dt) / w) % 1;
-        p.y = (p.y + (dy * dt) / h) % 1;
-        const x = p.x * w,
-          y = p.y * h;
-        g.globalAlpha =
-          (0.15 + 0.55 * p.d) *
-          (0.35 + Math.min(0.65, Math.abs(p.x - 0.5) * 1.8));
-        g.beginPath();
-        g.ellipse(
-          x,
-          y,
-          0.7 + p.d + dx * 0.013,
-          0.4 + p.d,
-          Math.atan2(dy, dx),
-          0,
-          6.29,
-        );
-        g.fill();
-      }
-    }
-    frame = requestAnimationFrame(paint);
-    return () => cancelAnimationFrame(frame);
-  }, []);
-  return <canvas className="snowfall" ref={ref} aria-hidden />;
+import {memo} from "react"
+
+// Paint three seamless sheets once. The compositor moves them; no per-flake
+// updates, full-window canvas clearing or animation loop on the main thread.
+const textures:string[]=[]
+function sheet(layer:number){
+ if(textures[layer])return textures[layer]
+ const tile=document.createElement("canvas"),w=640,h=320
+ tile.width=w;tile.height=h
+ const g=tile.getContext("2d")
+ if(!g)return "none"
+ let seed=721+layer
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ for(let i=0;i<[660,360,130][layer];i++){
+  const x=w*random(),y=h*random(),r=random(),d=.45+layer*.18+r*.64
+  const length=d*(1+layer*layer*1.65*r)
+  const angle=.43+(random()-.5)*.25
+  g.fillStyle="rgba(235,248,255,"+(.32+r*.66)+")"
+  for(const dx of [0,x<w/2?w:-w])for(const dy of [0,y<h/2?h:-h]){
+   if(x+dx < -length||x+dx>w+length||y+dy < -length||y+dy>h+length)continue
+   g.beginPath()
+   g.ellipse(x+dx,y+dy,length,d*.77,angle,0,Math.PI*2);g.fill()
+  }
+ }
+ return textures[layer]="url("+tile.toDataURL()+")"
 }
+export const Storm=memo(function Storm({age}:{age:number}){
+ const storm=Math.min(1,age/14)
+ return <div className="snowfall" aria-hidden="true" style={{opacity:.24+storm*.76}}>
+ {[0,1,2].map(n=><i key={n} style={{backgroundImage:sheet(n),opacity:[.9,.44+.38*storm,storm*.78][n]}}/>)}
+ <b style={{opacity:storm}}/>
+ </div>
+})

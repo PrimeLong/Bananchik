@@ -138,7 +138,7 @@ export function Board({
   const upcoming =
     pos.winter === undefined
       ? undefined
-      : front(pos)[Math.max(0, pos.winter - 4)];
+      : front(pos)[(pos.ice?.length??0)/2];
   const col = (x: number) => (side ? w - 1 - x : x);
   const row = (y: number) => (side ? h - 1 - y : y);
   const [curtain, setCurtain] = useState(!!pos.red);

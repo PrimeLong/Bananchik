@@ -112,13 +112,14 @@ test("online opponent sees the effect end and previous audio resume", async ({
   await page.screenshot({ path: "test-results/burst.jpg" });
   await expect(page.locator(".detonation")).toHaveCount(0);
   await expect(page.locator(".silk,.guard,.commander")).toHaveCount(0);
+  await expect.poll(()=>page.evaluate(()=>(window as any).voices.some((a:HTMLAudioElement)=>a.src.endsWith("shadow.mp3")&&!a.paused))).toBe(true)
   await expect
     .poll(() =>
       page.evaluate(() =>
         (window as any).voices
           .filter((a: HTMLAudioElement) => !a.paused)
           .map((a: HTMLAudioElement) => a.src.endsWith("shadow.mp3")),
-      ),
+      ), {timeout:14000},
     )
     .toEqual([false]);
 });

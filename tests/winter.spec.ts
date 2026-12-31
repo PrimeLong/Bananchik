@@ -25,7 +25,7 @@ test("winter, frozen cards and open center", async ({ page }) => {
   m.players[0].hand = [31, 4, 11, 32, 33];
   m.phase = "play";
   m = act(m, 0, { type: "card", index: 0 });
-  for (let i = 0; i < 12; i++) snow(m.pos);
+  for (let i = 0; i < 24; i++) snow(m.pos);
   await page.evaluate(
     (state) =>
       (localStorage.arcaneSolo = JSON.stringify({

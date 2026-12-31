@@ -19,23 +19,23 @@ test("snow then symmetrical ice and center freezes last", () => {
   assert.throws(() => act(n, 0, card));
   assert.equal(ice(p, 3, 3), false);
   assert.ok(legalMoves(p, "0p3").some((a) => a.y === 4));
-  for (let i = 0; i < 4; i++) snow(p);
+  for (let i = 0; i < 9; i++) snow(p);
   assert.deepEqual(p.ice, []);
   snow(p);
   assert.deepEqual(p.ice, [0, 63]);
   assert.equal(legalMoves(p, "0r7").length, 0);
-  assert.equal(locked(p, 1, 0), false);
-  for (let i = 0; i < 23; i++) snow(p);
+  assert.equal(locked(p, 1, 0), true);
+ snow(p);assert.equal(p.ice?.length,2);
+  for (let i = 0; i < 45; i++) snow(p);
   assert.equal(locked(p, 1, 0), true);
   assert.equal(p.ice?.length, 48);
   assert.ok(!ice(p, 2, 2));
-  for (let n = 0; n < 6; n++) snow(p);
+  for (let n = 0; n < 12; n++) snow(p);
   assert.equal(p.ice?.length, 60);
   assert.ok(ice(p, 2, 2));
   assert.equal(new Set(p.ice).size, 60);
   for (const x of [3, 4]) for (const y of [3, 4]) assert.ok(!ice(p, x, y));
-  snow(p);
-  snow(p);
+  for(let i=0;i<4;i++)snow(p);
   assert.equal(new Set(p.ice).size, 64);
 });
 test("winter starts with an occupied center and the pawn can keep moving", () => {
@@ -54,12 +54,11 @@ test("all four center tiles freeze last on expanded boards", () => {
     [16, 10],
   ]) {
     const p = { ...start().pos, w, h, winter: 0, ice: [] as number[] };
-    for (let i = 0; i < 4 + (w * h - 4) / 2; i++) snow(p);
+    for (let i = 0; i < 8 + w * h - 4; i++) snow(p);
     assert.equal(new Set(p.ice).size, w * h - 4);
     for (const x of [w / 2 - 1, w / 2])
       for (const y of [h / 2 - 1, h / 2]) assert.ok(!ice(p, x, y));
-    snow(p);
-    snow(p);
+    for(let i=0;i<4;i++)snow(p);
     assert.equal(new Set(p.ice).size, w * h);
   }
 });

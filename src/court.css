@@ -2066,3 +2066,29 @@ main .tundra .board-grid .tile.ice {
     opacity: 1;
   }
 }
+main .snowfall{
+ overflow:hidden;contain:strict;transition:opacity 1.6s;
+ mask-image:radial-gradient(ellipse at center,#0005 0%,#0007 37%,#000c 69%,black 90%)
+}
+.snowfall i,.snowfall b{
+ position:absolute;inset:-320px 0 0 -640px;pointer-events:none;
+ background-size:640px 320px;transition:opacity 1.5s;will-change:transform;
+ animation:windSheet 5s linear infinite
+}
+.snowfall i:nth-child(2){animation:windGust 2.6s linear infinite}
+.snowfall i:nth-child(3){animation:windGust 1.22s linear infinite;animation-delay:-.35s}
+.snowfall b{
+ inset:-30% -60%;background:
+ radial-gradient(ellipse 31% 6% at 33% 43%,#b0dbff4a,transparent),
+ radial-gradient(ellipse 40% 11% at 62% 68%,#b9dfff40,transparent),
+ radial-gradient(ellipse 28% 8% at 60% 25%,#bbdeff59,transparent);
+ animation:spindrift 6.5s ease-in-out infinite alternate
+}
+@keyframes windSheet{from{transform:translate3d(0,0,0)}to{transform:translate3d(640px,320px,0)}}
+@keyframes windGust{0%{transform:translate3d(0,0,0)}32%{transform:translate3d(167px,98px,0)}75%{transform:translate3d(505px,252px,0)}100%{transform:translate3d(640px,320px,0)}}
+@keyframes spindrift{from{transform:translate3d(-16%,-10%,0) rotate(13deg)}to{transform:translate3d(18%,12%,0) rotate(19deg)}}
+@media(prefers-reduced-motion:reduce){
+ .snowfall i:first-child{animation-duration:14s}
+ .snowfall i:nth-child(2){animation-duration:8s}
+ .snowfall i:nth-child(3),.snowfall b{animation:none}
+}

@@ -1,4 +1,4 @@
-import { front, ice } from "./winter.ts";
+import { front, ice, untilIce, iceStep } from "./winter.ts";
 import type { Match, Side, Action, Piece, Position } from "./types.ts";
 import { act } from "./match.ts";
 import { check, legalMoves, gate } from "./engine.ts";
@@ -45,11 +45,11 @@ function coldIn(p: Position, f: Piece) {
   if (!schedules.has(key)) {
     const times = new Array(p.w * p.h).fill(Infinity);
     front(p).forEach(
-      (cell, i) => (times[cell] = times[times.length - 1 - cell] = 5 + i),
+      (cell, i) => (times[cell] = times[times.length - 1 - cell] = i),
     );
     schedules.set(key, times);
   }
-  return schedules.get(key)![f.x + p.w * f.y] - p.winter!;
+  return untilIce(p.winter!)+iceStep*(schedules.get(key)![f.x+p.w*f.y]-(p.ice?.length??0)/2);
 }
 function distanceToHeat(p: Position, f: Piece) {
   return Math.max(

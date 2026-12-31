@@ -120,7 +120,7 @@ for (const level of [1, 2, 3, 4, 5])
     let m = play(level);
     m.pos.winter = 0;
     m.pos.turn = 1;
-    for (let i = 0; i < 4; i++) snow(m.pos);
+    for (let i = 0; i < 10; i++) snow(m.pos);
     m.players[1].hand = [29, 30, 34];
     const choose = () => decide(publicState(m, 1), 1, [])!;
     const first = choose();
@@ -143,7 +143,7 @@ test("Winter: last chance outranks a free queen", () => {
     m.pos.pieces.find((f) => f.id === "0q3")!,
     { x: 0, y: 2 },
   );
-  for (let i = 0; i < 8; i++) snow(m.pos);
+  for (let i = 0; i < 17; i++) snow(m.pos);
   const choice = decide(publicState(m, 1), 1, [])!;
   assert.equal(choice.id, "1k4");
   assert.equal(act(m, 1, choice).phase, "play");

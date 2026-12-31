@@ -1,5 +1,5 @@
 import { Storm } from "./Storm";
-import { locked } from "./winter";
+import { locked,untilIce } from "./winter";
 import { rank, metal } from "./rank";
 import { moves as playable, suit } from "./duel";
 import { DuelBoard } from "./Collection";
@@ -90,7 +90,7 @@ export function Table({
   useLayoutEffect(() => {
     if (!anthem) return;
     eventMusic(anthem);
-    return () => eventMusic(false);
+    return () => eventMusic(false,true);
   }, [anthem]);
   const code = roomCode || m.config;
   const frequency = m.config?.frequency ?? 10;
@@ -634,11 +634,9 @@ export function Table({
                 <div className="hearth" />
                 <span>
                   ❄　
-                  {p.winter < 4 ? "Снег" : p.winter < 10 ? "Метель" : "Буран"}
+                  {p.winter < 5 ? "Снег" : p.winter < 12 ? "Метель" : "Буран"}
                   　·　
-                  {p.winter < 5
-                    ? "До льда " + (5 - p.winter)
-                    : "Во льду " + p.ice?.length}
+                  До льда {untilIce(p.winter)} {movesWord(untilIce(p.winter))}
                 </span>
                 <small>
                   Светящиеся клетки замёрзнут следующими. Центр замёрзнет
