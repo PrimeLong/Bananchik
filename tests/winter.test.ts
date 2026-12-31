@@ -11,14 +11,14 @@ const start = () => {
   return m;
 };
 const card = { type: "card" as const, index: 0 };
-test("snow then symmetrical ice, wall and center freezes last", () => {
+test("snow then symmetrical ice and center freezes last", () => {
   const m = start();
   m.players[0].hand = [31, 11, 4];
   const n = act(m, 0, card);
   const p = n.pos;
   assert.throws(() => act(n, 0, card));
-  assert.equal(ice(p, 3, 3), true);
-  assert.ok(!legalMoves(p, "0p3").some((a) => a.y === 4));
+  assert.equal(ice(p, 3, 3), false);
+  assert.ok(legalMoves(p, "0p3").some((a) => a.y === 4));
   for (let i = 0; i < 4; i++) snow(p);
   assert.deepEqual(p.ice, []);
   snow(p);
@@ -33,6 +33,35 @@ test("snow then symmetrical ice, wall and center freezes last", () => {
   assert.equal(p.ice?.length, 60);
   assert.ok(ice(p, 2, 2));
   assert.equal(new Set(p.ice).size, 60);
+  for (const x of [3, 4]) for (const y of [3, 4]) assert.ok(!ice(p, x, y));
+  snow(p);
+  snow(p);
+  assert.equal(new Set(p.ice).size, 64);
+});
+test("winter starts with an occupied center and the pawn can keep moving", () => {
+  const m = start();
+  m.players[0].hand = [31];
+  const after = act(m, 0, { type: "move", id: "0p3", x: 3, y: 4 });
+  const cold = act(after, 0, card);
+  const reply = act(cold, 1, { type: "move", id: "1p4", x: 4, y: 3 });
+  const capture = act(reply, 0, { type: "move", id: "0p3", x: 4, y: 3 });
+  assert.equal(capture.dead.at(-1)?.id, "1p4");
+});
+test("all four center tiles freeze last on expanded boards", () => {
+  for (const [w, h] of [
+    [10, 8],
+    [8, 12],
+    [16, 10],
+  ]) {
+    const p = { ...start().pos, w, h, winter: 0, ice: [] as number[] };
+    for (let i = 0; i < 4 + (w * h - 4) / 2; i++) snow(p);
+    assert.equal(new Set(p.ice).size, w * h - 4);
+    for (const x of [w / 2 - 1, w / 2])
+      for (const y of [h / 2 - 1, h / 2]) assert.ok(!ice(p, x, y));
+    snow(p);
+    snow(p);
+    assert.equal(new Set(p.ice).size, w * h);
+  }
 });
 test("secret succession survives fool's mate", () => {
   let m = create();

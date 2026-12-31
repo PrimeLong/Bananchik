@@ -62,39 +62,6 @@ export function Storm({ age }: { age: number }) {
         );
         g.fill();
       }
-      for (const el of document.querySelectorAll(".reactor")) {
-        const box = el.getBoundingClientRect(),
-          x = box.x + box.width * 0.5,
-          y = box.y + box.height * 0.065,
-          u = box.height;
-        for (let j = 0; j < 16; j++) {
-          const t = (clock * 0.45 + j / 16) % 1,
-            r = u * (0.05 + t * 0.17),
-            a = x + u * (0.22 * t * t + 0.07 * Math.sin(t * 6 + clock) * t),
-            b = y - u * t * 0.5;
-          const fog = g.createRadialGradient(a, b, 0, a, b, r);
-          fog.addColorStop(0, "#b6c7d4");
-          fog.addColorStop(1, "#8b9aa700");
-          g.globalAlpha = 0.26 * (1 - t);
-          g.fillStyle = fog;
-          g.fillRect(a - r, b - r, 2 * r, 2 * r);
-        }
-        g.fillStyle = "#ffba53";
-        for (let j = 0; j < 64; j++) {
-          const t = (j * 0.618 + clock * (0.33 + (j % 7) * 0.048)) % 1;
-          g.globalAlpha = 1 - t;
-          g.fillRect(
-            x +
-              u *
-                ((j % 2 ? 1 : -1) * (0.08 + (j % 13) / 40) +
-                  t * 0.27 +
-                  0.04 * Math.sin(j + t * 10)),
-            y + u * (0.86 - t * 1.17),
-            1.4,
-            2.5,
-          );
-        }
-      }
     }
     frame = requestAnimationFrame(paint);
     return () => cancelAnimationFrame(frame);

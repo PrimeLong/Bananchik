@@ -1773,14 +1773,14 @@ main .board.tundra .tile:not(.void, .danger, .chosen, .recent, .mist) {
 main .board.tundra .tile.dark:not(.void, .danger, .chosen, .recent, .mist) {
   background: linear-gradient(#27374880, #111e2f99), #4e6278;
 }
-main .board.tundra .tile.ice:not(.foundation) {
+main .board.tundra .tile.ice {
   background:
     url(/blizzard.webp) 1% 98.8%/210% 210%,
     #203b52 !important;
   box-shadow: inset 0 0 12px #d8f5ffb0;
   animation: seal 0.65s ease-out;
 }
-main .tundra .tile.ice.light:not(.foundation) {
+main .tundra .tile.ice.light {
   background-blend-mode: screen !important;
   background-color: #688197 !important;
 }
@@ -1798,7 +1798,6 @@ main .tundra .tile.nextIce {
   }
 }
 .glazed,
-.heat,
 .rime {
   pointer-events: none !important;
 }
@@ -1841,34 +1840,6 @@ main .card.glazed:after {
     url(/blizzard.webp) right bottom/200% 200%;
   box-shadow: inset 0 0 22px #bdeaff;
   z-index: 8;
-}
-.heat {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  translate: -50% -50%;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(
-    ellipse,
-    #ff9a4230 7%,
-    #ffc46c12 27%,
-    transparent 43%
-  );
-}
-.heat .reactor {
-  position: absolute;
-  width: 50%;
-  height: 50%;
-  inset: 25%;
-  display: block;
-  background: radial-gradient(
-    ellipse 47% 29% at 50% 70%,
-    #100b0a 30%,
-    #210f0ace 76%,
-    transparent 100%
-  );
 }
 .rime {
   position: absolute;
@@ -1924,7 +1895,7 @@ main .tundra .unit.glazed .lift {
 main
   .tundra
   .board-grid
-  .tile.light:not(.void, .danger, .chosen, .recent, .mist, .ice, .foundation) {
+  .tile.light:not(.void, .danger, .chosen, .recent, .mist, .ice) {
   background: linear-gradient(135deg, #cbd7dd, #8fa4b5) !important;
 }
 main .table:has(.snowfall) .right .omen:not(.happened) {
@@ -2081,61 +2052,7 @@ main .bids footer button:disabled {
   }
 }
 
-.heat:before {
-  content: "";
-  position: absolute;
-  inset: 25%;
-  background: radial-gradient(
-    ellipse 55% 35% at 48% 70%,
-    #160903 32%,
-    #29100ac9 70%,
-    transparent 96%
-  );
-}
-.heat:after {
-  content: "";
-  position: absolute;
-  inset: 25%;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      ellipse at 50% 66%,
-      #ff670628 12%,
-      #ff7b0f75 24%,
-      transparent 43%
-    ),
-    radial-gradient(ellipse at 50% 33%, #ff7c1069, transparent 25%);
-  mix-blend-mode: screen;
-  animation: burn 1.15s ease-in-out infinite alternate;
-}
-@keyframes burn {
-  to {
-    opacity: 0.32;
-  }
-}
-
-.heat .reactor {
-  background: radial-gradient(
-    ellipse 48% 24% at 50% 82%,
-    #0e0c0c 45%,
-    #1c1210bf 80%,
-    transparent 100%
-  );
-}
-.heat:before {
-  background: radial-gradient(
-    ellipse 48% 29% at 50% 76%,
-    #150f0abf 30%,
-    #2f1d13aa 74%,
-    transparent 100%
-  );
-}
-
-main .board.tundra .board-grid .tile.foundation {
-  background: radial-gradient(ellipse, #405264, #243341) !important;
-  box-shadow: none;
-}
-main .tundra .board-grid .tile.ice:not(.foundation) {
+main .tundra .board-grid .tile.ice {
   transition: filter 0.7s;
   animation: deepFreeze 1s ease-out both;
 }

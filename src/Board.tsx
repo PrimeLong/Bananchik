@@ -1,8 +1,4 @@
-import { lazy, Suspense } from "react";
-const Furnace = lazy(() =>
-  import("./Furnace").then((m) => ({ default: m.Furnace })),
-);
-import { front, ice, core } from "./winter";
+import { front, ice } from "./winter";
 import { Bombardment, flightMs } from "./Bombardment";
 import { AnimatePresence, motion } from "motion/react";
 import { createPortal } from "react-dom";
@@ -292,24 +288,14 @@ export function Board({
         onPointerLeave={() => setHover(undefined)}
       >
         {pos.winter !== undefined && (
-          <>
-            <div
-              className="heat"
-              style={{ width: 400 / w + "%", height: 400 / h + "%" }}
-            >
-              <Suspense fallback={null}>
-                <Furnace />
-              </Suspense>
-            </div>
-            <div
-              className="rime"
-              style={{ opacity: Math.min(1, 0.24 + pos.winter * 0.09) }}
-            >
-              {[0, 1, 2, 3].map((n) => (
-                <i key={n} />
-              ))}
-            </div>
-          </>
+          <div
+            className="rime"
+            style={{ opacity: Math.min(1, 0.24 + pos.winter * 0.09) }}
+          >
+            {[0, 1, 2, 3].map((n) => (
+              <i key={n} />
+            ))}
+          </div>
         )}
         {(pos.red || curtain) && (
           <>
@@ -454,9 +440,6 @@ export function Board({
                 aria-label={file(x) + (h - y) + " " + text}
                 className={[
                   "tile",
-                  pos.winter !== undefined && core(pos, x, y)
-                    ? "foundation"
-                    : "",
                   pos.fog &&
                   !pieces.some(
                     (a) =>

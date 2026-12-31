@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { create, act } from "../src/match";
 import { snow } from "../src/winter";
-test("winter, frozen cards and wall", async ({ page }) => {
+test("winter, frozen cards and open center", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
     const Native = window.Audio;
@@ -40,12 +40,8 @@ test("winter, frozen cards and wall", async ({ page }) => {
   await page.reload();
   await page.getByText("Продолжить игру").click();
   await page.getByText("Против бота").click();
-  await expect(page.locator(".reactor")).toBeVisible();
-  await expect(page.locator(".tile.ice")).toHaveCount(20);
-  const box = (await page.locator(".reactor").boundingBox())!;
-  const board = (await page.locator(".board").boundingBox())!;
-  expect(box.width).toBeLessThanOrEqual(board.width / 4 + 0.5);
-  expect(box.height).toBeLessThanOrEqual(board.height / 4 + 0.5);
+  await expect(page.locator(".reactor,.foundation,.heat")).toHaveCount(0);
+  await expect(page.locator(".tile.ice")).toHaveCount(16);
   await expect
     .poll(
       () =>
@@ -119,7 +115,7 @@ test("audio starts on confirmed city card before the first move", async ({
       { timeout: 12000 },
     )
     .toBe(true);
-  await expect(page.locator(".tile.ice")).toHaveCount(4);
+  await expect(page.locator(".tile.ice")).toHaveCount(0);
   await page.waitForTimeout(950);
   await page.screenshot({ path: "test-results/firstSnow.jpg" });
 });

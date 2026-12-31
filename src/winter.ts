@@ -1,5 +1,5 @@
 import type { Position, Match, Side } from "./types.ts";
-export function core(p: Position, x: number, y: number) {
+function core(p: Position, x: number, y: number) {
   return Math.abs(2 * x + 1 - p.w) < 2 && Math.abs(2 * y + 1 - p.h) < 2;
 }
 export function front(p: Position) {
@@ -14,20 +14,20 @@ export function front(p: Position) {
       Math.abs(2 * (i % p.w) + 1 - p.w) <= 3 &&
         Math.abs(2 * Math.floor(i / p.w) + 1 - p.h) <= 3,
     );
-  return cells
-    .filter((i) => !core(p, i % p.w, Math.floor(i / p.w)))
-    .sort(
-      (a, b) =>
-        inner(a) - inner(b) ||
-        depth(a) - depth(b) ||
-        ((a * 17) % 31) - ((b * 17) % 31) ||
-        a - b,
-    );
+  return cells.sort(
+    (a, b) =>
+      Number(core(p, a % p.w, Math.floor(a / p.w))) -
+        Number(core(p, b % p.w, Math.floor(b / p.w))) ||
+      inner(a) - inner(b) ||
+      depth(a) - depth(b) ||
+      ((a * 17) % 31) - ((b * 17) % 31) ||
+      a - b,
+  );
 }
 export function ice(p: Position, x: number, y: number) {
   if (p.winter === undefined) return false;
   const i = x + y * p.w;
-  return core(p, x, y) || !!p.ice?.includes(i);
+  return !!p.ice?.includes(i);
 }
 export function locked(p: Pick<Position, "winter">, n: number, index: number) {
   return (

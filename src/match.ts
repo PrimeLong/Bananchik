@@ -8,7 +8,7 @@ import {
   split,
   transfer,
 } from "./laws.ts";
-import { skip, bid, ice, locked, core, snow } from "./winter.ts";
+import { skip, bid, ice, locked, snow } from "./winter.ts";
 import { advance } from "./events.ts";
 import {
   applyMove,
@@ -372,15 +372,6 @@ function use(m: Match, s: Side, a: Action) {
       requireRule(p.winter === undefined, "Метель уже началась");
       for (const board of [p, m.other])
         if (board) {
-          requireRule(
-            !board.pieces.some((f) => core(board, f.x, f.y)) &&
-              ![
-                ...(board.portals ?? []),
-                ...(board.holes ?? []),
-                board.anomaly ?? -1,
-              ].some((i) => core(board, i % board.w, Math.floor(i / board.w))),
-            "Освободите четыре центральные клетки",
-          );
           board.winter = 0;
           board.ice = [];
         }
