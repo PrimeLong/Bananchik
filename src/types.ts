@@ -15,7 +15,7 @@ export type Piece = {
 export type Position = {
   red?: { side: Side; left: number; ids: string[]; target?: number };
   order?: { from: number; to: number; ply: number };
-  impact?: { cell: number; ply: number; hit: boolean };
+  impact?: { origin?: number; cell: number; ply: number; hit: boolean };
   w: number;
   h: number;
   pieces: Piece[];

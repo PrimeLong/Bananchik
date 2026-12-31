@@ -1155,3 +1155,404 @@ main .card.redCard strong {
     opacity: 0;
   }
 }
+.jesterArt {
+  height: 63%;
+  background: url(/jester.webp) center/cover;
+}
+.spotlights .jesterThumb {
+  width: clamp(58px, 5.3vw, 98px);
+  aspect-ratio: 0.78;
+  background: url(/jester.webp) center/cover;
+  rotate: -6deg;
+  box-shadow: 0 4px 15px #0008;
+  border: 1px solid #ffaa97aa;
+  border-radius: 8px;
+}
+.bout .duelClock {
+  display: flex;
+  position: relative;
+  justify-content: space-between;
+  align-items: center;
+  width: 40%;
+  gap: 6px;
+  background: #110e13e8;
+  padding: 7px 10px;
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: clamp(11px, 2cqmin, 16px);
+}
+.duelClock span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.duelClock time {
+  white-space: nowrap;
+  color: #ffe3a5;
+  font-variant-numeric: tabular-nums;
+}
+.duelClock i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #bc383e, #ffdb91);
+  transition: width 0.06s linear;
+}
+.board .bout .backs {
+  display: flex;
+  position: absolute;
+  top: 16%;
+  width: 100%;
+  height: 13cqmin;
+  isolation: isolate;
+  pointer-events: none;
+}
+.board .bout .backs b {
+  background:
+    repeating-linear-gradient(45deg, #ffda9314 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-45deg, #ffda9314 0 1px, transparent 1px 5px),
+    radial-gradient(ellipse, #902233, #300c18 85%);
+  box-shadow:
+    0 4px 8px #0905118f,
+    inset 0 0 0 3px #4f1721,
+    inset 0 0 0 4px #cea467;
+  border: 1px solid #efcc95;
+  flex: none;
+  width: 9cqmin;
+  margin: 0 calc((var(--space) - 9cqmin) / 2);
+  font: 400 4cqmin Georgia;
+  rotate: var(--tilt);
+  transform-origin: 50% -50%;
+  transition:
+    rotate 0.24s ease,
+    margin 0.24s ease;
+  animation: none;
+}
+.bout .rival {
+  font-size: clamp(10px, 1.9cqmin, 15px);
+}
+.board .bout .felt {
+  position: absolute;
+  inset: 34% 4% 24%;
+  margin: 0;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 20% 76%;
+  gap: 4%;
+}
+.board .bout .trump {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  align-self: center;
+}
+.trumpSuit {
+  font: normal 8cqmin Georgia;
+  color: #fff;
+}
+.trumpSuit:is(.color1, .color3) {
+  color: #ff5555;
+}
+.board .bout .tricks {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  gap: 6cqmin 4cqmin;
+}
+.board .bout .duelAction {
+  position: absolute;
+  bottom: 14%;
+  margin: 0;
+  min-height: 0;
+  max-width: 94%;
+  font-size: clamp(11px, 2.1cqmin, 16px);
+}
+main .fanDock.myCards .hand button,
+main .fanDock.myCards .hand button:hover {
+  transform: none !important;
+  transition: none;
+  position: relative;
+  touch-action: none;
+}
+main .myCards .hand button .playingCard {
+  pointer-events: none;
+  animation: none;
+  transform: translateY(var(--lift)) rotate(var(--tilt));
+  transition:
+    transform 0.18s ease-out,
+    opacity 0.18s ease;
+  transform-origin: 50% 95%;
+  opacity: 0.69;
+}
+main .myCards .hand button:enabled .playingCard {
+  opacity: 1;
+}
+main .myCards .hand button:enabled:hover {
+  z-index: 10;
+}
+main .myCards .hand button:enabled:hover .playingCard {
+  transform: translateY(-12px);
+}
+main .fanDock.myCards.carrying .hand {
+  translate: 0 0;
+}
+main .fanDock.myCards.carrying .hand button {
+  padding: 0;
+  background: none;
+  border: 0;
+  width: var(--pc);
+  margin: 0 -1%;
+  min-width: 0;
+}
+main .fanDock.myCards.carrying button[data-held="true"] {
+  opacity: 0;
+}
+main .panel.settings .jukebox {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 18px;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 10% 10%, #57222e, transparent 63%),
+    linear-gradient(135deg, #22181e, #100f16);
+  border: 1px solid #e2b06e55;
+  box-shadow:
+    inset 0 1px 0 #fff1,
+    0 12px 25px #0003;
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 8px 15px;
+  align-items: center;
+  text-align: left;
+  color: #fff;
+}
+main .settings .jukebox .record {
+  width: 76px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  grid-row: 1/4;
+  border-radius: 50%;
+  border: 1px solid #c58f60aa;
+  box-shadow: 0 5px 13px #0009;
+  background:
+    repeating-radial-gradient(
+      #18151855 0 1px,
+      #fff1 1.5px 2px,
+      transparent 2px 3px
+    ),
+    conic-gradient(
+      #070707,
+      #473939,
+      #110d10,
+      #080809,
+      #534639,
+      #151119,
+      #070707
+    );
+}
+.record svg {
+  background: radial-gradient(#98382c, #511424);
+  color: #ffdc95;
+  border: 1px solid;
+  padding: 5px;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+}
+main .settings .jukebox small {
+  grid-column: 2;
+  grid-row: 1;
+  letter-spacing: 0.045em;
+  color: #f1c693;
+  font: 500 12px var(--body);
+}
+main .settings .jukebox select {
+  grid-column: 2;
+  grid-row: 2;
+  background: transparent;
+  color: white;
+  border: none;
+  padding: 0;
+  font: 600 17px var(--title) !important;
+  text-align: left;
+}
+.jukebox select option {
+  background: #18151b;
+  color: #fff;
+}
+.equalizer {
+  grid-column: 2;
+  grid-row: 3;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.equalizer i {
+  background: linear-gradient(#ffc884, #bc494a);
+  flex: 1;
+  border-radius: 6px;
+  animation: soundBar 0.84s infinite ease-in-out alternate;
+}
+@keyframes soundBar {
+  to {
+    scale: 1 0.35;
+  }
+}
+.quiet .equalizer i {
+  animation: none;
+  opacity: 0.38;
+  scale: 1 0.25;
+}
+main .settings .jukebox > div,
+main .settings .jukebox > button {
+  grid-column: 1/-1;
+}
+main .settings .jukebox > div {
+  gap: 12px;
+  padding-top: 8px;
+}
+main .panel.settings .jukebox > div button {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  width: 42px;
+  min-width: 0;
+  height: 42px;
+  padding: 0;
+  background: #ffffff0a;
+  border: 1px solid #fff2;
+  color: #fff;
+  border-radius: 50%;
+  text-shadow: none;
+}
+main .panel.settings .jukebox > div button:nth-child(2) {
+  width: 120px;
+  border-radius: 40px;
+  background: linear-gradient(135deg, #ffe4ae, #d1a05f);
+  color: #291b16;
+  border: 0;
+  font-weight: 650;
+}
+main .panel.settings .jukebox > button {
+  background: transparent;
+  color: #f8d3bf;
+  border: 0;
+  border-radius: 8px;
+  font-size: 12px;
+  height: auto;
+  min-height: 0;
+  padding: 5px;
+}
+main.night .panel.settings input[type="range"] {
+  accent-color: #e6b573;
+}
+@media (max-width: 600px) {
+  .board .bout .backs {
+    top: 20%;
+  }
+  .board .bout .duelAction {
+    bottom: 4%;
+  }
+  .board .bout .felt {
+    inset: 37% 3% 18%;
+  }
+  .bout .rival {
+    margin-top: -4px;
+  }
+  .board .bout {
+    --pc: 9cqmin;
+  }
+  .board .bout .duelClock {
+    width: 42%;
+    padding: 5px;
+  }
+  .board .bout header button {
+    padding: 5px 7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .equalizer i {
+    animation: none;
+  }
+}
+main .panel.settings > * {
+  flex-shrink: 0;
+}
+main .panel.settings details {
+  width: 100%;
+  padding: 10px 0;
+  border-top: 1px solid var(--edge);
+  font-size: 14px;
+}
+main .panel.settings summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+main .panel.settings details p {
+  line-height: 1.55;
+  text-align: left;
+  margin-top: 12px;
+}
+main .panel.settings .jukebox {
+  padding: 18px 18px 12px;
+}
+main .panel.settings .jukebox > button {
+  padding: 7px;
+}
+main .panel.settings .jukebox > button:hover {
+  background: #ffffff10;
+  color: #fff;
+}
+main .fanDock.myCards .hand button[data-index],
+main .fanDock.myCards .hand button[data-index]:hover {
+  position: absolute;
+  left: calc(50% + (var(--slot) - 0.5) * var(--pc));
+  transition: left 0.21s ease;
+  margin: 0;
+  transform: none !important;
+}
+main .fanDock.myCards .hand button[data-index]:hover {
+  z-index: auto;
+}
+main .fanDock.myCards .hand button[data-index]:hover .playingCard {
+  transform: translateY(calc(var(--lift) - 9px)) rotate(var(--tilt));
+}
+main .fanDock.myCards .hand button[data-index]:disabled {
+  opacity: 0.82;
+}
+main .board .bout .backs {
+  top: 18%;
+}
+@media (max-width: 600px) {
+  main .board .bout .backs {
+    top: 21%;
+  }
+  .board .bout .rival {
+    font-size: 9px;
+  }
+  .board .bout header {
+    min-height: 26px;
+  }
+}
+@media (max-width: 760px), (max-aspect-ratio: 11/10) {
+  main .table:has(.bout) {
+    display: grid;
+    grid-template-columns: 100%;
+    grid-template-rows: minmax(0, 1fr);
+    height: 100dvh;
+    padding: 60px 8px 16dvh;
+    box-sizing: border-box;
+  }
+  main .table:has(.bout) > :is(aside,.right,.arena .plane:not(:has(.bout)),.arena .planeTitle) {display:none}
+  main .table:has(.bout) .arena.planes, main .table:has(.bout) .arena .plane:has(.bout) {
+    grid-area: 1/1;
+    grid-template: 100% / 100%;
+    height:100%;
+    width:100%;
+  }
+}

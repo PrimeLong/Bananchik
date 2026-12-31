@@ -1,5 +1,7 @@
 import type { Side, Match, Action } from "./types.ts";
+export const decisionMs = 3000;
 export type Duel = {
+  deadline: number;
   hands: number[][];
   deck: number[];
   trump: number;
@@ -22,7 +24,8 @@ export function deal(s: Side, now: number): Duel {
   }
   const hands = [deck.splice(0, 6), deck.splice(0, 6)];
   return {
-    deck,
+    deadline: now + decisionMs,
+    deck: deck.slice(-1),
     hands,
     trump: deck.at(-1)!,
     attack: s,
@@ -49,15 +52,7 @@ export function autoDuel(d: Duel, level: number): Action {
   options.sort((a, b) => cost(a) - cost(b));
   const c =
     options[level === 1 ? Math.floor(Math.random() * options.length) : 0];
-  const save =
-    level > 2 &&
-    d.deck.length > 3 &&
-    d.table.length > 0 &&
-    cost(c) >= 15 &&
-    (d.turn === d.attack || d.table.length === 1);
-  return c === undefined || save
-    ? { type: "pass" }
-    : { type: "duel", index: c };
+  return c === undefined ? { type: "pass" } : { type: "duel", index: c };
 }
 export function playDuel(m: Match, s: Side, a: Action, now: number) {
   const d = m.duel!;
@@ -66,6 +61,7 @@ export function playDuel(m: Match, s: Side, a: Action, now: number) {
     !["duel", "pass", "yield"].includes(a.type)
   )
     throw Error("Сначала завершите дуэль");
+  d.deadline = now + decisionMs;
   const attacker = d.attack,
     defender = (1 - attacker) as Side;
   function finish(winner?: Side) {
@@ -75,8 +71,7 @@ export function playDuel(m: Match, s: Side, a: Action, now: number) {
         .map((i) => ({
           i,
           score:
-            ([18, 19, 13, 14, 15, 12, 11].includes(i) ? 2 : 0) +
-            Math.random(),
+            ([18, 19, 13, 14, 15, 12, 11].includes(i) ? 2 : 0) + Math.random(),
         }))
         .sort((a, b) => b.score - a.score);
       if (pool.length)
@@ -119,10 +114,13 @@ export function playDuel(m: Match, s: Side, a: Action, now: number) {
     d.hands[attacker].length
   )
     return;
-  if (d.taking) d.hands[defender].push(...t);
-  for (const side of [attacker, defender])
-    while (d.deck.length && d.hands[side].length < 6)
-      d.hands[side].push(d.deck.shift()!);
+  if (d.taking) {
+    d.hands[defender].push(...t);
+    if (d.deck.length) {
+      d.hands[attacker].push(d.trump);
+      d.deck = [];
+    }
+  }
   if (!d.hands[0].length || !d.hands[1].length)
     return finish(
       !d.hands[0].length && !d.hands[1].length

@@ -51,6 +51,7 @@ test("artillery can be dodged and only takes an exposed enemy pawn", () => {
   for (const x of [0, 4]) {
     const after = act(m, 0, { type: "move", id: "0p" + x, x, y: 5 });
     assert.equal(after.pos.impact?.hit, x === 0);
+    assert.equal(after.pos.impact?.origin, 4);
     assert.equal(after.dead.length, x === 0 ? 1 : 0);
     assert.equal(after.pos.red?.left, 7);
   }
@@ -66,4 +67,15 @@ test("reinforcements leave the route of the moving guard clear", () => {
   m = act(m, 0, { type: "move", id, x: p.x, y: p.y - 1 });
   assert.equal(m.pos.red!.ids.length, 2);
   assert.ok(!m.pos.pieces.some((a) => a.x === p.x && a.y === p.y));
+});
+test("artillery follows the white king on expanded boards", () => {
+  let m = create();
+  m.players[0].hand = [11];
+  m = act(m, 0, { type: "card", index: 0, axis: "width" });
+  m.phase = "play";
+  m.pos.turn = 1;
+  m.pos.red = { side: 0, left: 7, ids: [], target: 18 };
+  const king = m.pos.pieces.find((p) => p.s === 0 && p.t === "k")!;
+  const after = act(m, 1, { type: "move", id: "1p0", x: 2, y: 2 });
+  assert.equal(after.pos.impact?.origin, king.y * m.pos.w + king.x);
 });

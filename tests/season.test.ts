@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { create, act } from "../src/match.ts";
+import { create, act, expire } from "../src/match.ts";
 import { moves, autoDuel } from "../src/duel.ts";
 import { parseAction, publicState } from "../src/validate.ts";
 import { cards } from "../src/cards.ts";
@@ -21,6 +21,7 @@ test("duel privacy, clocks and full games on all levels", () => {
       m.duel!.hands.map((a) => a.length),
       [6, 6],
     );
+    assert.equal(m.duel!.deck.length, 1);
     assert.equal(m.duel!.deck.at(-1), m.duel!.trump);
     const before = m.clock;
     assert.equal(m.since, undefined);
@@ -55,6 +56,7 @@ test("extra cards on pickup and valid defence", () => {
   let m = act(start(), 1, { type: "card", index: 0 });
   const d = m.duel!;
   d.trump = 35;
+  d.deck = [35];
   d.hands = [
     [1, 4, 23, 33],
     [0, 9, 16, 20],
@@ -66,6 +68,8 @@ test("extra cards on pickup and valid defence", () => {
   m = act(m, 1, { type: "duel", index: 9 });
   m = act(m, 1, { type: "pass" });
   assert.ok(m.duel!.hands[0].includes(9));
+  assert.ok(m.duel!.hands[1].includes(35));
+  assert.equal(m.duel!.deck.length, 0);
   assert.equal(m.duel!.attack, 1);
 });
 test("XP only for wins, time and level affect award", () => {
@@ -100,4 +104,33 @@ test("exchange can roll all rarities", () => {
   } finally {
     Math.random = random;
   }
+});
+test("short duel expires on server even without a chess clock", () => {
+  let m = act(start(), 1, { type: "card", index: 0 });
+  delete m.clock;
+  const t = m.duel!.deadline;
+  assert.equal(expire(m, t - 1), m);
+  m = expire(m, t);
+  assert.equal(m.duel?.turn, 0);
+  assert.equal(m.duel?.deadline, t + 3000);
+  for (let i = 1; i < 40 && m.duel; i++) m = expire(m, t + i * 3000);
+  assert.ok(!m.duel);
+  assert.ok(m.prize);
+  assert.ok(!expire(m, m.prize!.started + 15000).prize);
+});
+test("successful defence leaves the trump on the side", () => {
+  let m = act(start(), 1, { type: "card", index: 0 });
+  Object.assign(m.duel!, {
+    hands: [
+      [1, 4],
+      [0, 7],
+    ],
+    deck: [35],
+    trump: 35,
+  });
+  m = act(m, 1, { type: "duel", index: 0 });
+  m = act(m, 0, { type: "duel", index: 1 });
+  m = act(m, 1, { type: "pass" });
+  assert.deepEqual(m.duel!.deck, [35]);
+  assert.deepEqual(m.duel!.hands, [[4], [7]]);
 });

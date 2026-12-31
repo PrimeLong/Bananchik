@@ -17,7 +17,7 @@ import {
   legalMoves,
   outcome,
 } from "./engine.ts";
-import { deal, playDuel } from "./duel.ts";
+import { deal, playDuel, autoDuel, decisionMs } from "./duel.ts";
 import { cards, draw } from "./cards.ts";
 import {
   price,
@@ -165,7 +165,10 @@ function expand(
     p.order.from = shift(p.order.from);
     p.order.to = shift(p.order.to);
   }
-  if (p.impact) p.impact.cell = shift(p.impact.cell);
+  if (p.impact) {
+    p.impact.cell = shift(p.impact.cell);
+    if (p.impact.origin !== undefined) p.impact.origin = shift(p.impact.origin);
+  }
   if (p.ep) {
     p.ep.x += dx;
     p.ep.rows = p.ep.rows.map((y: number) => y + dy);
@@ -619,7 +622,13 @@ function turn(m: Match, s: Side, a: Action) {
           changed = true;
         }
       }
-      pos.impact = { cell, ply: m.ply, hit: changed };
+      const king = pos.pieces.find((v) => v.t === "k" && v.s === red.side);
+      pos.impact = {
+        cell,
+        ply: m.ply,
+        hit: changed,
+        origin: king ? king.y * pos.w + king.x : undefined,
+      };
     }
     if (changed) {
       if (i) m.history2 = [key(pos)];
@@ -681,6 +690,31 @@ function charge(m: Match, now: number) {
 }
 
 export function expire(state: Match, now = Date.now()): Match {
+  if (state.phase === "play" && state.duel) {
+    const d = state.duel;
+    if (now < (d.deadline ?? d.started + decisionMs)) return state;
+    const m = structuredClone(state);
+    playDuel(
+      m,
+      d.turn,
+      d.table.length ? { type: "pass" } : autoDuel(d, 2),
+      now,
+    );
+    return m;
+  }
+  if (
+    state.phase === "play" &&
+    state.prize &&
+    now >= state.prize.started + 15000
+  ) {
+    const m = structuredClone(state);
+    const { side, choices, started } = state.prize;
+    m.players[side].hand.push(choices[0]);
+    if (m.started) m.started += Math.max(0, now - started);
+    delete m.prize;
+    m.since = now;
+    return m;
+  }
   const s = state.pos.turn;
   if (
     (state.config && state.config.color !== s) ||

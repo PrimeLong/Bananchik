@@ -55,7 +55,9 @@ test("Collection, night mode, duel, XP and no duplicate on reload", async ({
   await page.locator(".fanDock .trick").click();
   await page.getByText("Применить").click();
   await expect(page.locator(".myCards button")).toHaveCount(6);
-  await page.waitForTimeout(700);
+  await expect(page.locator(".backs b")).toHaveCount(6);
+  await expect(page.locator(".duelClock time")).toBeVisible();
+  await page.waitForTimeout(350);
   await page.screenshot({ path: "test-results/duel.jpg" });
   await page
     .locator(".myCards button")
@@ -128,8 +130,51 @@ test("Phone collection and trophy on the board", async ({ page }) => {
   await page.reload();
   await page.getByText("Продолжить игру").click();
   await page.getByText("Против бота").click();
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(350);
   await page.screenshot({ path: "test-results/prize.jpg" });
   await page.locator(".trophies button").first().click();
   await expect(page.locator(".hand .card strong")).toHaveText("Императрица");
+});
+test("idle short duel and settings on phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(process.env.URL!);
+  await page.getByTitle("Настройки").click();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "test-results/mobilePlayer.jpg" });
+  const state = create({
+    level: 2,
+    color: 0,
+    wins: 2,
+    minutes: 10,
+    frequency: 0,
+    disabled: [],
+    points: 0,
+  });
+  state.phase = "play";
+  state.players[0].hand = [29];
+  await page.evaluate(
+    (state) =>
+      (localStorage.arcaneSolo = JSON.stringify({
+        state,
+        side: 0,
+        code: "",
+        names: ["Мария", "Оракул"],
+        online: [true, true],
+      })),
+    state,
+  );
+  await page.reload();
+  await page.getByText("Продолжить игру").click();
+  await page.getByText("Против бота").click();
+  await page.mouse.move(195, 842);
+  await page.waitForTimeout(600);
+  await page.locator(".hand .trick").click();
+  await page.getByText("Применить").click();
+  await expect(page.locator(".backs b")).toHaveCount(6);
+  await page.waitForTimeout(550);
+  await page.screenshot({ path: "test-results/mobileDuel.jpg" });
+  expect((await page.locator(".bout").boundingBox())!.width).toBeGreaterThan(300);
+  await expect(page.locator(".myCards button")).toHaveCount(5, {
+    timeout: 5200,
+  });
 });

@@ -99,6 +99,11 @@ export function poll(
             ? 10000
             : 1250;
       const state = previous?.state;
+      if (state?.duel)
+        interval = Math.max(
+          100,
+          Math.min(350, (state.duel.deadline ?? 0) - msg.now + 20),
+        );
       if (state?.phase === "play" && state.since && state.clock) {
         const remaining = state.since + state.clock[state.pos.turn] - msg.now;
         interval = Math.min(interval, Math.max(250, remaining + 25));

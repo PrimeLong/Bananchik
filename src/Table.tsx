@@ -454,12 +454,20 @@ export function Table({
                 onCell={(x, y) => cell(x, y, b)}
                 last={(shown.lastBoard ?? 0) === b ? shown.last : undefined}
               >
-                {d && <DuelBoard d={d} s={s} send={run} names={names} />}
+                {d && (
+                  <DuelBoard
+                    offset={offset}
+                    d={d}
+                    s={s}
+                    send={run}
+                    names={names}
+                  />
+                )}
                 {m.prize && (
                   <section className="bout trophies">
                     <h2>
                       {m.prize.side === s
-                        ? "Выберите трофей"
+                        ? "Выберите трофей · 15 с"
                         : "Соперник выбирает трофей…"}
                     </h2>
                     <div>
@@ -495,10 +503,10 @@ export function Table({
         {d || m.prize ? (
           <>
             <h2>Дурак</h2>
-            <p>Часы остановлены</p>
+            <p>Шахматные часы на паузе</p>
             <p>
-              Отбейте старшей картой той же масти или козырем. Подкидывать можно
-              только достоинства со стола.
+              На решение 3 секунды. Отбейте старшей картой той же масти или
+              козырем. При первом взятии козырь получает атакующий.
             </p>
           </>
         ) : (

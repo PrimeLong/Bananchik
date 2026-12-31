@@ -76,11 +76,7 @@ export function Card({
       {id === 30 ? (
         <div className="redArt" />
       ) : id === 29 ? (
-        <div className="trickArt">
-          <i>♠</i>
-          <i>♦</i>
-          <i>♣</i>
-        </div>
+        <div className="jesterArt" />
       ) : id >= 20 ? (
         <div
           className="art"
@@ -189,7 +185,7 @@ export function Hand({
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
   }, []);
-  const size = legal ? 6 : width;
+  const size = legal ? hand.length : width;
   const last = Math.max(0, hand.length - size);
   const first = Math.min(start, last);
   const visible = hand.slice(first, first + size);
@@ -339,27 +335,29 @@ export function Hand({
         <div className="hand">
           {visible.map((id, j) =>
             legal ? (
-              <motion.button
+              <button
                 key={id}
                 data-index={first + j}
+                data-held={id === held}
                 disabled={!legal.includes(id)}
-                initial={{ opacity: 0, y: 60 }}
-                animate={{
-                  opacity: legal.includes(id) ? 1 : 0.62,
-                  y: Math.abs(j - (visible.length - 1) / 2) * 6,
-                  rotate: (j - (visible.length - 1) / 2) * 6,
-                }}
-                whileHover={
-                  legal.includes(id)
-                    ? { y: -18, rotate: 0, zIndex: 20 }
-                    : undefined
+                style={
+                  {
+                    "--slot":
+                      (j - (visible.length - 1) / 2) *
+                      Math.min(0.87, 4.8 / Math.max(1, visible.length - 1)),
+                    "--lift": Math.abs(j - (visible.length - 1) / 2) * 3 + "px",
+                    "--tilt":
+                      (j - (visible.length - 1) / 2) *
+                        Math.min(5, 32 / visible.length) +
+                      "deg",
+                  } as any
                 }
                 onClick={(e) => {
                   if (e.detail === 0) pick(first + j);
                 }}
               >
                 <Face c={id} />
-              </motion.button>
+              </button>
             ) : (
               <Card
                 key={first + j + ":" + id}

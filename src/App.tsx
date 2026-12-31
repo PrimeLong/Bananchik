@@ -63,9 +63,20 @@ function App() {
   const thinking = useBrain(game, saveSolo);
   const conn = useRef<ReturnType<typeof connect> | null>(null);
   useEffect(() => {
+    if (!game || game.code) return;
+    const d = game.state.duel,
+      prize = game.state.prize;
+    if (d || prize) {
+      const until = d
+        ? (d.deadline ?? d.started + 3000)
+        : prize!.started + 15000;
+      const t = setTimeout(
+        () => send({ type: "tick" }),
+        Math.max(0, until - Date.now()) + 15,
+      );
+      return () => clearTimeout(t);
+    }
     if (
-      !game ||
-      game.code ||
       game.state.phase !== "play" ||
       (game.state.config && game.state.config.color !== game.state.pos.turn) ||
       !game.state.clock ||
@@ -253,7 +264,7 @@ function App() {
               </button>
               <div className="spotlights">
                 <button onClick={() => openMenu("catalog")}>
-                  <i>♠</i>
+                  <i className="jesterThumb" />
                   <small>Мифическая карта</small>
                   <strong>Дурак</strong>
                   <p>Сыграйте за трофей прямо на доске.</p>
@@ -386,7 +397,28 @@ function App() {
               />{" "}
               Движение фигур на фоне
             </label>
-            <div className="jukebox">
+            <div
+              className={
+                "jukebox" + (paused || music * vol === 0 ? " quiet" : "")
+              }
+            >
+              <i className="record" aria-hidden="true">
+                <Icon n={5} />
+              </i>
+              <span className="equalizer" aria-hidden="true">
+                {Array.from({ length: 32 }, (_, i) => (
+                  <i
+                    key={i}
+                    style={{
+                      height:
+                        18 +
+                        Math.abs(Math.cos(i * 14) * Math.sin(i * 0.17)) * 82 +
+                        "%",
+                      animationDelay: -i * 0.14 + "s",
+                    }}
+                  />
+                ))}
+              </span>
               <small aria-live="polite">
                 {paused
                   ? "На паузе"
@@ -404,7 +436,7 @@ function App() {
                   ([name, genre], i) =>
                     !blocked.has(i) && (
                       <option value={i} key={name}>
-                        {name} — {genre}
+                        {name}
                       </option>
                     ),
                 )}
@@ -414,7 +446,14 @@ function App() {
                   aria-label="Предыдущий трек"
                   onClick={() => skipMusic(-1)}
                 >
-                  ǀ◀
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path d="M4 3h2v14H4zm12 0L6 10l10 7Z" />
+                  </svg>
                 </button>
                 <button onClick={pauseMusic}>
                   {paused ? "Слушать" : "Пауза"}
@@ -423,7 +462,14 @@ function App() {
                   aria-label="Вперёд по плейлисту"
                   onClick={() => skipMusic()}
                 >
-                  ▶ǀ
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path d="M14 3h2v14h-2zM4 3l10 7-10 7Z" />
+                  </svg>
                 </button>
               </div>
               <button
@@ -461,14 +507,18 @@ function App() {
                 adjustMusic();
               }}
             />
-            <p>
-              До {game?.state.config?.wins ?? wins} побед · прибавка 3 секунды
-              за ход. Карты сохраняются между раундами. Можно сохранить очки или
-              потратить их на карты. Бросьте карту на фигуру или клетку даже во
-              время хода соперника. В бою эффект действует до конца раунда. ПКМ
-              — отметить клетку. Протяните правой кнопкой, чтобы нарисовать
-              стрелку. ПКМ по фигуре соперника открывает личные метки.
-            </p>
+            <details>
+              <summary>Правила и управление</summary>
+              <p>
+                До {game?.state.config?.wins ?? wins} побед · прибавка 3 секунды
+                за ход. Карты сохраняются между раундами. Можно сохранить очки
+                или потратить их на карты. Бросьте карту на фигуру или клетку
+                даже во время хода соперника. В бою эффект действует до конца
+                раунда. ПКМ — отметить клетку. Протяните правой кнопкой, чтобы
+                нарисовать стрелку. ПКМ по фигуре соперника открывает личные
+                метки.
+              </p>
+            </details>
             {game && <button onClick={leave}>Главное меню</button>}
             <button onClick={() => toggle(false)}>Вернуться</button>
           </div>

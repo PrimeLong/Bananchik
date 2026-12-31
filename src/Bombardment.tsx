@@ -29,11 +29,17 @@ export function Bombardment({
   }, [shot]);
   if (!shot) return null;
   const cell = pos.impact?.ply === shot.ply ? pos.impact.cell : shot.cell;
+  const origin = pos.impact?.ply === shot.ply ? pos.impact.origin : shot.origin;
+  const king = pos.pieces.find((f) => f.s === pos.red?.side && f.t === "k");
+  const ox = origin === undefined ? (king?.x ?? pos.w / 2) : origin % pos.w,
+    oy = origin === undefined ? (king?.y ?? 0) : Math.floor(origin / pos.w);
   const x = ((cell % pos.w) + 0.5) / pos.w,
     y = (Math.floor(cell / pos.w) + 0.5) / pos.h;
   return (
     <StrikeLayer
       key={shot.ply}
+      dx={(ox - (cell % pos.w)) * (side ? -1 : 1)}
+      dy={(oy - Math.floor(cell / pos.w)) * (side ? -1 : 1)}
       x={side ? 1 - x : x}
       y={side ? 1 - y : y}
       w={pos.w}
@@ -42,11 +48,15 @@ export function Bombardment({
   );
 }
 function StrikeLayer({
+  dx,
+  dy,
   x,
   y,
   w,
   h,
 }: {
+  dx: number;
+  dy: number;
   x: number;
   y: number;
   w: number;
@@ -99,19 +109,21 @@ function StrikeLayer({
       c.globalAlpha = 1;
       if (t < 0) {
         const f = Math.max(0, 1 + (t * 1000) / flightMs),
-          dx = (x > 0.5 ? -1 : 1) * Math.min(w * 0.53, 5.4),
-          dy = Math.max(2.8, y * h + 0.9);
+          bend = Math.min(0.88, Math.hypot(dx, dy) * 0.12) * (x > 0.5 ? -1 : 1);
         const point = (k: number) => [
-          dx * (1 - k),
-          -dy * (1 - k * k) - 1.4 * Math.sin(k * Math.PI),
+          dx * (1 - k) + bend * Math.sin(k * Math.PI),
+          dy * (1 - k) - 0.28 * Math.sin(k * Math.PI),
         ];
         const [px, py] = point(f);
         c.save();
         c.translate(px, py);
         c.rotate(
-          Math.atan2(2 * dy * f - 1.4 * Math.PI * Math.cos(f * Math.PI), -dx),
+          Math.atan2(
+            -dy - 0.28 * Math.PI * Math.cos(f * Math.PI),
+            -dx + bend * Math.PI * Math.cos(f * Math.PI),
+          ),
         );
-        const z = 1.45 - 0.62 * f;
+        const z = 0.68 + 0.57 * Math.sin(f * Math.PI);
         c.scale(z, z);
         const tail = c.createLinearGradient(-2.5, 0, 0, 0);
         tail.addColorStop(0, "transparent");
@@ -222,5 +234,12 @@ function StrikeLayer({
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
   }, []);
-  return <canvas ref={canvas} className="detonation" aria-hidden="true" />;
+  return (
+    <canvas
+      data-launch={dx + "," + dy}
+      ref={canvas}
+      className="detonation"
+      aria-hidden="true"
+    />
+  );
 }

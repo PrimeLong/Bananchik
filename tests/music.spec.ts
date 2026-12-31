@@ -15,6 +15,7 @@ test("music cycles through every recording, respects pause and skips broken file
   });
   await page.goto(process.env.URL || "http://localhost:3102");
   await page.getByTitle("Настройки").click();
+  await page.screenshot({ path: "test-results/player.jpg" });
   const selector = page.getByLabel("Выбор музыки");
   const playing = () =>
     page.evaluate(() => {

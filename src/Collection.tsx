@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Card, Face } from "./Card";
 import { cards } from "./cards";
 import type { Match, Side, Action } from "./types";
-import { type Duel } from "./duel";
+import { type Duel, suits, suit, decisionMs } from "./duel";
 import { fx } from "./audio";
 
 const labels = [
@@ -221,12 +221,37 @@ export function Reward({ gain }: { gain: Gain }) {
   );
 }
 
+function DuelClock({
+  deadline,
+  offset,
+  name,
+}: {
+  deadline: number;
+  offset: number;
+  name: string;
+}) {
+  const [now, set] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => set(Date.now()), 60);
+    return () => clearInterval(timer);
+  }, []);
+  const left = Math.max(0, Math.min(decisionMs, deadline - now - offset));
+  return (
+    <span className="duelClock">
+      <span>{name}</span>
+      <time>{(Math.ceil(left / 100) / 10).toFixed(1)} с</time>
+      <i style={{ width: (left / decisionMs) * 100 + "%" }} />
+    </span>
+  );
+}
 export function DuelBoard({
+  offset,
   d,
   s,
   send,
   names,
 }: {
+  offset: number;
   d: Duel;
   s: Side;
   send: (a: Action) => void;
@@ -239,21 +264,43 @@ export function DuelBoard({
     <section className="bout" role="dialog" aria-label="Подкидной дурак">
       <header>
         <span>♠　Дурак</span>
-        <small>Часы на паузе · Трофей на выбор</small>
+        <DuelClock
+          deadline={d.deadline ?? d.started + decisionMs}
+          offset={offset}
+          name={mine ? "Ваш ход" : names[d.turn]}
+        />
         <button onClick={() => ask(true)}>Уступить</button>
       </header>
       <div className="rival">
         {names[1 - s]} · {d.hands[1 - s].length} карт
       </div>
       <div className="backs">
-        {d.hands[1 - s].slice(0, 12).map((_, i) => (
-          <b key={i}>✦</b>
+        {d.hands[1 - s].map((_, i, all) => (
+          <b
+            key={i}
+            style={
+              {
+                "--tilt":
+                  (i - (all.length - 1) / 2) * Math.min(7, 44 / all.length) +
+                  "deg",
+                "--space": Math.min(7, 68 / all.length) + "cqmin",
+              } as any
+            }
+          >
+            ♛
+          </b>
         ))}
       </div>
       <div className="felt">
         <div className="trump">
-          {<Face c={d.trump} />}
-          <small>Козырь · {d.deck.length} в колоде</small>
+          {d.deck.length ? (
+            <Face c={d.trump} />
+          ) : (
+            <b className={"trumpSuit color" + suit(d.trump)}>
+              {suits[suit(d.trump)]}
+            </b>
+          )}
+          <small>Козырь</small>
         </div>
         <div className="tricks">
           {d.table
