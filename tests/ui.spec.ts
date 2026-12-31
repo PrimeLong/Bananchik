@@ -142,3 +142,32 @@ test("active spells, mythic, clock and flight", async ({ page }) => {
   await page.getByText("Применить").click();
   await expect(page.locator(".material")).toHaveText("Чёрные +10");
 });
+test("studio carousel", async ({ page }) => {
+  test.setTimeout(120000);
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto(process.env.URL || "http://localhost:3000");
+  await page.getByText("За одним экраном").click();
+  await page.locator(".museum canvas").waitFor();
+  await page.waitForTimeout(1450);
+  await page.screenshot({ path: "test-results/studio.jpg" });
+  await page.locator(".museum").hover();
+  await page.mouse.wheel(0, 220);
+  await expect(page.locator(".pager")).toContainText("Пешка");
+  await page.getByLabel("Предыдущая фигура").click();
+  await expect(page.locator(".pager")).toContainText("Ладья");
+  const box = (await page.locator(".museum").boundingBox())!;
+  await page.mouse.move(box.x + 45, box.y + 120);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 166, box.y + 120);
+  await page.mouse.up();
+  await page.waitForTimeout(850);
+  await page.screenshot({ path: "test-results/turned.jpg" });
+  for (const name of ["Пешка", "Ферзь", "Конь", "Король", "Астрал", "Слон"]) {
+    await page.locator(".pager button").last().click();
+    await expect(page.locator(".pager")).toContainText(name);
+    if (name === "Конь") {
+      await page.waitForTimeout(950);
+      await page.screenshot({ path: "test-results/horse.jpg" });
+    }
+  }
+});

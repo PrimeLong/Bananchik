@@ -563,7 +563,8 @@ export function act(state: Match, s: Side, a: Action): Match {
     requireRule(m.phase === "end" && a.type === "next");
     m.round++;
     m.phase = "shop";
-    m.pos = structuredClone(m.start);
+    m.pos = initial();
+    m.start = structuredClone(m.pos);
     m.dead = [];
     m.history = [];
     delete m.laws;
@@ -584,6 +585,7 @@ export function act(state: Match, s: Side, a: Action): Match {
     delete m.last;
     for (const p of m.players) {
       p.ready = false;
+      p.used = [];
       p.points += m.config?.points ?? income;
       p.bonus = 0;
     }

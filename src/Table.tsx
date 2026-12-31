@@ -1,3 +1,4 @@
+import { Gallery } from "./Gallery";
 import { Time, Material } from "./Hud";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -233,7 +234,7 @@ export function Table({
   return (
     <div className={"table " + m.phase}>
       <aside>
-        <h1>CHESS II</h1>
+        <h1>CHESS II</h1><Gallery key={m.round} dead={m.dead}/>
         {profile(top)}
         <div className="score">
           {m.players[top].score}　·　{m.players[bottom].score}

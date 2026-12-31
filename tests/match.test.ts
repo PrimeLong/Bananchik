@@ -34,9 +34,7 @@ test("Shop, persistence, exchange, resets and match victory", () => {
       assert.deepEqual(m.pos, m.start);
       assert.ok(m.players[0].hand.length > 0);
       assert.equal(m.players[0].points, income);
-      assert.deepEqual(m.start.pieces.find((p) => p.id === "0p0")?.mods, [
-        "step",
-      ]);
+      assert.deepEqual(m.pos,create().pos);assert.deepEqual(m.players[0].used,[]);
       m = play(m);
     }
   }
@@ -147,7 +145,7 @@ test("Three slots, automatic deal only when both ready, hand carryover", () => {
     m.players.map((p) => p.hand.length),
     [2, 2],
   );
-  assert.equal(m.pos.pieces.length, 33);
+  assert.deepEqual(m.pos,create().pos);
 });
 
 test("Summons, zombie removal and live card limits", () => {

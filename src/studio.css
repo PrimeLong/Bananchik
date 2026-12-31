@@ -1,0 +1,425 @@
+main {
+  background: radial-gradient(
+    ellipse at 49% 34%,
+    #fcfcfc,
+    #c4c8cb 62%,
+    #929496
+  );
+  isolation: isolate;
+}
+main:before {
+  content: "CHESS II";
+  position: fixed;
+  inset: 6vh 0 auto;
+  color: #ffffffd9;
+  font: 700 21vw/1 Arial;
+  letter-spacing: -0.079em;
+  pointer-events: none;
+  z-index: -1;
+}
+main:after {
+  content: "";
+  position: fixed;
+  inset: 1.4vmin;
+  border-radius: 4vmin;
+  box-shadow:
+    inset 0 1px 4px white,
+    0 0 0 3vmin #3334;
+  pointer-events: none;
+  z-index: -1;
+}
+.table {
+  grid-template-columns: 24% 49% 27%;
+  color: #191a1c;
+  font-family: Arial, sans-serif;
+  text-shadow: none;
+  padding: 2vmin;
+}
+.table aside,
+.table .right {
+  background: none;
+  gap: 1vh;
+}
+.table aside {
+  height: 94vh;
+  justify-content: center;
+  padding: 1vw;
+}
+.table h1,
+.table h2,
+.table .score {
+  font-family: Arial, sans-serif;
+  color: #17181b;
+  font-weight: 600;
+  letter-spacing: -0.055em;
+}
+.table h1 {
+  font-size: 2.3vw;
+  align-self: start;
+}
+.table .profile {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 4px 8px;
+  border-top: 1px solid #25232740;
+  padding: 7px 0;
+  width: 100%;
+  text-align: left;
+}
+.table .face {
+  width: 4.6vh;
+  box-shadow: none;
+  border: 1px solid white;
+  grid-row: 1/3;
+}
+.table .name,
+.table .points,
+.table .round,
+.table .material,
+.table .omen,
+.table .right p {
+  background: none;
+  color: #191a1c;
+  border: none;
+  text-shadow: none;
+}
+.table .name {
+  width: 100%;
+  font-size: clamp(13px, 1.38vw, 24px);
+  padding: 0;
+  margin: 0;
+}
+.table .profile small,
+.table .hand.empty small,
+.table .right > small {
+  color: #343537;
+  letter-spacing: 0;
+}
+.table .profile time {
+  background: #212224;
+  color: white;
+  font: 500 clamp(13px, 1.5vw, 26px) Arial;
+  padding: 0.25em 0.55em;
+  border-radius: 2em;
+  grid-area: 1/3;
+  text-shadow: none;
+}
+.table .active time,
+.table time.urgent {
+  color: #ffa657;
+}
+.table .score {
+  font-size: 2.7vh;
+}
+.table .taken {
+  grid-column: 2/4;
+  justify-content: start;
+  min-height: 0;
+}
+.table .points,
+.table .material,
+.table .round {
+  border: 1px solid #2426298c;
+  border-radius: 50px;
+  font-size: clamp(14px, 2.4vh, 23px);
+}
+.table .right {
+  margin: 0;
+  padding-inline: 5%;
+  background: radial-gradient(ellipse, #eee8, transparent 75%);
+}
+.table .right p {
+  font-size: clamp(13px, 1.7vh, 18px);
+}
+.table .right .error {
+  color: #9a2100;
+}
+.table .right button,
+.tools button,
+.menu button {
+  background: linear-gradient(#38393b, #101113);
+  color: white;
+  border-radius: 3em;
+  border: 1px solid #171718;
+  box-shadow: 0 5px 10px #14121432;
+  font-family: Arial, sans-serif;
+}
+.table .right button.teal,
+.menu button.solo {
+  background: #fcf8ee;
+  color: #151618;
+  text-shadow: none;
+  border-color: #fafafa;
+}
+.table .right .card {
+  color: #fff7e7;
+  width: min(8.6vw, 17vh);
+}
+.table .right .card + .card {
+  margin-left: -6%;
+}
+.table .right .omen.happened,
+.table .consent p,
+.table .shade,
+.table .deck,
+.table .ability-tip {
+  color: white;
+}
+.table .right .omen.happened {
+  background: #242428;
+  border-radius: 20px;
+}
+.gallery {
+  flex: 1;
+  width: 100%;
+  position: relative;
+  min-height: 0;
+}
+.museum {
+  position: absolute;
+  inset: 0 0 36px;
+  touch-action: none;
+  cursor: grab;
+}
+.museum:active {
+  cursor: grabbing;
+}
+.museum canvas,
+.bust {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+.museum:before {
+  content: "";
+  position: absolute;
+  inset: 73% 10% 17%;
+  background: radial-gradient(ellipse, #16151555, transparent 64%);
+}
+.bust {
+  display: grid;
+  place-items: center;
+  animation: breathe 4s infinite alternate ease-in-out;
+}
+.bust svg {
+  width: 75%;
+}
+@keyframes breathe {
+  from {
+    transform: rotate(-12deg);
+  }
+  to {
+    transform: translateY(-5%) rotate(12deg);
+  }
+}
+.pager {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.pager span {
+  animation: rise 0.3s;
+}
+.pager small {
+  color: #555;
+  margin-left: 6px;
+}
+.pager button {
+  color: #222;
+  border: 1px solid #0004;
+  background: #fff4;
+  box-shadow: none;
+  text-shadow: none;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+main .menu {
+  background: #ffffff70;
+  border: 1px solid white;
+  border-radius: 36px;
+  color: #151619;
+  text-shadow: none;
+  box-shadow: 0 24px 65px #0003;
+  outline: none;
+  backdrop-filter: blur(14px);
+  font-family: Arial;
+}
+.menu h1,
+.menu small,
+.menu .sigil {
+  color: #202124;
+  text-shadow: none;
+}
+.menu input {
+  border-radius: 40px;
+  border: 1px solid #0003;
+  box-shadow: none;
+  background: #fff6;
+  color: #17181a;
+  text-shadow: none;
+}
+.menu input::placeholder {
+  color: #555;
+}
+@media (max-aspect-ratio: 11/10), (max-width: 760px) {
+  .table {
+    padding-top: 60px;
+  }
+  .table aside {
+    height: auto;
+    display: flex;
+    padding-bottom: 30px;
+  }
+  .table h1 {
+    font-size: 21px;
+  }
+  .table .profile {
+    display: block;
+    width: 25%;
+    text-align: center;
+  }
+  .table .gallery {
+    flex: none;
+    width: 25%;
+    height: 106px;
+  }
+  .table .museum {
+    bottom: 28px;
+  }
+  .pager span {
+    font-size: 11px;
+  }
+  .pager small {
+    display: none;
+  }
+  .pager button {
+    width: 21px;
+    height: 21px;
+  }
+  .table .right .card {
+    width: 76px;
+  }
+  .table .score {
+    font-size: 14px;
+  }
+  .table .points {
+    position: absolute;
+    bottom: 0;
+  }
+  .table aside {
+    position: relative;
+  }
+  .table .right {
+    padding-top: 0;
+  }
+  .table .profile time {
+    display: inline-block;
+  }
+}
+main:before {
+  text-shadow: none;
+  color: #ffffffeb;
+  top: 8vh;
+  letter-spacing: -0.065em;
+  font-weight: 600;
+  font-size: 22.7vw;
+}
+.table .board .marble-grain {
+  display: none;
+}
+.table .board .tile.light {
+  background: #c3bcd1;
+}
+.table .board .tile.dark {
+  background: #4c3661;
+}
+.table .board .tile.danger {
+  background: #e13e4b;
+}
+.table .board-rail {
+  box-shadow:
+    0 22px 33px -8px #0905138c,
+    inset 0 0 0 4px #2c2039,
+    inset 0 0 0 5px #a67654;
+}
+.table .board .unit .sprite {
+  filter: drop-shadow(0 2px 2px #100a1a70);
+}
+.table .right .teal {
+  background: #17171a !important;
+  color: white !important;
+  border-color: #282832 !important;
+}
+.museum:before {
+  inset: 71% 20% 22%;
+}
+.museum:after {
+  content: "";
+  position: absolute;
+  top: 12%;
+  left: 20%;
+  height: 78%;
+  width: 70%;
+  border-right: 1px solid #fff9;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+}
+@media (max-width: 760px), (max-aspect-ratio: 11/10) {
+  .table h1 {
+    top: -39px;
+    left: 3vw;
+  }
+  main:before {
+    opacity: 0.24;
+    top: 26vh;
+  }
+  .table .profile small {
+    font-size: 10px;
+  }
+  .table .profile {
+    width: 23%;
+  }
+}
+main {
+  background: #d2d3d7 url(/studio.webp) center/cover fixed;
+}
+.table .right {
+  background: none;
+}
+.table .profile {
+  background: linear-gradient(90deg, #fff4, transparent);
+  border-radius: 32px;
+  padding: 6px;
+}
+.table .profile small {
+  color: #1c1c1e;
+}
+.table .profile .name {
+  font-weight: 600;
+}
+.table .profile time {
+  background: #1b1b1e;
+  color: #ffdeae;
+}
+.table .right .card {
+  border-radius: 9px;
+}
+.table .right .card + .card {
+  margin-left: -3%;
+}
+.table .right .card strong {
+  font-family: Georgia;
+}
+.table .score {
+  font-weight: 500;
+}
+.table .gallery {
+  isolation: isolate;
+}
