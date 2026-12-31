@@ -1,3 +1,4 @@
+import { front, ice } from "./winter.ts";
 import type { Match, Side, Action, Piece, Position } from "./types.ts";
 import { act } from "./match.ts";
 import { check, legalMoves, gate } from "./engine.ts";
@@ -38,6 +39,84 @@ function worth(f: Piece) {
 function center(p: Position, x: number, y: number) {
   return 8 - Math.abs(x - (p.w - 1) / 2) - Math.abs(y - (p.h - 1) / 2);
 }
+const schedules = new Map<string, number[]>();
+function coldIn(p: Position, f: Piece) {
+  const key = p.w + "x" + p.h;
+  if (!schedules.has(key)) {
+    const times = new Array(p.w * p.h).fill(Infinity);
+    front(p).forEach(
+      (cell, i) => (times[cell] = times[times.length - 1 - cell] = 5 + i),
+    );
+    schedules.set(key, times);
+  }
+  return schedules.get(key)![f.x + p.w * f.y] - p.winter!;
+}
+function distanceToHeat(p: Position, f: Piece) {
+  return Math.max(
+    0,
+    Math.abs(f.x - (p.w - 1) / 2) - 1.5,
+    Math.abs(f.y - (p.h - 1) / 2) - 1.5,
+  );
+}
+// Score exits from the visible position. A blocked king needs an opening
+// move before it can spend a turn walking into the protected ring.
+function evacuate(m: Match, s: Side, rejected: Action[]) {
+  const boards = [m.pos, m.other];
+  const location = boards.find((p) =>
+    p?.pieces.some((f) => f.t === "k" && f.s === s),
+  );
+  const king = location?.pieces.find((f) => f.t === "k" && f.s === s);
+  if (
+    !location ||
+    location.winter === undefined ||
+    !king ||
+    !distanceToHeat(location, king)
+  )
+    return;
+  const remaining = coldIn(location, king);
+  if (
+    distanceToHeat(location, king) > 1 &&
+    remaining > Math.max(10, distanceToHeat(location, king) * 2 + 6)
+  )
+    return;
+  let best: Action | undefined,
+    score = -Infinity;
+  for (const { a, rank } of moves(m, s, rejected)) {
+    const child = simulate(m, s, a);
+    if (!child) continue;
+    if (child.winner === s) return a;
+    if (child.winner !== undefined && child.winner !== null) continue;
+    const p = [child.pos, child.other].find((p) =>
+      p?.pieces.some((f) => f.id === king.id),
+    );
+    const f = p?.pieces.find((v) => v.id === king.id);
+    if (!p || !f) continue;
+    const left = coldIn(p, f),
+      dist = distanceToHeat(p, f);
+    let route = 0;
+    if (dist > 0 && left > 1) {
+      for (const step of legalMoves({ ...p, turn: s }, f.id)) {
+        const exit = gate(p, step.x, step.y) ?? step.y * p.w + step.x;
+        const next = { ...f, x: exit % p.w, y: Math.floor(exit / p.w) };
+        if (coldIn(p, next) <= 3) continue;
+        route = Math.max(route, distanceToHeat(p, next) < dist ? 3 : 1);
+      }
+    }
+    const value =
+      (dist === 0 ? 50000 : 0) +
+      (left <= 1 ? -60000 : 0) -
+      dist * 2200 +
+      route * 1200 +
+      Math.min(left, 14) * 65 +
+      Math.min(rank, 500) +
+      (child.phase === "play" ? 0 : -10000);
+    if (value > score) {
+      score = value;
+      best = a;
+    }
+  }
+  return best;
+}
 function evaluate(m: Match, s: Side) {
   if (m.phase === "end" || m.phase === "over")
     return m.winner == null ? 0 : m.winner === s ? 100000 : -100000;
@@ -66,6 +145,15 @@ function evaluate(m: Match, s: Side) {
         )
       )
         value -= f.t === "k" ? 20000 : worth(f) * 0.65;
+      if (p.winter !== undefined) {
+        const left = coldIn(p, f);
+        if (ice(p, f.x, f.y)) value = 0;
+        else if (f.t === "k")
+          value -=
+            distanceToHeat(p, f) * 350 +
+            (left <= 2 ? 40000 : left <= 5 ? 3000 : 0);
+        else if (left <= 2) value *= 0.12;
+      }
       score += f.s === s ? value : -value;
     }
     if (check(p, p.turn)) score += p.turn === s ? -45 : 45;
@@ -372,6 +460,8 @@ export function decide(m: Match, s: Side, rejected: Action[]): Action | null {
   if (m.request !== undefined)
     return m.request === s ? null : { type: level <= 3 ? "accept" : "decline" };
   if (m.pos.turn !== s) return null;
+  const rescue = evacuate(m, s, rejected);
+  if (rescue) return rescue;
   const left =
     m.clock && (!m.config || m.config.color === s)
       ? m.clock[s] - Math.max(0, Date.now() - (m.since ?? Date.now()))

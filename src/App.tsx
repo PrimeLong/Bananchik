@@ -21,6 +21,7 @@ import {
   unlock,
   adjustMusic,
   tracks,
+  themeName,
   musicState,
   subscribeMusic,
   playMusic,
@@ -54,6 +55,7 @@ const local = (state = create(), side: Side = 0): Snapshot => ({
 });
 function App() {
   const statusMusic = useSyncExternalStore(subscribeMusic, musicState);
+  const theme = themeName();
   const track = Math.floor((statusMusic % 100) / 2),
     paused = Boolean(statusMusic % 2);
   const [music, setMusic] = useState(Number(localStorage.music ?? 0.72));
@@ -64,7 +66,7 @@ function App() {
     [status, note] = useState(""),
     [vol, volume] = useState(Number(localStorage.volume ?? 0.45)),
     [settings, toggle] = useState(false),
-    [dark, theme] = useState(localStorage.chessTheme !== "light");
+    [dark, setDark] = useState(localStorage.chessTheme !== "light");
   const { xp, gain } = useXP(game?.state, game?.side);
   const [progress, stats] = useState(false);
   const [menu, openMenu] = useState(room ? "net" : "home");
@@ -182,14 +184,14 @@ function App() {
           aria-pressed={dark}
           onClick={() => {
             localStorage.chessTheme = dark ? "light" : "dark";
-            theme(!dark);
+            setDark(!dark);
           }}
         >
           {dark ? "☀" : "☾"}
         </button>
         <button
           aria-label="Следующий трек"
-          title={tracks[track][0] + " · Следующий трек"}
+          title={(theme || tracks[track][0]) + " · Следующий трек"}
           onClick={() => skipMusic()}
         >
           ▶ǀ
@@ -431,14 +433,19 @@ function App() {
                   ? "На паузе"
                   : music * vol === 0
                     ? "Без звука"
-                    : tracks[track][1]}{" "}
-                · {track + 1} / {tracks.length}
+                    : theme === "The City Must Survive"
+                      ? "Münchner Rundfunkorchester"
+                      : theme
+                        ? "Красная угроза"
+                        : tracks[track][1]}{" "}
+                {theme ? "" : "· " + (track + 1) + " / " + tracks.length}
               </small>
               <select
                 aria-label="Выбор музыки"
-                value={track}
+                value={theme ? -1 : track}
                 onChange={(e) => playMusic(Number(e.target.value))}
               >
+                {theme && <option value={-1}>{theme}</option>}
                 {tracks.map(
                   ([name, genre], i) =>
                     !blocked.has(i) && (
@@ -483,7 +490,7 @@ function App() {
                 disabled={blocked.size === tracks.length - 1}
                 onClick={dislike}
               >
-                Не нравится · пропускать
+                {theme ? "Вернуться к плейлисту" : "Не нравится · пропускать"}
               </button>
               {blocked.size > 0 && (
                 <button onClick={restoreTracks}>

@@ -16,7 +16,7 @@ import { cards } from "./cards";
 import { legalMoves, check } from "./engine";
 import { connect, type Snapshot } from "./network";
 import type { Side, Action, Match } from "./types";
-import { redMusic, fx, unlock, adjustMusic } from "./audio";
+import { eventMusic, fx, unlock, adjustMusic } from "./audio";
 import "./style.css";
 import "./worlds.css";
 function movesWord(n: number) {
@@ -76,11 +76,17 @@ export function Table({
       : undefined;
   const shown = past ?? m;
   const anthem =
-    !!(m.pos.red || m.other?.red) && (m.phase === "shop" || m.phase === "play");
+    m.phase !== "shop" && m.phase !== "play"
+      ? false
+      : m.pos.winter !== undefined || m.other?.winter !== undefined
+        ? "city"
+        : m.pos.red || m.other?.red
+          ? "shadow"
+          : false;
   useEffect(() => {
     if (!anthem) return;
-    redMusic(true);
-    return () => redMusic(false);
+    eventMusic(anthem);
+    return () => eventMusic(false);
   }, [anthem]);
   const code = roomCode || m.config;
   const frequency = m.config?.frequency ?? 10;

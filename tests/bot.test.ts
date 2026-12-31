@@ -114,3 +114,37 @@ test("Hard captures a queen threatening the far rank on the expanded board", () 
   const result = act(m, 1, decide(publicState(m, 1), 1, [])!);
   assert.ok(result.dead.some((f) => f.id === queen.id));
 });
+import { snow } from "../src/winter.ts";
+for (const level of [1, 2, 3, 4, 5])
+  test("Winter evacuation on difficulty " + level, () => {
+    let m = play(level);
+    m.pos.winter = 0;
+    m.pos.turn = 1;
+    for (let i = 0; i < 4; i++) snow(m.pos);
+    m.players[1].hand = [29, 30, 34];
+    const choose = () => decide(publicState(m, 1), 1, [])!;
+    const first = choose();
+    assert.match(first.id!, /^1p[345]$/);
+    m = act(m, 1, first);
+    m = act(m, 0, { type: "move", id: "0p0", x: 0, y: 5 });
+    const exit = choose();
+    assert.equal(exit.id, "1k4");
+    m = act(m, 1, exit);
+    m = act(m, 0, { type: "move", id: "0p1", x: 1, y: 5 });
+    m = act(m, 1, choose());
+    assert.equal(m.pos.pieces.find((f) => f.id === "1k4")!.y, 2);
+  });
+test("Winter: last chance outranks a free queen", () => {
+  const m = play(4);
+  m.pos.winter = 0;
+  m.pos.turn = 1;
+  m.pos.pieces = m.pos.pieces.filter((f) => f.id !== "1p4");
+  Object.assign(
+    m.pos.pieces.find((f) => f.id === "0q3")!,
+    { x: 0, y: 2 },
+  );
+  for (let i = 0; i < 8; i++) snow(m.pos);
+  const choice = decide(publicState(m, 1), 1, [])!;
+  assert.equal(choice.id, "1k4");
+  assert.equal(act(m, 1, choice).phase, "play");
+});

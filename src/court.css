@@ -1774,10 +1774,10 @@ main .board.tundra .tile.dark:not(.void, .danger, .chosen, .recent, .mist) {
   background: linear-gradient(#27374880, #111e2f99), #4e6278;
 }
 main .board.tundra .tile.warm:not(.danger, .chosen, .recent, .mist) {
-  background: linear-gradient(130deg, #ffe1af, #b39278);
+  background: linear-gradient(130deg, #d2b799, #988675);
 }
 main .board.tundra .tile.warm.dark:not(.danger, .chosen, .recent, .mist) {
-  background: linear-gradient(130deg, #825136, #422c2a);
+  background: linear-gradient(130deg, #735343, #423b37);
 }
 main .board.tundra .tile.ice:not(.warm) {
   background:
@@ -1858,9 +1858,9 @@ main .card.glazed:after {
   place-items: center;
   background: radial-gradient(
     ellipse,
-    #ffb741c4 18%,
-    #ff84258f 37%,
-    #ffae432e 57%,
+    #ba5d208a 22%,
+    #ff99276b 36%,
+    #ffb96121 56%,
     transparent 72%
   );
 }
@@ -2104,7 +2104,14 @@ main .bids footer button:disabled {
   position: absolute;
   inset: 25%;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 69%, #ff9a2552, transparent 27%);
+  background:
+    radial-gradient(
+      ellipse at 50% 66%,
+      #ff670628 12%,
+      #ff7b0f75 24%,
+      transparent 43%
+    ),
+    radial-gradient(ellipse at 50% 33%, #ff7c1069, transparent 25%);
   mix-blend-mode: screen;
   animation: burn 1.15s ease-in-out infinite alternate;
 }
@@ -2112,4 +2119,21 @@ main .bids footer button:disabled {
   to {
     opacity: 0.32;
   }
+}
+
+.heat .reactor {
+  background: radial-gradient(
+    ellipse 48% 24% at 50% 82%,
+    #0e0c0c 45%,
+    #1c1210bf 80%,
+    transparent 100%
+  );
+}
+.heat:before {
+  background: radial-gradient(
+    ellipse 48% 29% at 50% 76%,
+    #150f0abf 30%,
+    #2f1d13aa 74%,
+    transparent 100%
+  );
 }

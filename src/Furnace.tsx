@@ -18,28 +18,58 @@ export function Furnace() {
       alpha: true,
       antialias: true,
     });
-    renderer.setSize(280, 280, false);
+    renderer.setSize(332, 332, false);
     renderer.toneMapping = T.ACESFilmicToneMapping;
     const scene = new T.Scene(),
       camera = new T.OrthographicCamera(-1.62, 1.62, 1.62, -1.62, 0.1, 30);
-    camera.position.set(0, 4.9, 8);
-    camera.lookAt(0, 1.05, 0);
+    camera.position.set(0, 4.18, 8);
+    camera.lookAt(0, 1.13, 0);
     const root = new T.Group();
     scene.add(root);
-    const alloy = (color: number, roughness = 0.37) =>
-      new T.MeshStandardMaterial({ color, metalness: 0.48, roughness });
-    const iron = alloy(0x3c4350),
-      rim = alloy(0x9298a3),
-      brass = alloy(0xc68a4d),
-      copper = alloy(0xa04e24),
-      coal = alloy(0x15151b);
+    // Oxide, soot and snow follow surface slope and world position across seams.
+    function alloy(color: number, roughness = 0.64) {
+      const m = new T.MeshStandardMaterial({
+        color,
+        metalness: 0.28,
+        roughness,
+      });
+      m.onBeforeCompile = (shader) => {
+        shader.vertexShader =
+          "varying vec3 steelP; varying vec3 steelN;\n" +
+          shader.vertexShader.replace(
+            "#include <begin_vertex>",
+            "#include <begin_vertex>\n steelP=position;steelN=normal;",
+          );
+        shader.fragmentShader =
+          `varying vec3 steelP; varying vec3 steelN;
+       float grit(vec3 v){v=fract(v*.1031);v+=dot(v,v.yzx+33.33);return fract((v.x+v.y)*v.z);}
+       ` +
+          shader.fragmentShader.replace(
+            "#include <color_fragment>",
+            `#include <color_fragment>
+       float rust=grit(floor(steelP*27.));
+       float scaleNoise=grit(floor(steelP*150.));
+       diffuseColor.rgb*=.48+.54*rust+.53*scaleNoise;
+       float frost=smoothstep(.57,.99,steelN.y)*smoothstep(.24,.81,rust*.6+scaleNoise*.4);
+       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.63,.72),frost*.72);
+       diffuseColor.rgb*=.54+.46*smoothstep(.0,.35,steelP.y);
+       `,
+          );
+      };
+      return m;
+    }
+    const iron = alloy(0x41464b),
+      rim = alloy(0x838384),
+      brass = alloy(0x957052),
+      copper = alloy(0x664636),
+      coal = alloy(0x191b20);
     const fire = new T.MeshStandardMaterial({
-      color: 0xff5c0b,
-      emissive: 0xff4603,
-      emissiveIntensity: 3,
+      color: 0xff4500,
+      emissive: 0xff3902,
+      emissiveIntensity: 4,
     });
     const light = new T.MeshBasicMaterial({
-      color: 0xffed99,
+      color: 0xffd07a,
       toneMapped: false,
     });
     const groups = new Map<T.Material, T.BufferGeometry[]>();
@@ -96,107 +126,148 @@ export function Furnace() {
         m,
       );
     }
-    // Concentric stepped iron plinth, brass-edged service ring and firebox
-    drum(1.38, 0.09, 0.18, coal, 1.33);
-    band(1.32, 0.16, 0.04, rim);
-    drum(1.26, 0.21, 0.11, iron, 1.21);
-    band(1.17, 0.27, 0.025, brass);
-    drum(1.1, 0.32, 0.11, coal);
-    drum(0.99, 0.43, 0.22, iron, 0.92);
-    ring(36, (a, x, z) =>
-      part(new T.SphereGeometry(0.028, 6, 4), brass, x * 1.26, 0.26, z * 1.26),
-    );
-    ribs(28, 0.99, 0.41, 0.16, 0.09, rim);
-    drum(0.77, 0.85, 0.95, coal, 0.71);
-    drum(0.731, 0.86, 0.6, fire);
-    ribs(24, 0.752, 0.86, 0.66, 0.137, iron);
-    for (const y of [0.54, 1.16]) {
-      band(0.755, y, 0.057, iron);
-      band(0.787, y + 0.03, 0.017, brass);
+    // A terraced heat exchange sunk into the board. Twelve radial
+    // buttresses carry a tapered combustion stack on two service galleries.
+    function block(
+      a: number,
+      r: number,
+      y: number,
+      w: number,
+      h: number,
+      d: number,
+      m: T.Material,
+      lean = 0,
+    ) {
+      part(
+        new T.BoxGeometry(w, h, d).rotateX(lean).rotateY(a),
+        m,
+        r * Math.sin(a),
+        y,
+        r * Math.cos(a),
+      );
     }
-    // Manifold bends and external exhaust stacks
-    ring(8, (a, x, z) => {
-      const dx = Math.sin(a + 0.38),
-        dz = Math.cos(a + 0.38);
+    function gallery(r: number, y: number) {
+      drum(r, y, 0.065, coal);
+      band(r, y + 0.03, 0.016, rim);
+      band(r - 0.01, y + 0.158, 0.009, rim);
+      ring(24, (a) => block(a, r - 0.01, y + 0.087, 0.015, 0.14, 0.015, iron));
+    }
+    drum(1.42, 0.065, 0.13, coal, 1.34);
+    drum(1.33, 0.145, 0.07, rim, 1.26);
+    drum(1.23, 0.24, 0.19, iron, 1.01);
+    ring(24, (a) => {
+      block(a, 1.18, 0.204, 0.17, 0.12, 0.38, iron, 0.28);
+      block(a, 1.196, 0.245, 0.034, 0.026, 0.3, rim, 0.28);
+    });
+    drum(0.91, 0.43, 0.33, coal, 0.78);
+    drum(0.79, 0.63, 0.54, fire, 0.66);
+    drum(0.679, 1.06, 0.44, fire, 0.53);
+    ring(18, (a) => {
+      block(a, 0.757, 0.66, 0.17, 0.61, 0.105, iron, -0.23);
+      block(a, 0.641, 1.087, 0.123, 0.46, 0.115, iron, -0.3);
+      block(a + 0.14, 0.771, 0.62, 0.018, 0.42, 0.027, light, -0.23);
+    });
+    band(0.717, 0.88, 0.038, coal);
+    gallery(0.826, 0.925);
+    ring(12, (a, x, z) => {
+      block(a, 1, 0.52, 0.128, 0.73, 0.152, coal, -0.54);
+      block(a, 0.995, 0.57, 0.082, 0.67, 0.18, rim, -0.54);
+      block(a, 1.14, 0.31, 0.205, 0.21, 0.26, iron);
+      block(a, 1.15, 0.33, 0.09, 0.115, 0.27, fire);
+      const b = a + 0.185,
+        dx = Math.sin(b),
+        dz = Math.cos(b);
       pipe(
         [
-          [dx * 0.53, 1.48, dz * 0.53],
-          [dx * 0.83, 1.43, dz * 0.83],
-          [dx * 0.98, 1.23, dz * 0.98],
-          [dx * 0.99, 0.65, dz * 0.99],
-          [dx * 0.89, 0.45, dz * 0.89],
+          [dx * 0.49, 1.36, dz * 0.49],
+          [dx * 0.69, 1.27, dz * 0.69],
+          [dx * 0.78, 0.98, dz * 0.78],
+          [dx * 0.89, 0.7, dz * 0.89],
+          [dx * 1.08, 0.47, dz * 1.08],
+          [dx * 1.14, 0.22, dz * 1.14],
         ],
-        0.086,
+        0.041,
         copper,
       );
-      for (const y of [0.69, 1.12])
-        drum(0.105, y, 0.069, brass, 0.105, dx * 0.99, dz * 0.99);
-      drum(0.137, 0.52, 0.18, iron, 0.125, dx * 0.98, dz * 0.98);
     });
-    drum(0.85, 1.26, 0.12, iron);
-    band(0.86, 1.32, 0.023, brass);
-    drum(0.81, 1.4, 0.16, rim, 0.57);
-    drum(0.55, 1.79, 0.68, fire);
-    ribs(18, 0.568, 1.79, 0.64, 0.125, iron);
-    band(0.57, 1.54, 0.044, coal);
-    band(0.57, 2.07, 0.048, iron);
-    for (const y of [1.59, 2.01]) band(0.61, y, 0.017, brass);
-    drum(0.68, 2.14, 0.09, iron);
-    band(0.68, 2.18, 0.028, brass);
-    drum(0.62, 2.27, 0.17, copper, 0.36);
-    drum(0.36, 2.49, 0.36, iron, 0.29);
-    band(0.35, 2.37, 0.025, brass);
-    drum(0.36, 2.68, 0.08, coal);
-    band(0.35, 2.72, 0.024, rim);
-    drum(0.27, 2.728, 0.012, coal);
-    band(0.266, 2.742, 0.008, copper);
-    for (const x of [-0.72, 0.72]) {
-      drum(0.087, 1.82, 0.95, iron, 0.069, x, -0.18);
-      for (const y of [1.55, 1.96, 2.27])
-        drum(0.1, y, 0.046, brass, 0.098, x, -0.18);
-      drum(0.075, 2.31, 0.04, coal, 0.075, x, -0.18);
+    drum(0.605, 1.285, 0.12, iron, 0.52);
+    gallery(0.666, 1.345);
+    drum(0.47, 1.702, 0.64, fire, 0.39);
+    ring(14, (a) => {
+      block(a, 0.447, 1.713, 0.126, 0.655, 0.086, iron, -0.126);
+      block(a, 0.498, 1.528, 0.056, 0.3, 0.081, coal, -0.15);
+      block(a + 0.225, 0.443, 1.715, 0.02, 0.492, 0.022, light, -0.123);
+    });
+    for (const [r, y] of [
+      [0.495, 1.45],
+      [0.467, 1.662],
+      [0.428, 1.964],
+    ])
+      band(r, y, 0.022, iron);
+    gallery(0.533, 2.041);
+    drum(0.485, 2.14, 0.155, iron, 0.318);
+    drum(0.324, 2.43, 0.5, coal, 0.272);
+    ribs(18, 0.266, 2.423, 0.405, 0.051, iron);
+    band(0.319, 2.27, 0.018, brass);
+    band(0.302, 2.57, 0.022, iron);
+    drum(0.325, 2.696, 0.093, iron, 0.356);
+    drum(0.289, 2.745, 0.012, coal);
+    band(0.32, 2.756, 0.023, rim);
+    for (const side of [-1, 1]) {
+      for (const [off, h, r] of [
+        [0.74, 1.82, 0.055],
+        [0.9, 1.28, 0.076],
+        [0.635, 2.18, 0.039],
+      ]) {
+        const x = off * side;
+        drum(r, h / 2 + 0.12, h, iron, r * 0.77, x, -0.32);
+        for (const y of [h + 0.08, h - 0.24])
+          drum(r * 1.16, y, 0.046, rim, r * 1.16, x, -0.32);
+        drum(r * 0.65, h + 0.12, 0.018, coal, r * 0.65, x, -0.32);
+        pipe(
+          [
+            [x, h, -0.32],
+            [x * 0.96, h - 0.08, -0.25],
+            [x * 0.72, h - 0.23, -0.04],
+          ],
+          0.027,
+          iron,
+        );
+      }
     }
-
-    ring(16, (a, x, z) =>
-      drum(0.014, 1.395, 0.18, brass, 0.014, 0.851 * x, 0.851 * z),
+    // Fine steel stays between the upper deck and the outer anchors.
+    ring(8, (a, x, z) =>
+      pipe(
+        [
+          [x * 0.426, 2.05, z * 0.426],
+          [x * 0.75, 1.01, z * 0.75],
+          [x * 1.32, 0.2, z * 1.32],
+        ],
+        0.009,
+        coal,
+      ),
     );
-    band(0.85, 1.49, 0.014, brass);
-    // Arched furnace door with grate and incandescent core
-    for (const [r, z, m] of [
-      [0.333, 0.74, coal],
-      [0.295, 0.79, brass],
-      [0.259, 0.82, iron],
-      [0.212, 0.851, fire],
-      [0.159, 0.86, light],
-    ] as const)
-      part(
-        new T.CylinderGeometry(r, r, 0.08, 48).rotateX(Math.PI / 2),
-        m,
-        0,
-        0.78,
-        z,
-      );
-    for (let i = -2; i <= 2; i++)
-      part(new T.BoxGeometry(0.021, 0.34, 0.026), coal, i * 0.066, 0.78, 0.91);
+    for (let k = 0; k < 7; k++)
+      block(0, 1.426 - k * 0.07, 0.122 + k * 0.055, 0.28, 0.068, 0.088, iron);
     for (const [m, list] of groups) {
       const mesh = new T.Mesh(mergeGeometries(list), m);
       root.add(mesh);
       for (const g of list) g.dispose();
       list.length = 0;
     }
-    const sky = new T.HemisphereLight(0xd5eaff, 0x57301e, 1.45);
-    const sun = new T.DirectionalLight(0xffdfb7, 3.6);
+    const sky = new T.HemisphereLight(0xc9dfff, 0x57301e, 1.07);
+    const sun = new T.DirectionalLight(0xffebce, 2.15);
     sun.position.set(-4, 6, 4);
-    const back = new T.DirectionalLight(0x8acfff, 5);
+    const back = new T.DirectionalLight(0xa8d4ff, 3.3);
     back.position.set(3, 2, -3);
-    const flame = new T.PointLight(0xff6316, 3, 3);
-    flame.position.set(0, 1, 1.36);
+    const flame = new T.PointLight(0xff720e, 2, 2);
+    flame.position.set(0, 0.55, 1.63);
     scene.add(sky, sun, back, flame);
     let angle = 0,
       last = 0,
       id = 0;
     const move = (e: PointerEvent) => {
-      angle = (e.clientX / innerWidth - 0.5) * 0.65;
+      angle = (e.clientX / innerWidth - 0.5) * 0.3;
     };
     window.addEventListener("pointermove", move);
     function render(now: number) {
@@ -206,8 +277,8 @@ export function Furnace() {
       root.rotation.y += (angle - root.rotation.y) * 0.12;
       const flicker =
         0.3 * Math.sin(now * 0.007) + 0.23 * Math.cos(now * 0.021);
-      flame.intensity = 2.5 + flicker;
-      fire.emissiveIntensity = 3 + flicker * 2;
+      flame.intensity = 1.1 + flicker * 0.6;
+      fire.emissiveIntensity = 4.2 + flicker * 2.9;
       renderer.render(scene, camera);
     }
     render(100);

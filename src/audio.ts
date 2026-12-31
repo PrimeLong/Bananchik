@@ -113,16 +113,30 @@ function persist() {
   localStorage.setItem(key, [...order.slice(1), order[0]].join(","));
 }
 let special: HTMLAudioElement | undefined;
-export function redMusic(active: boolean) {
+export function themeName() {
+  return special?.src.endsWith("/city.mp3")
+    ? "The City Must Survive"
+    : special
+      ? "SHADOW"
+      : "";
+}
+export function eventMusic(active: false | "city" | "shadow") {
+  if (special) {
+    special.onerror = null;
+    special.pause();
+  }
+
   if (active) {
     current?.pause();
-    special = new Audio("/shadow.mp3");
+    special = new Audio("/" + active + ".mp3");
     special.loop = true;
-    special.onerror = () => redMusic(false);
+    special.onerror = () => eventMusic(false);
   } else {
     special?.pause();
     special = undefined;
   }
+  revision++;
+  announce();
   soundtrack();
 }
 function soundtrack() {
@@ -179,6 +193,10 @@ export function adjustMusic() {
   if (ctx) soundtrack();
 }
 export function dislike() {
+  if (special) {
+    eventMusic(false);
+    return;
+  }
   if (order.length <= 1) return;
   const wasPaused = paused;
   blocked.add(order.shift()!);
@@ -196,7 +214,7 @@ export function restoreTracks() {
 }
 export function playMusic(id: number, stayPaused = false) {
   if (!order.includes(id)) return;
-  if (special) redMusic(false);
+  if (special) eventMusic(false);
   if (current) {
     current.pause();
     current.onended = null;

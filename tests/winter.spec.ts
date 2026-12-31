@@ -3,6 +3,15 @@ import { create, act } from "../src/match";
 import { snow } from "../src/winter";
 test("winter, frozen cards and wall", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => {
+    const Native = window.Audio;
+    window.Audio = class extends Native {
+      constructor(src?: string) {
+        super(src);
+        if (src === "/city.mp3") (window as any).city = this;
+      }
+    };
+  });
   await page.goto(process.env.URL!);
   let m = create({
     color: 0,
@@ -37,6 +46,16 @@ test("winter, frozen cards and wall", async ({ page }) => {
   const board = (await page.locator(".board").boundingBox())!;
   expect(box.width).toBeLessThanOrEqual(board.width / 4 + 0.5);
   expect(box.height).toBeLessThanOrEqual(board.height / 4 + 0.5);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const a = (window as any).city;
+          return a && !a.paused && a.duration > 258 && a.currentTime > 0;
+        }),
+      { timeout: 12000 },
+    )
+    .toBe(true);
   await page.waitForTimeout(1600);
   await page.screenshot({ path: "test-results/snow.jpg" });
   await page.mouse.move(716, 898);
