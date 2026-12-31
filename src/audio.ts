@@ -34,20 +34,122 @@ export function fx(type: string) {
     o.stop(t + 0.7);
   });
 }
-let winter: HTMLAudioElement | undefined;
-export function adjustMusic() {
-  if (!winter) return;
-  winter.volume = Math.min(
-    1,
-    Number(localStorage.volume ?? 0.45) * Number(localStorage.music ?? 0.72),
-  );
-  if (winter.volume === 0) winter.pause();
-  else if (winter.paused) void winter.play().catch(() => {});
+export const tracks = [
+  ["Неоновый гамбит", "Синтвейв"],
+  ["Кофе на двоих", "Джаз-хоп"],
+  ["Скоростная партия", "Ликвид-драм-н-бейс"],
+  ["Венский вариант", "Камерный вальс"],
+  ["Золотой час", "Диско-фанк"],
+  ["Вне времени", "Дип-хаус"],
+  ["Дуэль в пустыне", "Вестерн-блюз"],
+  ["Рио, полдень", "Босанова"],
+  ["Чёрный конверт", "Трип-хоп"],
+  ["Пиксельный король", "Чиптюн"],
+  ["За горизонтом", "Инди-рок"],
+  ["Сад камней", "Эмбиент"],
+  ["Зимняя партия", "Зимняя тема"],
+];
+const ids = tracks.map((_, i) => i);
+function shuffle(values: number[]) {
+  for (let i = values.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [values[i], values[j]] = [values[j], values[i]];
+  }
+  return values;
+}
+const key = "chessMusicQueue";
+function restore() {
+  const q = (localStorage.getItem(key) || "").split(",").map(Number);
+  if (q.length === ids.length && ids.every((i) => q.includes(i))) return q;
+  const list = shuffle([...ids]);
+  if (list[0] === ids.length - 1) list.reverse();
+  return list;
+}
+let order = restore(),
+  paused = localStorage.chessPaused === "1";
+let current: HTMLAudioElement | undefined;
+const bad = new Set<number>();
+const listeners = new Set<() => void>();
+export function subscribeMusic(fn: () => void) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+export function musicState() {
+  return order[0] * 2 + Number(paused);
+}
+function announce() {
+  listeners.forEach((fn) => fn());
+}
+function persist() {
+  localStorage.setItem(key, [...order.slice(1), order[0]].join(","));
 }
 function soundtrack() {
-  if (!winter) {
-    winter = new Audio("/winter.mp3");
-    winter.loop = true;
+  const volume = Math.max(
+    0,
+    Math.min(
+      1,
+      Number(localStorage.volume ?? 0.45) * Number(localStorage.music ?? 0.72),
+    ),
+  );
+  if (!volume || paused) {
+    current?.pause();
+    return;
   }
-  adjustMusic();
+  if (!current) {
+    const id = order[0];
+    const player = new Audio(
+      id === tracks.length - 1 ? "/winter.mp3" : "/music/" + id + ".mp3",
+    );
+    current = player;
+    player.onplaying = () => {
+      if (current === player) {
+        persist();
+        bad.clear();
+      }
+    };
+    player.onended = () => {
+      if (current === player) skipMusic();
+    };
+    player.onerror = () => {
+      if (current !== player) return;
+      bad.add(id);
+      if (bad.size === tracks.length) {
+        paused = true;
+        current = undefined;
+        announce();
+        return;
+      }
+      playMusic(order.find((n) => !bad.has(n))!);
+    };
+  }
+  current.volume = volume;
+  if (current.paused) void current.play().catch(() => {});
+}
+export function adjustMusic() {
+  if (ctx) soundtrack();
+}
+export function playMusic(id: number) {
+  if (current) {
+    current.pause();
+    current.onended = null;
+    current.onerror = null;
+    current = undefined;
+  }
+  const i = order.indexOf(id);
+  order = [...order.slice(i), ...order.slice(0, i)];
+  paused = false;
+  localStorage.chessPaused = "0";
+  announce();
+  soundtrack();
+}
+export function skipMusic(direction = 1) {
+  playMusic(order[direction < 0 ? order.length - 1 : 1]);
+}
+export function pauseMusic() {
+  paused = !paused;
+  localStorage.chessPaused = paused ? "1" : "0";
+  announce();
+  soundtrack();
 }

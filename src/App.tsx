@@ -4,7 +4,7 @@ import { Table } from "./Table";
 import { publicState } from "./validate";
 import { useBrain } from "./useBrain";
 import { Time, Material } from "./Hud";
-import { useEffect, useRef, useState } from "react";
+import { useSyncExternalStore, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { motion } from "motion/react";
 import { Card, Dust } from "./Card";
@@ -15,7 +15,17 @@ import { cards } from "./cards";
 import { legalMoves, check } from "./engine";
 import { connect, type Snapshot } from "./network";
 import type { Side, Action, Match } from "./types";
-import { fx, unlock, adjustMusic } from "./audio";
+import {
+  fx,
+  unlock,
+  adjustMusic,
+  tracks,
+  musicState,
+  subscribeMusic,
+  playMusic,
+  skipMusic,
+  pauseMusic,
+} from "./audio";
 import "./style.css";
 const room = new URLSearchParams(location.search).get("room") || "";
 const stored = () => localStorage.getItem("arcane2");
@@ -27,6 +37,9 @@ const local = (state = create(), side: Side = 0): Snapshot => ({
   online: [true, true],
 });
 function App() {
+  const statusMusic = useSyncExternalStore(subscribeMusic, musicState);
+  const track = Math.floor(statusMusic / 2),
+    paused = Boolean(statusMusic % 2);
   const [music, setMusic] = useState(Number(localStorage.music ?? 0.72));
   const [game, set] = useState<Snapshot>(),
     [name, rename] = useState(localStorage.nick || ""),
@@ -119,8 +132,15 @@ function App() {
   }
   return (
     <main onPointerDown={unlock}>
-      <Backdrop/>
+      <Backdrop />
       <div className="tools">
+        <button
+          aria-label="Следующий трек"
+          title={tracks[track][0] + " · Следующий трек"}
+          onClick={() => skipMusic()}
+        >
+          ▶ǀ
+        </button>
         <button title="Звук" onClick={() => change(vol ? 0 : 0.45)}>
           {vol ? "◖))" : "×"}
         </button>
@@ -231,6 +251,44 @@ function App() {
         <div className="shade">
           <div className="panel settings">
             <h2>Настройки</h2>
+            <div className="jukebox">
+              <small aria-live="polite">
+                {paused
+                  ? "На паузе"
+                  : music * vol === 0
+                    ? "Без звука"
+                    : tracks[track][1]}{" "}
+                · {track + 1} / {tracks.length}
+              </small>
+              <select
+                aria-label="Выбор музыки"
+                value={track}
+                onChange={(e) => playMusic(Number(e.target.value))}
+              >
+                {tracks.map(([name, genre], i) => (
+                  <option value={i} key={name}>
+                    {name} — {genre}
+                  </option>
+                ))}
+              </select>
+              <div>
+                <button
+                  aria-label="Предыдущий трек"
+                  onClick={() => skipMusic(-1)}
+                >
+                  ǀ◀
+                </button>
+                <button onClick={pauseMusic}>
+                  {paused ? "Слушать" : "Пауза"}
+                </button>
+                <button
+                  aria-label="Вперёд по плейлисту"
+                  onClick={() => skipMusic()}
+                >
+                  ▶ǀ
+                </button>
+              </div>
+            </div>
             <p>Громкость · {Math.round(vol * 100)}%</p>
             <input
               type="range"

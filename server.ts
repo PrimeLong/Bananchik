@@ -50,13 +50,41 @@ export function start(
     }
     readFile(target, (err, buf) => {
       if (err) res.writeHead(404).end();
-      else
+      else {
+        if (type === "audio/mpeg") {
+          res.setHeader("Accept-Ranges", "bytes");
+          const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? "");
+          if (range) {
+            const start = Number(range[1]);
+            const end = Math.min(
+              buf.length - 1,
+              range[2] ? Number(range[2]) : buf.length - 1,
+            );
+            if (start > end) {
+              res
+                .writeHead(416, { "Content-Range": "bytes */" + buf.length })
+                .end();
+              return;
+            }
+            res
+              .writeHead(206, {
+                "Content-Type": type,
+                "Content-Range":
+                  "bytes " + start + "-" + end + "/" + buf.length,
+                "Content-Length": end - start + 1,
+                "X-Content-Type-Options": "nosniff",
+              })
+              .end(buf.subarray(start, end + 1));
+            return;
+          }
+        }
         res
           .writeHead(200, {
             "Content-Type": type,
             "X-Content-Type-Options": "nosniff",
           })
           .end(buf);
+      }
     });
   });
   const wss = new WebSocketServer({

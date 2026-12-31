@@ -688,3 +688,46 @@ main .shade .reveal button {
 main .s-setup .s-emblem svg path {
   fill: #25282d;
 }
+main .panel.settings {
+  max-height: 94dvh;
+  overflow: auto;
+  justify-content: safe center;
+  padding: clamp(16px, 3vh, 28px);
+  gap: 1.2vh;
+}
+.jukebox {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  background: #fff8;
+  padding: 14px;
+  border-radius: 18px;
+}
+.jukebox select {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: #191b1e;
+  font: 600 16px Arial;
+  cursor: pointer;
+  text-align: center;
+  text-overflow: ellipsis;
+}
+.jukebox > div {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+main .jukebox button {
+  font-size: 15px;
+  padding: 9px 14px;
+}
+main .jukebox button:nth-child(2) {
+  min-width: 110px;
+}
+main .panel.settings > p:last-of-type {
+  font-size: 14px;
+  line-height: 1.4;
+}
