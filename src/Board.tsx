@@ -273,7 +273,9 @@ export function Board({
       )}
       <div
         className={
-          "board" + (pos.red ? " revolution" : curtain ? " retreat" : "")
+          "board" +
+          (pos.winter !== undefined ? " tundra" : "") +
+          (pos.red ? " revolution" : curtain ? " retreat" : "")
         }
         style={{
           width: "calc(" + step + " * " + w + ")",
@@ -294,12 +296,13 @@ export function Board({
               <div className="reactor" />
             </div>
             <div
-              className="flurry"
-              style={{
-                opacity: Math.min(0.84, 0.19 + pos.winter * 0.07),
-                animationDuration: Math.max(2, 9 - pos.winter * 0.8) + "s",
-              }}
-            />
+              className="rime"
+              style={{ opacity: Math.min(1, 0.24 + pos.winter * 0.09) }}
+            >
+              {[0, 1, 2, 3].map((n) => (
+                <i key={n} />
+              ))}
+            </div>
           </>
         )}
         {(pos.red || curtain) && (
@@ -445,6 +448,11 @@ export function Board({
                 aria-label={file(x) + (h - y) + " " + text}
                 className={[
                   "tile",
+                  pos.winter !== undefined &&
+                  Math.abs(x + 0.5 - w / 2) < 2 &&
+                  Math.abs(y + 0.5 - h / 2) < 2
+                    ? "warm"
+                    : "",
                   pos.fog &&
                   !pieces.some(
                     (a) =>

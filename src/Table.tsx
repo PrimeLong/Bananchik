@@ -1,3 +1,4 @@
+import { Storm } from "./Storm";
 import { locked } from "./winter";
 import { rank, metal } from "./rank";
 import { moves as playable, suit } from "./duel";
@@ -350,6 +351,9 @@ export function Table({
         (past ? " replay" : "")
       }
     >
+      {shown.pos.winter !== undefined && !m.duel && !m.prize && (
+        <Storm age={shown.pos.winter} />
+      )}
       {m.auction && (
         <div className="shade">
           <div className="panel future">
@@ -631,11 +635,19 @@ export function Table({
               )}
             {p.winter !== undefined && (
               <div className="forecast">
-                ❄{" "}
-                {p.winter < 4
-                  ? "Снег · до льда " + (5 - p.winter)
-                  : "Метель · замёрзло " + p.ice?.length}{" "}
-                · тепло у реактора
+                <strong>Город должен жить</strong>
+                <div className="hearth" />
+                <span>
+                  ❄　
+                  {p.winter < 4 ? "Снег" : p.winter < 10 ? "Метель" : "Буран"}
+                  　·　
+                  {p.winter < 5
+                    ? "До льда " + (5 - p.winter)
+                    : "Во льду " + p.ice?.length}
+                </span>
+                <small>
+                  Уведите фигуры со светящихся клеток к теплу реактора.
+                </small>
               </div>
             )}
             {p.fog && <div>Туман войны</div>}

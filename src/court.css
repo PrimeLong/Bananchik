@@ -1694,244 +1694,284 @@ main .board .tile.mist {
   background: radial-gradient(ellipse at 20% 20%, #263548, #161f2c);
   box-shadow: inset 0 0 18px #07101870;
 }
-main .board .tile.ice,
-main .card.glazed {
-  background: linear-gradient(
-    45deg,
-    #5499ba,
-    #d4faff 42%,
-    #88b6cd 43%,
-    #5288a7 73%,
-    #c4f5ff
-  );
-  box-shadow: inset 0 0 15px #fff;
-  border: 1px solid #ecffff88;
-}
-main .board .tile.nextIce {
-  box-shadow:
-    inset 0 0 0 2px #d9fcff,
-    inset 0 0 24px #71dcff;
-}
-main .board .tile.nextIce:before {
-  content: "❄";
-  position: absolute;
-  right: 3%;
-  top: 0;
-  color: #eaffff;
-  font-size: 2.6cqmin;
-  text-shadow: 0 1px 4px #145584;
-}
-main .glazed {
-  pointer-events: none !important;
-  filter: saturate(0.25) contrast(0.8);
-}
-main .glazed:after {
-  content: "❄";
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-  padding: 4%;
-  color: white;
-  font-size: 19px;
-  background: linear-gradient(
-    123deg,
-    #9bdfff88 16%,
-    #ffffffc9 18%,
-    transparent 19% 51%,
-    #e9ffffad 52%,
-    #78d9ff45 55%
-  );
-  box-shadow: inset 0 0 16px 6px #acdeff;
-  clip-path: polygon(
-    8% 16%,
-    35% 3%,
-    85% 10%,
-    100% 65%,
-    84% 99%,
-    14% 95%,
-    0 61%
-  );
-}
-main .card.glazed:after {
-  clip-path: none;
-  background-color: #4a91beab;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 36px;
-}
-.heat,
-.flurry {
-  position: absolute;
-  pointer-events: none;
-}
-.heat {
-  top: 50%;
-  left: 50%;
-  translate: -50% -50%;
-  display: grid;
-  place-items: center;
-  z-index: 2;
-  background: radial-gradient(
-    circle,
-    #ffac35b8 25%,
-    #ff902d48 58%,
-    transparent 72%
-  );
-  border: 1px solid #ffbc5d99;
-  box-shadow: inset 0 0 30px #ffa52650;
-}
-.reactor {
-  width: 50%;
-  height: 50%;
-  background: url(/winter.webp) 0 0/200% 200%;
-  box-shadow: 0 0 24px #ff8d34;
-  border: 2px solid #e8ad6c;
-  animation: coal 2.2s ease-in-out infinite alternate;
-}
-.flurry {
-  inset: 0;
-  z-index: 9;
-  overflow: hidden;
-  background-image:
-    radial-gradient(ellipse, #fff 1px, transparent 2px),
-    radial-gradient(ellipse, #d1faff 1.3px, transparent 2px),
-    radial-gradient(ellipse, #fff 1px, transparent 1.5px);
-  background-size:
-    33px 53px,
-    86px 87px,
-    53px 61px;
-  box-shadow: inset 0 0 70px #ace8ff;
-  transition: opacity 1s;
-  animation: drift 7s linear infinite;
-}
-@keyframes drift {
-  to {
-    background-position:
-      -330px 530px,
-      -516px 783px,
-      -212px 366px;
-  }
-}
-@keyframes coal {
-  to {
-    filter: brightness(1.24);
-    box-shadow: 0 0 38px #ffae41;
-  }
-}
-main .board .unit.glazed {
-  filter: drop-shadow(0 0 6px #b8f6ff);
-}
-main .board .unit.glazed:after {
-  color: #fff;
-  box-shadow: inset 0 0 14px #d6fdff;
+main:has(.snowfall) .backdrop {
   background:
-    linear-gradient(
-      58deg,
-      #66caff87 23%,
-      #e8ffffb0 24%,
-      transparent 25% 67%,
-      #e9ffffaa 68%,
-      #b6eeff88 69%
-    ),
-    linear-gradient(
-      136deg,
-      #c7f4ff 12%,
-      #3ab4ff69 32%,
-      transparent 33% 73%,
-      #b5e9ffff 74%,
-      #53a7d6ab 80%
-    );
-  animation: frostIn 0.7s both;
+    linear-gradient(#06101c59, #09111d12),
+    url(/valley.webp) center/cover;
+  mask-image: none;
+  animation: valleyIn 1.3s both;
 }
-@keyframes frostIn {
+@keyframes valleyIn {
   from {
     opacity: 0;
-    transform: translateY(20%) scale(0.78);
   }
 }
-main .board .tile.ice {
-  background: linear-gradient(
-    123deg,
-    #71a5be,
-    #ceeeff 39%,
-    #81b3d0 41%,
-    #5495b7 82%,
-    #94dbef
-  ) !important;
-  box-shadow: inset 0 0 18px #d2ffff !important;
+.snowfall {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 11;
+  width: 100%;
+  height: 100%;
 }
-main .board .heat {
+main .table:has(.snowfall) :is(.profile, .right, .material) {
+  background: linear-gradient(140deg, #111c28f5, #08111dce) !important;
+  box-shadow:
+    0 10px 36px #0007,
+    inset 0 0 0 1px #93bad35c;
+  color: #eee !important;
+}
+main .table:has(.snowfall) :is(.name, .right h2, time, h1, .score) {
+  color: #fff4df !important;
+  text-shadow: 0 2px 6px #07090d;
+}
+main .table:has(.snowfall) .forecast {
+  width: 100%;
+  border: 1px solid #b29468;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #0b131f;
+  color: #e9dac3;
+  box-shadow: inset 0 0 9px #d8af6e46;
+}
+.forecast strong {
+  font: 600 clamp(14px, 1.25vw, 21px) var(--title);
+  display: block;
+  padding: 8px 0;
+}
+.hearth {
+  height: clamp(80px, 16vh, 190px);
+  background:
+    linear-gradient(transparent 65%, #0b131f),
+    url(/winter.webp) 0 17%/200% auto;
+}
+.forecast span,
+.forecast small {
+  display: block;
+  color: #d4ebff;
+  font-size: 13px;
+  padding: 4px 7px;
+}
+.forecast small {
+  font-size: 12px;
+  color: #bcc8d3;
+  padding-bottom: 10px;
+}
+@media (max-height: 720px), (max-width: 850px) {
+  .forecast .hearth,
+  .forecast small {
+    display: none;
+  }
+}
+main .table .board.tundra .board-rail {
+  background: linear-gradient(
+    130deg,
+    #8396a3,
+    #112232 15%,
+    #243546 67%,
+    #65778a
+  ) !important;
+  box-shadow:
+    0 0 32px #031325,
+    inset 0 0 0 2px #aec7d7,
+    inset 0 0 12px #06111a;
+}
+main .board.tundra .tile:not(.void, .danger, .chosen, .recent, .mist) {
+  background: linear-gradient(#7492a332, #2a456855), #bdc8cf;
+}
+main .board.tundra .tile.dark:not(.void, .danger, .chosen, .recent, .mist) {
+  background: linear-gradient(#27374880, #111e2f99), #4e6278;
+}
+main .board.tundra .tile.warm:not(.danger, .chosen, .recent, .mist) {
+  background: linear-gradient(130deg, #ffe1af, #b39278);
+}
+main .board.tundra .tile.warm.dark:not(.danger, .chosen, .recent, .mist) {
+  background: linear-gradient(130deg, #825136, #422c2a);
+}
+main .board.tundra .tile.ice:not(.warm) {
+  background:
+    url(/blizzard.webp) 1% 98.8%/210% 210%,
+    #203b52 !important;
+  box-shadow: inset 0 0 12px #d8f5ffb0;
+  animation: seal 0.65s ease-out;
+}
+main .tundra .tile.ice.light:not(.warm) {
+  background-blend-mode: screen !important;
+  background-color: #688197 !important;
+}
+main .tundra .tile.nextIce {
+  box-shadow:
+    inset 0 0 0 2px #e5ffff,
+    inset 0 0 22px #98efff;
+  animation: pulseIce 1.45s ease-in-out infinite alternate;
+}
+@keyframes pulseIce {
+  to {
+    box-shadow:
+      inset 0 0 0 3px white,
+      inset 0 0 38px #adfaff;
+  }
+}
+.glazed,
+.heat,
+.rime {
+  pointer-events: none !important;
+}
+main .board.tundra .unit.glazed .lift {
+  scale: 0.78;
+  translate: 0 5%;
+  filter: drop-shadow(0 0 5px #80caff);
+}
+main .board .unit.glazed:after {
+  content: "";
+  position: absolute;
+  inset: -5% -13% -4%;
+  background: url(/blizzard.webp) 100% 0/200% 200%;
+  animation: seal 0.8s;
+  filter: drop-shadow(0 3px 3px #081322);
+  opacity: 0.92;
+}
+@keyframes seal {
+  from {
+    opacity: 0;
+    filter: brightness(3) blur(5px);
+  }
+}
+main .card.glazed {
+  filter: saturate(0.42);
+  border: 2px solid #e5faff;
+}
+main .card.glazed:after {
+  content: "❄";
+  font-size: 2em;
+  text-align: center;
+  color: white;
+  text-shadow: 0 0 8px #081629;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(#72bef56b, #38698b60),
+    url(/blizzard.webp) right bottom/200% 200%;
+  box-shadow: inset 0 0 22px #bdeaff;
+  z-index: 8;
+}
+.heat {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
   background: radial-gradient(
     ellipse,
-    #191820 17%,
-    #442922 28%,
-    #ef742958 48%,
-    #ff9f2122 68%,
-    transparent 76%
+    #ffb741c4 18%,
+    #ff84258f 37%,
+    #ffae432e 57%,
+    transparent 72%
   );
 }
 .heat:before {
   content: "";
   position: absolute;
-  width: 54%;
-  height: 22%;
-  bottom: 23%;
+  width: 55%;
+  height: 31%;
+  top: 46%;
   border-radius: 50%;
+  background: radial-gradient(#1d1210 40%, #643519 65%, #ffb753);
   box-shadow:
-    0 0 21px #f57932,
-    inset 0 0 12px #ffb95a;
-  border: 1px solid #ffd490;
-  background: #251415;
+    0 0 18px #ffb742,
+    0 0 36px #f76a1b;
+  outline: 1px solid #ffdf93;
+  outline-offset: 4px;
 }
-.heat .reactor {
+.reactor {
+  width: 68%;
+  height: 69%;
+  margin-top: -11%;
   position: relative;
-  clip-path: polygon(
-    4% 89%,
-    15% 78%,
-    14% 54%,
-    25% 48%,
-    26% 28%,
-    38% 23%,
-    42% 1%,
-    57% 1%,
-    61% 22%,
-    74% 28%,
-    76% 46%,
-    89% 55%,
-    88% 75%,
-    96% 89%,
-    68% 96%,
-    38% 97%
-  );
-  border: none;
-  width: 54%;
-  height: 56%;
-  margin-top: -4%;
+  background: url(/blizzard.webp) 0 0/200% 200%;
+  filter: drop-shadow(0 5px 4px #221109);
 }
-.heat:after {
+.reactor:after {
   content: "";
   position: absolute;
-  width: 17%;
-  height: 25%;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse at 51% 75%,
+      #ffb134 0%,
+      #ff722169 13%,
+      transparent 33%
+    ),
+    radial-gradient(ellipse at 52% 40%, #ff7a1d80, transparent 28%);
+  mix-blend-mode: screen;
+  animation: flareHeat 0.73s ease-in-out infinite alternate;
+}
+@keyframes flareHeat {
+  to {
+    opacity: 0.42;
+  }
+}
+.rime {
+  position: absolute;
+  inset: calc(-1.25 * var(--rail));
+  z-index: 7;
+  transition: opacity 0.8s;
+}
+.rime i {
+  position: absolute;
+  width: 22%;
+  height: 22%;
+  background: url(/blizzard.webp) 100% 100%/200% 200%;
+  mask-image: radial-gradient(ellipse at top left, black 34%, transparent 96%);
+}
+.rime i:nth-child(2) {
+  right: 0;
+  transform: scaleX(-1);
+}
+.rime i:nth-child(3) {
+  bottom: 0;
+  transform: scaleY(-1);
+}
+.rime i:nth-child(4) {
+  bottom: 0;
+  right: 0;
+  transform: scale(-1);
+}
+.rime i:nth-child(odd) {
+  left: 0;
+}
+.rime i:nth-child(-n + 2) {
+  top: 0;
+}
+.rime i {
+  width: 18%;
+  height: 18%;
+}
+main .tundra .tile.nextIce:before {
+  content: "❄";
+  position: absolute;
   top: 1%;
-  background: radial-gradient(ellipse, #e0edf5aa, transparent 70%);
-  animation: steam 2.7s ease-out infinite;
+  right: 3%;
+  font: 600 2.3cqmin var(--body);
+  color: white;
+  text-shadow: 0 1px 4px #155393;
 }
-@keyframes steam {
-  0% {
-    opacity: 0;
-    transform: translateY(36%) scale(0.5);
-  }
-  35% {
-    opacity: 0.8;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(85%, -50%) scale(1.8);
-  }
+main .tundra .unit.glazed:after {
+  opacity: 0.8;
 }
-main .board .flurry {
-  mask-image: radial-gradient(ellipse, transparent 5%, #0007 50%, black 74%);
-  box-shadow: inset 0 0 100px #87dfff;
+main .tundra .unit.glazed .lift {
+  scale: 0.86;
+}
+main
+  .tundra
+  .board-grid
+  .tile.light:not(.void, .danger, .chosen, .recent, .mist, .ice, .warm) {
+  background: linear-gradient(135deg, #cbd7dd, #8fa4b5) !important;
+}
+main .table:has(.snowfall) .right .omen:not(.happened) {
+  display: none;
 }
