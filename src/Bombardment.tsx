@@ -57,6 +57,7 @@ function StrikeLayer({
     const node = canvas.current!,
       c = node.getContext("2d");
     if (!c) return;
+    // Motion preferences disable board shake while retaining the hit cue.
     const reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
     const scale = Math.min(2, devicePixelRatio, 1500 / node.clientWidth);
     node.width = Math.round(node.clientWidth * scale);
@@ -96,7 +97,7 @@ function StrikeLayer({
       const t = (now - start - flightMs) / 1000;
       c.clearRect(-w * 2, -h * 2, w * 4, h * 4);
       c.globalAlpha = 1;
-      if (t < 0 && !reduce) {
+      if (t < 0) {
         const f = Math.max(0, 1 + (t * 1000) / flightMs),
           dx = (x > 0.5 ? -1 : 1) * Math.min(w * 0.53, 5.4),
           dy = Math.max(2.8, y * h + 0.9);
@@ -151,7 +152,7 @@ function StrikeLayer({
         c.fillStyle = "#ffc15e";
         c.fillRect(-0.32, -0.17, 0.045, 0.34);
         c.restore();
-      } else if (t >= 0) {
+      } else {
         if (!fired) {
           fired = true;
           artillerySound(true);
@@ -167,62 +168,54 @@ function StrikeLayer({
               { duration: 245 },
             );
         }
-        if (reduce) {
-          glow(c, 0, 0, 0.58, "#fff6b3", "#ff63039a");
-          if (t > 0.25) {
-            c.clearRect(-1, -1, 2, 2);
-            return;
-          }
-        } else {
-          const k = 1 - Math.exp(-t * 6);
-          c.globalAlpha = Math.max(0, 1 - t / 1.5);
-          glow(c, 0, 0, 0.8, "#160e0c", "#371b10b0");
-          for (const p of particles.slice(0, 23)) {
-            const r = p.size * (1 + 1.4 * k);
+        const k = 1 - Math.exp(-t * 6);
+        c.globalAlpha = Math.max(0, 1 - t / 1.5);
+        glow(c, 0, 0, 0.8, "#160e0c", "#371b10b0");
+        for (const p of particles.slice(0, 23)) {
+          const r = p.size * (1 + 1.4 * k);
+          glow(
+            c,
+            p.dx * 0.42 * k,
+            p.dy * 0.34 * k - t * 0.6,
+            r,
+            "#251f20e6",
+            "#564338a0",
+          );
+        }
+        c.globalCompositeOperation = "lighter";
+        c.globalAlpha = Math.max(0, 1 - t / 0.48);
+        glow(c, 0, 0, 1.8, "#ffffec", "#ff7f16b0");
+        c.beginPath();
+        c.arc(0, 0, 0.17 + k * 1.85, 0, Math.PI * 2);
+        c.lineWidth = 0.055;
+        c.strokeStyle = "#ffe8b1";
+        c.stroke();
+        for (const [i, p] of particles.entries()) {
+          const life = Math.max(0, 1 - t / p.life);
+          if (!life) continue;
+          c.globalAlpha = life;
+          if (i < 27) {
             glow(
               c,
-              p.dx * 0.42 * k,
-              p.dy * 0.34 * k - t * 0.6,
-              r,
-              "#251f20e6",
-              "#564338a0",
+              p.dx * k * 0.38,
+              p.dy * k * 0.38 - t * 0.6,
+              p.size * (1 + k) * life,
+              "#ffec73",
+              "#fb4516ca",
             );
+            continue;
           }
-          c.globalCompositeOperation = "lighter";
-          c.globalAlpha = Math.max(0, 1 - t / 0.48);
-          glow(c, 0, 0, 1.8, "#ffffec", "#ff7f16b0");
+          const d = 1 - Math.exp(-t * 3),
+            a = p.dx * d,
+            b = p.dy * d + t * t * 1.55;
+          c.strokeStyle = i % 3 ? "#ffa037" : "#fff4b5";
+          c.lineWidth = 0.012 + p.size * 0.05;
           c.beginPath();
-          c.arc(0, 0, 0.17 + k * 1.85, 0, Math.PI * 2);
-          c.lineWidth = 0.055;
-          c.strokeStyle = "#ffe8b1";
+          c.moveTo(a, b);
+          c.lineTo(a - p.dx * 0.1 * life, b - p.dy * 0.1 * life - 0.09 * t);
           c.stroke();
-          for (const [i, p] of particles.entries()) {
-            const life = Math.max(0, 1 - t / p.life);
-            if (!life) continue;
-            c.globalAlpha = life;
-            if (i < 27) {
-              glow(
-                c,
-                p.dx * k * 0.38,
-                p.dy * k * 0.38 - t * 0.6,
-                p.size * (1 + k) * life,
-                "#ffec73",
-                "#fb4516ca",
-              );
-              continue;
-            }
-            const d = 1 - Math.exp(-t * 3),
-              a = p.dx * d,
-              b = p.dy * d + t * t * 1.55;
-            c.strokeStyle = i % 3 ? "#ffa037" : "#fff4b5";
-            c.lineWidth = 0.012 + p.size * 0.05;
-            c.beginPath();
-            c.moveTo(a, b);
-            c.lineTo(a - p.dx * 0.1 * life, b - p.dy * 0.1 * life - 0.09 * t);
-            c.stroke();
-          }
-          c.globalCompositeOperation = "source-over";
         }
+        c.globalCompositeOperation = "source-over";
       }
       if (t < 1.5) frame = requestAnimationFrame(draw);
     };
