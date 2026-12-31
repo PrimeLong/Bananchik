@@ -116,7 +116,7 @@ test("disabled cards, round reset and odd point leftovers", () => {
     level: 1,
     frequency: 10,
     color: 0,
-    disabled: Array.from({ length: 29 }, (_, i) => i + 1),
+    disabled: Array.from({ length: 30 }, (_, i) => i + 1),
   });
   m = act(act(m, 0, { type: "ready" }), 1, { type: "ready" });
   assert.deepEqual(m.players[0].hand, [0, 0]);

@@ -13,6 +13,7 @@ export type Piece = {
   high?: boolean;
 };
 export type Position = {
+  red?: { side: Side; left: number; ids: string[] };
   w: number;
   h: number;
   pieces: Piece[];

@@ -133,7 +133,17 @@ export function Board({
 
   const col = (x: number) => (side ? w - 1 - x : x);
   const row = (y: number) => (side ? h - 1 - y : y);
-  const step = "min(90cqw / " + w + ",90cqh / " + h + ")";
+  const [curtain, setCurtain] = useState(!!pos.red);
+  useEffect(() => {
+    if (pos.red) {
+      setCurtain(true);
+      return;
+    }
+    const t = setTimeout(() => setCurtain(false), 920);
+    return () => clearTimeout(t);
+  }, [!!pos.red]);
+  const step =
+    "min(" + (curtain ? "71" : "90") + "cqw / " + w + ",90cqh / " + h + ")";
   function down(e: PointerEvent<HTMLDivElement>, x: number, y: number) {
     if (e.button === 2) {
       e.preventDefault();
@@ -254,7 +264,9 @@ export function Board({
         </button>
       )}
       <div
-        className="board"
+        className={
+          "board" + (pos.red ? " revolution" : curtain ? " retreat" : "")
+        }
         style={{
           width: "calc(" + step + " * " + w + ")",
           height: "calc(" + step + " * " + h + ")",
@@ -265,6 +277,15 @@ export function Board({
         onPointerCancel={cancel}
         onPointerLeave={() => setHover(undefined)}
       >
+        {(pos.red || curtain) && (
+          <>
+            <i className="silk west" />
+            <i className="silk east" />
+            <span className="redTimer">
+              ★ Красная угроза · {pos.red?.left ?? 0}
+            </span>
+          </>
+        )}
         <i className="expandFlash" key={w + "x" + h} />
         <div className="board-rail">
           {[0, 90, 180, 270].map((d) => (
@@ -544,6 +565,22 @@ export function Board({
                     }
                   >
                     <Unit p={p} />
+                    {pos.red?.side === p.s && p.t === "k" && (
+                      <div className="commander">
+                        <i />
+                        <svg viewBox="0 0 100 30">
+                          <path
+                            d="M50 8C29 -12 17 24 1 9Q12 39 50 18Q88 39 99 9C83 24 71 -12 50 8"
+                            fill="#161012"
+                            stroke="#9e7250"
+                            strokeWidth="1.4"
+                          />
+                        </svg>
+                      </div>
+                    )}
+                    {p.t === "p" && pos.red?.ids.includes(p.id) && (
+                      <div className="guard">★</div>
+                    )}
                     {tags[p.id] && (
                       <b className="pieceNote" data-symbol={tags[p.id]}>
                         <Glyph symbol={tags[p.id]} />

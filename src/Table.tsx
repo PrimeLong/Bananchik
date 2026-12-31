@@ -13,7 +13,7 @@ import { cards } from "./cards";
 import { legalMoves, check } from "./engine";
 import { connect, type Snapshot } from "./network";
 import type { Side, Action, Match } from "./types";
-import { fx, unlock, adjustMusic } from "./audio";
+import { redMusic, fx, unlock, adjustMusic } from "./audio";
 import "./style.css";
 import "./worlds.css";
 function movesWord(n: number) {
@@ -72,6 +72,13 @@ export function Table({
       ? frames[cursor]
       : undefined;
   const shown = past ?? m;
+  const anthem =
+    !!(m.pos.red || m.other?.red) && (m.phase === "shop" || m.phase === "play");
+  useEffect(() => {
+    if (!anthem) return;
+    redMusic(true);
+    return () => redMusic(false);
+  }, [anthem]);
   const code = roomCode || m.config;
   const frequency = m.config?.frequency ?? 10;
   const world =
@@ -198,7 +205,7 @@ export function Table({
     warn("");
     choose("");
     const a: Action = { type: "card", index: i, x, y, board: b };
-    if (n === 4) {
+    if (n === 4 || n === 11) {
       if (dropped && x !== undefined && y !== undefined) {
         const { w, h } = pos(b);
         return run({
@@ -209,7 +216,10 @@ export function Table({
               : "width",
         });
       }
-      test({ ...a, axis: pos(b).w < 16 ? "width" : "height" });
+      test({
+        ...a,
+        axis: pos(b).w <= (n === 11 ? 12 : 14) ? "width" : "height",
+      });
       return;
     }
     if (n === 29 && shop) {
@@ -751,7 +761,7 @@ export function Table({
               </>
             )}
             {error && <p className="error">{error}</p>}
-            {card === 4 && (
+            {(card === 4 || card === 11) && (
               <div className="axis">
                 {(["width", "height"] as const).map((axis) => (
                   <button

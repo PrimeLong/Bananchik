@@ -91,7 +91,7 @@ function targets(m: Match, p: Position, s: Side, c: number): Partial<Action>[] {
     return [...empty(p, s, c === 12)].sort(
       (a, b) => center(p, b.x, b.y) - center(p, a.x, a.y),
     );
-  if (c === 4) return [{ axis: "width" }, { axis: "height" }];
+  if (c === 4 || c === 11) return [{ axis: "width" }, { axis: "height" }];
   if (c === 14)
     return [...new Set(m.players[s].used)]
       .filter((id) => id !== 14)
@@ -124,7 +124,7 @@ function priority(c: number) {
   return (
     [
       3, 3, 0, 5, 2, 1, 6, 6, 7, 7, 9, 2, 1, 10, 8, 6, 8, 7, 11, 10, 6, 5, 7, 4,
-      3, 3, 3, 4, 5, 8,
+      3, 3, 3, 4, 5, 8, 10,
     ][c] ?? 0
   );
 }

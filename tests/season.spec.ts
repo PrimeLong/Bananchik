@@ -94,6 +94,8 @@ test("Phone collection and trophy on the board", async ({ page }) => {
   await page.screenshot({ path: "test-results/phone.jpg" });
   await page.getByText("Коллекция").click();
   await page.getByLabel("Следующая карта").click();
+  await expect(page.locator("article h3")).toHaveText("Красная угроза");
+  await page.getByLabel("Следующая карта").click();
   await expect(page.locator("article h3")).toHaveText("Подкрепление");
   await page.waitForTimeout(600);
   await page.screenshot({ path: "test-results/album390.jpg" });

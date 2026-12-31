@@ -40,13 +40,15 @@ export function Card({
         "card rank" +
         c.rarity +
         " " +
-        (id === 29
-          ? "trick "
-          : id >= 23
-            ? "law "
-            : id >= 20
-              ? "victory "
-              : "") +
+        (id === 30
+          ? "redCard "
+          : id === 29
+            ? "trick "
+            : id >= 23
+              ? "law "
+              : id >= 20
+                ? "victory "
+                : "") +
         (c.rarity === 5 ? "myth " : "") +
         (chosen ? "chosen" : "")
       }
@@ -71,7 +73,9 @@ export function Card({
       draggable={false}
       title={c.desc}
     >
-      {id === 29 ? (
+      {id === 30 ? (
+        <div className="redArt" />
+      ) : id === 29 ? (
         <div className="trickArt">
           <i>♠</i>
           <i>♦</i>

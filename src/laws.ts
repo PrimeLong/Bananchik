@@ -10,6 +10,7 @@ export function split(m: Match) {
       f.id = "w2-" + f.id;
     } while (busy.has(f.id));
     busy.add(f.id);
+    if (p.red) p.red.ids = p.red.ids.map((id) => (id === original ? f.id : id));
     if (m.pos.ep?.id === original) p.ep.id = f.id;
   }
   m.other = p;

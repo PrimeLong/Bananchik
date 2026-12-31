@@ -95,6 +95,39 @@ function* spaces(p: Position, s: Side, t: string, forCard = false) {
         yield { x, y };
   }
 }
+function reinforce(p: Position, dead: Piece[], freeze: boolean) {
+  const red = p.red!,
+    s = red.side;
+  const before = [check(p, 0), check(p, 1)];
+  const spots = [...spaces(p, s, "p", true)].sort(
+    (a, b) => Math.abs(a.x - (p.w - 1) / 2) - Math.abs(b.x - (p.w - 1) / 2),
+  );
+  for (const { x, y } of spots) {
+    const cell = y * p.w + x;
+    if (p.portals?.includes(cell) || cell === p.anomaly) continue;
+    let id = "red-" + s + "-" + x + "-" + y;
+    while ([...p.pieces, ...dead].some((u) => u.id === id)) id += "x";
+    const pawn: Piece = { s, t: "p", id, x, y, moved: true, mods: [] };
+    if (freeze) pawn.frozen = 1;
+    p.pieces.push(pawn);
+    if (
+      check(p, 0) === before[0] &&
+      check(p, 1) === before[1] &&
+      p.pieces.some(
+        (f) =>
+          f.s === p.turn &&
+          f.t !== "z" &&
+          f.id !== id &&
+          legalMoves(p, f.id).length,
+      )
+    ) {
+      red.ids.push(id);
+      return true;
+    }
+    p.pieces.pop();
+  }
+  return false;
+}
 function expand(
   m: Match,
   n: number,
@@ -247,7 +280,7 @@ function use(m: Match, s: Side, a: Action) {
       break;
     }
     case 11:
-      expand(m, largeExpansion, "width", a.board);
+      expand(m, largeExpansion, a.axis, a.board);
       break;
     case 12: {
       requireRule(
@@ -298,6 +331,18 @@ function use(m: Match, s: Side, a: Action) {
       break;
     case 18:
       upgrade(add("q", x, y), "super");
+      break;
+    case 30:
+      requireRule(!p.red, "Красная угроза уже действует");
+      p.red = { side: s, left: 10, ids: [] };
+      requireRule(
+        reinforce(
+          p,
+          [...m.dead, ...(m.other?.pieces ?? [])],
+          live && s === p.turn,
+        ),
+        "Нет безопасного места для пешки",
+      );
       break;
     case 29:
       requireRule(
@@ -408,7 +453,7 @@ function swap(m: Match) {
 function playCard(m: Match, s: Side, a: Action) {
   const c = m.players[s].hand[a.index!];
   requireRule(!m.config?.disabled.includes(c));
-  if (c >= 20) return use(m, s, a);
+  if (c >= 20 && c !== 30) return use(m, s, a);
   requireRule(!m.results || m.results[a.board ?? 0] === -1);
   if (a.board) {
     requireRule(m.phase === "play");
@@ -485,6 +530,21 @@ function turn(m: Match, s: Side, a: Action) {
     if (a.type === "transfer") m.history2 = [key(m.other)];
   }
   if (b) swap(m);
+  for (const [i, pos] of [m.pos, m.other].entries()) {
+    if (!pos?.red || (m.results && m.results[i] !== -1)) continue;
+    if (--pos.red.left === 0) delete pos.red;
+    else if (
+      [8, 6].includes(pos.red.left) &&
+      reinforce(
+        pos,
+        [...m.dead, ...(i ? m.pos.pieces : (m.other?.pieces ?? []))],
+        false,
+      )
+    ) {
+      if (i) m.history2 = [key(pos)];
+      else m.history = [key(pos)];
+    }
+  }
   echo(m, other(s));
   const won = goal(m, s, a, capture);
   if (won) {

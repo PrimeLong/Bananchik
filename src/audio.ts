@@ -111,6 +111,19 @@ function announce() {
 function persist() {
   localStorage.setItem(key, [...order.slice(1), order[0]].join(","));
 }
+let special: HTMLAudioElement | undefined;
+export function redMusic(active: boolean) {
+  if (active) {
+    current?.pause();
+    special = new Audio("/shadow.mp3");
+    special.loop = true;
+    special.onerror = () => redMusic(false);
+  } else {
+    special?.pause();
+    special = undefined;
+  }
+  soundtrack();
+}
 function soundtrack() {
   const volume = Math.max(
     0,
@@ -119,6 +132,12 @@ function soundtrack() {
       Number(localStorage.volume ?? 0.45) * Number(localStorage.music ?? 0.72),
     ),
   );
+  if (special) {
+    special.volume = volume;
+    if (!volume || paused) special.pause();
+    else if (special.paused) void special.play().catch(() => {});
+    return;
+  }
   if (!volume || paused) {
     current?.pause();
     return;
@@ -174,6 +193,7 @@ export function restoreTracks() {
 }
 export function playMusic(id: number, stayPaused = false) {
   if (!order.includes(id)) return;
+  if (special) redMusic(false);
   if (current) {
     current.pause();
     current.onended = null;
