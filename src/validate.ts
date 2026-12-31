@@ -1,3 +1,5 @@
+import { check } from "./engine.ts";
+import { recallSquares } from "./match.ts";
 import type { Action, Match } from "./types.ts";
 export function parseAction(data: Record<string, unknown>): Action {
   if (
@@ -18,6 +20,11 @@ export function parseAction(data: Record<string, unknown>): Action {
   )
     throw Error();
   if (data.board !== undefined && data.board !== 0 && data.board !== 1)
+    throw Error();
+  if (
+    data.axis !== undefined &&
+    (data.type !== "card" || (data.axis !== "width" && data.axis !== "height"))
+  )
     throw Error();
   for (const k of ["index", "copy", "x", "y"]) {
     const n = data[k];
@@ -40,6 +47,7 @@ export function parseAction(data: Record<string, unknown>): Action {
     Object.keys(data).some(
       (k) =>
         ![
+          "axis",
           "board",
           "type",
           "index",
@@ -68,12 +76,25 @@ export function publicState(state: Match, side: number): Match {
       p.hand.fill(-1);
       p.used = [];
     }
+  for (const [i, p] of [view.pos, view.other].entries()) {
+    if (!p) continue;
+    const full = i ? state.other! : state.pos;
+    if (check(full, full.turn)) p.inCheck = true;
+    if (state.phase === "play" && full.turn === side)
+      for (const f of state.dead) {
+        if (f.s === side && f.mods.includes("revive"))
+          (p.recallSquares ??= {})[f.id] = recallSquares(state, f, i);
+      }
+  }
   for (const f of [
     ...view.dead,
     ...view.pos.pieces,
     ...view.start.pieces,
     ...(view.other?.pieces ?? []),
   ])
-    if (f.s !== side) f.mods = [];
+    if (f.s !== side) {
+      if (f.mods.length) f.enhanced = true;
+      f.mods = [];
+    }
   return view;
 }

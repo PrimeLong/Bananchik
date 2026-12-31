@@ -75,11 +75,6 @@ function generate(
     }
   }
   if (a.t === "z") return found;
-  const origin = a.y * p.w + a.x;
-  if (p.portals?.includes(origin)) {
-    const exit = p.portals.find((square) => square !== origin);
-    if (exit !== undefined) add(exit % p.w, Math.floor(exit / p.w));
-  }
   if (a.t === "a") {
     // Both levels share a footprint. Change altitude in place for one turn.
     if (!attacks) found.set(a.y * p.w + a.x, { id: a.id, x: a.x, y: a.y });
@@ -133,12 +128,36 @@ export function check(p: Position, s: Side): boolean {
   const king = p.pieces.find((a) => a.s === s && a.t === "k");
   if (!king) return true;
   const b = board(p);
-  return p.pieces.some(
-    (a) => a.s !== s && generate(p, b, a, true).has(king.y * p.w + king.x),
-  );
+  return p.pieces.some((a) => {
+    if (a.s === s || a.t === "z") return false;
+    if (generate(p, b, a, true).has(king.y * p.w + king.x)) return true;
+    const entrance = gate(p, king.x, king.y);
+    return (
+      entrance !== undefined &&
+      !b.at(entrance % p.w, Math.floor(entrance / p.w)) &&
+      generate(p, b, a).has(entrance)
+    );
+  });
 }
 
+export function gate(p: Position, x: number, y: number) {
+  const i = y * p.w + x;
+  if (!p.portals?.includes(i)) return;
+  return p.portals.find((j) => j !== i);
+}
 function resolve(p: Position, a: Piece, m: Candidate): Position {
+  const exit = gate(p, m.x, m.y);
+  const teleport = exit !== undefined && (m.x !== a.x || m.y !== a.y);
+  if (teleport) {
+    const x = exit % p.w,
+      y = Math.floor(exit / p.w);
+    m = {
+      ...m,
+      x,
+      y,
+      capture: m.capture ?? p.pieces.find((t) => t.x === x && t.y === y),
+    };
+  }
   const pieces = p.pieces
     .filter((v) => v !== m.capture)
     .map((v) => {
@@ -181,6 +200,7 @@ function resolve(p: Position, a: Piece, m: Candidate): Position {
   const distance = (m.y - a.y) * forward(a.s);
   const ep =
     a.t === "p" &&
+    !teleport &&
     !a.moved &&
     m.x === a.x &&
     p.anomaly !== m.y * p.w + m.x &&
@@ -211,13 +231,18 @@ function candidates(p: Position, id: string): Candidate[] {
   if (!a) return [];
   const b = board(p);
   const options = generate(p, b, a);
-  if (a.t === "k" && !a.moved && a.y === home(p, a.s) && !check(p, a.s)) {
+  if (a.t === "k" && !a.moved && !check(p, a.s)) {
     for (const dir of [-1, 1]) {
       let x = a.x + dir;
       while (b.valid(x, a.y) && !b.at(x, a.y)) x += dir;
       if (!b.valid(x, a.y) || Math.abs(x - a.x) < 3) continue;
       const rook = b.at(x, a.y);
       if (!rook || rook.s !== a.s || rook.t !== "r" || rook.moved) continue;
+      if (
+        gate(p, a.x + dir, a.y) !== undefined ||
+        gate(p, a.x + 2 * dir, a.y) !== undefined
+      )
+        continue;
       if (check(resolve(p, a, { id, x: a.x + dir, y: a.y }), a.s)) continue;
       const dest = a.x + 2 * dir;
       options.set(a.y * p.w + dest, { id, x: dest, y: a.y, rook });
@@ -225,8 +250,23 @@ function candidates(p: Position, id: string): Candidate[] {
   }
   const result: Candidate[] = [];
   for (const m of options.values()) {
+    const exit = gate(p, m.x, m.y);
+    if (exit !== undefined && (a.x !== m.x || a.y !== m.y)) {
+      const at = b.at(exit % p.w, Math.floor(exit / p.w));
+      if (at && (m.capture || at.t === "k" || (at.t !== "z" && at.s === a.s)))
+        continue;
+      if (
+        a.t === "k" &&
+        check(resolve({ ...p, portals: undefined }, a, m), a.s)
+      )
+        continue;
+    }
     if (check(resolve(p, a, m), a.s)) continue;
-    if (a.t === "p" && m.y === home(p, enemy(a.s))) {
+    if (
+      a.t === "p" &&
+      (exit === undefined ? m.y : Math.floor(exit / p.w)) ===
+        home(p, enemy(a.s))
+    ) {
       for (const promotion of promotions) result.push({ ...m, promotion });
     } else result.push(m);
   }
@@ -263,7 +303,6 @@ export function key(p: Position): string {
         !a.moved &&
         (a.t === "p" ||
           (a.t === "r" &&
-            a.y === home(p, a.s) &&
             p.pieces.some(
               (k) =>
                 k.s === a.s &&
@@ -278,6 +317,7 @@ export function key(p: Position): string {
         a.s,
         Number(!!a.high),
         +rights,
+        ...(a.frozen ? [a.frozen] : []),
         ...[...a.mods].sort(),
       ].join(".");
     })

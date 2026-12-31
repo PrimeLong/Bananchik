@@ -62,7 +62,7 @@ test("zombie cannot uncover a line of attack against either king", () => {
   assert.equal(check(m.pos, 0), false);
 });
 test("tenth ply selects one safe event without altering the round setup", () => {
-  for (const random of [0, 0.4, 0.9]) {
+  for (const random of [0, 0.4, 0.75]) {
     const m = create();
     const start = key(m.start);
     m.ply = 10;
@@ -110,11 +110,11 @@ test("a zombie advances one diagonal step towards its nearest victim", () => {
 });
 test("portals allow captures, protect friendly pieces and give check", () => {
   const p = game(piece("r", 2, 2), piece("n", 6, 4, 1)).pos;
-  p.portals = [18, 38];
-  assert.equal(applyMove(p, { id: "r22", x: 6, y: 4 }).pieces.length, 3);
+  p.portals = [26, 38];
+  assert.equal(applyMove(p, { id: "r22", x: 2, y: 3 }).pieces.length, 3);
   p.pieces.at(-1)!.s = 0;
-  assert.throws(() => applyMove(p, { id: "r22", x: 6, y: 4 }));
-  p.portals = [18, 7];
+  assert.throws(() => applyMove(p, { id: "r22", x: 2, y: 3 }));
+  p.portals = [26, 7];
   assert.ok(check(p, 1));
 });
 test("anomaly transforms a visitor but never a king", () => {

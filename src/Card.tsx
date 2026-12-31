@@ -1,4 +1,3 @@
-import { Rune } from "./Rune";
 import { motion } from "motion/react";
 import { cards } from "./cards";
 export const hues = [
@@ -30,7 +29,10 @@ export function Card({
   return (
     <motion.div
       className={
-        "card " + (c.rarity === 5 ? "myth " : "") + (chosen ? "chosen" : "")
+        "card " +
+        (id >= 23 ? "law " : id >= 20 ? "victory " : "") +
+        (c.rarity === 5 ? "myth " : "") +
+        (chosen ? "chosen" : "")
       }
       style={{ "--hue": hues[c.rarity], zIndex: chosen ? 30 : i + 1 } as any}
       initial={{ opacity: 0, scale: 0.6 }}
@@ -65,7 +67,18 @@ export function Card({
       title={c.desc}
     >
       {id >= 20 ? (
-        <Rune id={id} />
+        <div
+          className="art"
+          style={{
+            backgroundImage: "url(/laws.webp)",
+            backgroundSize: "300% 300%",
+            backgroundPosition:
+              ((id - 20) % 3) * 50 +
+              "% " +
+              Math.floor((id - 20) / 3) * 50 +
+              "%",
+          }}
+        />
       ) : (
         <div
           className="art"
@@ -81,17 +94,19 @@ export function Card({
       )}
       <strong>{c.name}</strong>
       <small>
-        {
-          [
-            "Обычная",
-            "Необычная",
-            "Редкая",
-            "Эпическая",
-            "Легендарная",
-            "Мифик",
-            "Тайный закон",
-          ][c.rarity]
-        }
+        {id >= 20 && id <= 22
+          ? "Цель победы"
+          : id === 28
+            ? "Отмена закона"
+            : [
+                "Обычная",
+                "Необычная",
+                "Редкая",
+                "Эпическая",
+                "Легендарная",
+                "Мифик",
+                "Тайный закон",
+              ][c.rarity]}
       </small>
       <b>✦</b>
     </motion.div>

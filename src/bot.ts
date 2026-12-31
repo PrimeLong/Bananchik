@@ -1,6 +1,6 @@
 import type { Match, Side, Action, Piece, Position } from "./types.ts";
 import { act } from "./match.ts";
-import { check, legalMoves } from "./engine.ts";
+import { check, legalMoves, gate } from "./engine.ts";
 import { price } from "./balance.ts";
 import { cards } from "./cards.ts";
 
@@ -60,7 +60,9 @@ function evaluate(m: Match, s: Side) {
       if (f.t === "k" && f.moved && (f.x === 2 || f.x === p.w - 2)) value += 48;
       if (
         hazards.some(
-          (z) => Math.max(Math.abs(z.x - f.x), Math.abs(z.y - f.y)) <= 1,
+          (z) =>
+            !z.frozen &&
+            Math.max(Math.abs(z.x - f.x), Math.abs(z.y - f.y)) <= 1,
         )
       )
         value -= worth(f) * 0.65;
@@ -89,6 +91,7 @@ function targets(m: Match, p: Position, s: Side, c: number): Partial<Action>[] {
     return [...empty(p, s, c === 12)].sort(
       (a, b) => center(p, b.x, b.y) - center(p, a.x, a.y),
     );
+  if (c === 4) return [{ axis: "width" }, { axis: "height" }];
   if (c === 14)
     return [...new Set(m.players[s].used)]
       .filter((id) => id !== 14)
@@ -235,7 +238,9 @@ function moves(m: Match, s: Side, rejected: Action[]) {
         const goal =
           m.goals?.some((g) => g.id === 22 && g.s === s) &&
           !board &&
-          move.y === (s ? p.h - 1 : 0)
+          Math.floor(
+            (gate(p, move.x, move.y) ?? move.y * p.w + move.x) / p.w,
+          ) === (s ? p.h - 1 : 0)
             ? 3000
             : 0;
         const portal = p.portals?.includes(move.y * p.w + move.x) ? 20 : 0;
@@ -335,9 +340,10 @@ export function decide(m: Match, s: Side, rejected: Action[]): Action | null {
   if (m.request !== undefined)
     return m.request === s ? null : { type: level <= 3 ? "accept" : "decline" };
   if (m.pos.turn !== s) return null;
-  const left = m.clock
-    ? m.clock[s] - Math.max(0, Date.now() - (m.since ?? Date.now()))
-    : Infinity;
+  const left =
+    m.clock && (!m.config || m.config.color === s)
+      ? m.clock[s] - Math.max(0, Date.now() - (m.since ?? Date.now()))
+      : Infinity;
   const until =
     performance.now() +
     Math.max(5, Math.min([0, 35, 75, 180, 380, 750][level], left / 20));
@@ -356,7 +362,8 @@ export function decide(m: Match, s: Side, rejected: Action[]): Action | null {
   const choices = moves(root, s, rejected);
   const roots: { a: Action; child: Match; value: number }[] = [];
   for (const { a, rank } of choices) {
-    if (roots.length && performance.now() > until) break;
+    if (roots.length >= (level >= 3 ? 32 : 1) && performance.now() > until)
+      break;
     const child = simulate(root, s, a);
     if (!child) continue;
     if (level >= 3)

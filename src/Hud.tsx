@@ -29,7 +29,8 @@ export function Material({ m }: { m: Match }) {
 }
 export function Time({ m, k, offset }: { m: Match; k: Side; offset: number }) {
   const [now, set] = useState(Date.now());
-  const active = k === m.pos.turn;
+  const timed = !!m.clock && (!m.config || k === m.config.color);
+  const active = timed && k === m.pos.turn;
   useEffect(() => {
     if (active) {
       const t = setInterval(() => set(Date.now()), 200);
@@ -44,15 +45,17 @@ export function Time({ m, k, offset }: { m: Match; k: Side; offset: number }) {
         1000,
     ),
   );
-  const lost = m.dead.filter((f) => f.s !== k && f.t !== "z");
+  const lost = m.dead.filter((f) => f.s !== k && f.t !== "z" && !f.infected);
   return (
     <>
-      <time className={remaining <= 30 ? "urgent" : ""}>
-        {String(Math.floor(remaining / 60)).padStart(2, "0")}:
-        {String(remaining % 60).padStart(2, "0")}
-      </time>
+      {timed && (
+        <time className={remaining <= 30 ? "urgent" : ""}>
+          {String(Math.floor(remaining / 60)).padStart(2, "0")}:
+          {String(remaining % 60).padStart(2, "0")}
+        </time>
+      )}
       {!!lost.length && (
-        <div className="taken" title="Взятые и заражённые фигуры">
+        <div className="taken" title="Взятые фигуры">
           {lost.map((f) => (
             <Unit p={f} key={f.id} />
           ))}

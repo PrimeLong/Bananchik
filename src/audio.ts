@@ -48,6 +48,10 @@ export const tracks = [
   ["За горизонтом", "Инди-рок"],
   ["Сад камней", "Эмбиент"],
   ["Зимняя партия", "Зимняя тема"],
+  ["Ночной экспресс", "Акустический свинг"],
+  ["Последний поезд", "Танго"],
+  ["Бах · Прелюдия до мажор", "BWV 846"],
+  ["Пахельбель · Канон ре мажор", "Вариации"],
 ];
 const ids = tracks.map((_, i) => i);
 function shuffle(values: number[]) {
@@ -58,14 +62,27 @@ function shuffle(values: number[]) {
   return values;
 }
 const key = "chessMusicQueue";
+export const blocked = new Set(
+  (localStorage.getItem("chessHidden") || "")
+    .split(",")
+    .filter(Boolean)
+    .map(Number)
+    .filter((i) => ids.includes(i)),
+);
+if (blocked.size >= ids.length) blocked.clear();
+let revision = 0;
 function restore() {
   const q = (localStorage.getItem(key) || "").split(",").map(Number);
-  if (q.length === ids.length && ids.every((i) => q.includes(i))) return q;
+  if (
+    q.length === ids.length - blocked.size &&
+    ids.every((i) => blocked.has(i) || q.includes(i))
+  )
+    return q;
   const list = shuffle([...ids]);
-  if (list[0] === ids.length - 1) list.reverse();
+  if (list[0] === 12) list.reverse();
   return list;
 }
-let order = restore(),
+let order = restore().filter((i) => !blocked.has(i)),
   paused = localStorage.chessPaused === "1";
 let current: HTMLAudioElement | undefined;
 const bad = new Set<number>();
@@ -77,7 +94,7 @@ export function subscribeMusic(fn: () => void) {
   };
 }
 export function musicState() {
-  return order[0] * 2 + Number(paused);
+  return order[0] * 2 + Number(paused) + revision * 100;
 }
 function announce() {
   listeners.forEach((fn) => fn());
@@ -100,7 +117,7 @@ function soundtrack() {
   if (!current) {
     const id = order[0];
     const player = new Audio(
-      id === tracks.length - 1 ? "/winter.mp3" : "/music/" + id + ".mp3",
+      id === 12 ? "/winter.mp3" : "/music/" + id + ".mp3",
     );
     current = player;
     player.onplaying = () => {
@@ -115,7 +132,7 @@ function soundtrack() {
     player.onerror = () => {
       if (current !== player) return;
       bad.add(id);
-      if (bad.size === tracks.length) {
+      if (order.every((i) => bad.has(i))) {
         paused = true;
         current = undefined;
         announce();
@@ -130,7 +147,24 @@ function soundtrack() {
 export function adjustMusic() {
   if (ctx) soundtrack();
 }
-export function playMusic(id: number) {
+export function dislike() {
+  if (order.length <= 1) return;
+  const wasPaused = paused;
+  blocked.add(order.shift()!);
+  localStorage.chessHidden = [...blocked].join(",");
+  revision++;
+  playMusic(order[0], wasPaused);
+}
+export function restoreTracks() {
+  order.push(...blocked);
+  blocked.clear();
+  localStorage.removeItem("chessHidden");
+  revision++;
+  persist();
+  announce();
+}
+export function playMusic(id: number, stayPaused = false) {
+  if (!order.includes(id)) return;
   if (current) {
     current.pause();
     current.onended = null;
@@ -139,13 +173,13 @@ export function playMusic(id: number) {
   }
   const i = order.indexOf(id);
   order = [...order.slice(i), ...order.slice(0, i)];
-  paused = false;
-  localStorage.chessPaused = "0";
+  paused = stayPaused;
+  localStorage.chessPaused = paused ? "1" : "0";
   announce();
   soundtrack();
 }
 export function skipMusic(direction = 1) {
-  playMusic(order[direction < 0 ? order.length - 1 : 1]);
+  playMusic(order[direction < 0 ? order.length - 1 : 1 % order.length]);
 }
 export function pauseMusic() {
   paused = !paused;

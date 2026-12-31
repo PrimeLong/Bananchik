@@ -93,18 +93,38 @@ function* spaces(p: Position, s: Side, t: string, forCard = false) {
         yield { x, y };
   }
 }
-function expand(m: Match, n: number) {
-  const p = m.pos;
-  if (p.ep) p.ep.x += n / 2;
-  if (m.last) m.last.x += n / 2;
-  for (const f of m.dead) f.x += n / 2;
-  requireRule(p.w + n <= maxWidth, `Предел ширины — ${maxWidth} клеток`);
-  for (const f of p.pieces) f.x += n / 2;
-  const shift = (i: number) => i + n * Math.floor(i / p.w) + n / 2;
+function expand(
+  m: Match,
+  n: number,
+  axis: Action["axis"] = "width",
+  board = 0,
+) {
+  const p = m.pos,
+    dx = axis === "width" ? n / 2 : 0,
+    dy = axis === "height" ? n / 2 : 0;
+  requireRule(
+    dx + dy === n / 2 && p.w + 2 * dx <= maxWidth && p.h + 2 * dy <= maxWidth,
+    "Предел доски — 16 × 16",
+  );
+  const shift = (i: number) =>
+    (Math.floor(i / p.w) + dy) * (p.w + 2 * dx) + (i % p.w) + dx;
+  if (p.ep) {
+    p.ep.x += dx;
+    p.ep.rows = p.ep.rows.map((y: number) => y + dy);
+  }
+  if (m.last && (m.lastBoard ?? 0) === board) {
+    m.last.x += dx;
+    m.last.y += dy;
+  }
+  for (const f of [...p.pieces, ...m.dead]) {
+    f.x += dx;
+    f.y += dy;
+  }
   if (p.anomaly !== undefined) p.anomaly = shift(p.anomaly);
   p.portals = p.portals?.map(shift);
-  p.holes = p.holes?.map((i) => i + n * Math.floor(i / p.w) + n / 2);
-  p.w += n;
+  p.holes = p.holes?.map(shift);
+  p.w += 2 * dx;
+  p.h += 2 * dy;
 }
 function upgrade(f: Piece, mod: string) {
   requireRule(f.t !== "k", "Короля нельзя улучшить");
@@ -174,7 +194,7 @@ function use(m: Match, s: Side, a: Action) {
       break;
     }
     case 4:
-      expand(m, expansion);
+      expand(m, expansion, a.axis, a.board);
       break;
     case 5: {
       const f = own(a.id),
@@ -224,7 +244,7 @@ function use(m: Match, s: Side, a: Action) {
       break;
     }
     case 11:
-      expand(m, largeExpansion);
+      expand(m, largeExpansion, "width", a.board);
       break;
     case 12: {
       requireRule(
@@ -332,6 +352,16 @@ function recall(p: Position, f: Piece, x: number, y: number): Position {
     ],
   };
 }
+export function recallSquares(m: Match, f: Piece, b: number) {
+  const p = b ? m.other! : m.pos;
+  return [...spaces(p, f.s, f.t)]
+    .filter(
+      ({ x, y }) =>
+        allowed(m, f.s, { type: "revive", id: f.id, x, y, board: b }) &&
+        !check(recall(p, f, x, y), f.s),
+    )
+    .map(({ x, y }) => y * p.w + x);
+}
 function canRecall(m: Match) {
   for (const f of m.dead) {
     if (f.s !== m.pos.turn || !f.mods.includes("revive")) continue;
@@ -392,12 +422,16 @@ function turn(m: Match, s: Side, a: Action) {
       "Нельзя вернуть фигуру сюда",
     );
     m.pos = recall(m.pos, f, move.x, move.y);
-    requireRule(!check(m.pos, s), "Король под шахом");
+    requireRule(
+      !check(m.pos, s),
+      "Возвращение сюда не защищает короля. Выберите отмеченную клетку.",
+    );
     m.dead.splice(m.dead.indexOf(f), 1);
   }
   const capture = m.dead.length > oldDead;
   remember(m, f, a, capture);
-  m.last = move;
+  const landed = m.pos.pieces.find((t) => t.id === move.id);
+  m.last = landed ? { ...move, x: landed.x, y: landed.y } : move;
   m.lastBoard = b;
   m.ply = (m.ply ?? 0) + 1;
   advance(m, () => {
@@ -414,7 +448,11 @@ function turn(m: Match, s: Side, a: Action) {
   echo(m, other(s));
   const won = goal(m, s, a, capture);
   if (won) {
-    finish(m, won.s, cards[won.id].name);
+    finish(
+      m,
+      won.s,
+      "Цель победы · " + cards[won.id].name + " — " + cards[won.id].desc,
+    );
     return;
   }
   for (const i of m.other ? [0, 1] : [0]) {
@@ -453,16 +491,18 @@ function clearUndo(m: Match) {
 
 function charge(m: Match, now: number) {
   if (!m.clock || m.since === undefined) return;
-  m.clock[m.pos.turn] = Math.max(
-    0,
-    m.clock[m.pos.turn] - Math.max(0, now - m.since),
-  );
+  if (!m.config || m.config.color === m.pos.turn)
+    m.clock[m.pos.turn] = Math.max(
+      0,
+      m.clock[m.pos.turn] - Math.max(0, now - m.since),
+    );
   m.since = Math.max(now, m.since);
 }
 
 export function expire(state: Match, now = Date.now()): Match {
   const s = state.pos.turn;
   if (
+    (state.config && state.config.color !== s) ||
     state.phase !== "play" ||
     !state.clock ||
     state.since === undefined ||
@@ -540,7 +580,8 @@ export function act(state: Match, s: Side, a: Action): Match {
           const back = m.undo;
           back.clock = m.clock;
           back.since = m.since;
-          if (back.clock) back.clock[m.request] -= increment;
+          if (back.clock && (!back.config || back.config.color === m.request))
+            back.clock[m.request] -= increment;
           return back;
         }
         clearUndo(m);
@@ -552,7 +593,8 @@ export function act(state: Match, s: Side, a: Action): Match {
         clearUndo(m);
         m.undo = structuredClone(m);
         m.canUndo = true;
-        if (m.clock) m.clock[s] += increment;
+        if (m.clock && (!m.config || m.config.color === s))
+          m.clock[s] += increment;
         turn(m, s, a);
         break;
       }

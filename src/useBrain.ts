@@ -73,9 +73,10 @@ export function useBrain(
                     return;
       set(false);
     }
-    const left = m.clock
-      ? m.clock[s] - (Date.now() - (m.since || Date.now()))
-      : Infinity;
+    const left =
+      m.clock && m.config?.color === s
+        ? m.clock[s] - (Date.now() - (m.since || Date.now()))
+        : Infinity;
     set(true);
     let serial = 0;
     const ask = () => {

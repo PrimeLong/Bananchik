@@ -7,6 +7,9 @@ export type Piece = {
   y: number;
   mods: string[];
   moved?: boolean;
+  enhanced?: boolean;
+  frozen?: number;
+  infected?: boolean;
   high?: boolean;
 };
 export type Position = {
@@ -17,6 +20,8 @@ export type Position = {
   ep?: any;
   half?: number;
   holes?: number[];
+  inCheck?: boolean;
+  recallSquares?: Record<string, number[]>;
   portals?: number[];
   anomaly?: number;
 };
@@ -79,6 +84,7 @@ export type Match = {
   dead: Piece[];
 };
 export type Action = {
+  axis?: "width" | "height";
   board?: number;
   type:
     | "buy"

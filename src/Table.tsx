@@ -14,6 +14,15 @@ import type { Side, Action, Match } from "./types";
 import { fx, unlock, adjustMusic } from "./audio";
 import "./style.css";
 import "./worlds.css";
+function movesWord(n: number) {
+  return n % 100 >= 11 && n % 100 <= 14
+    ? "ходов"
+    : n % 10 === 1
+      ? "ход"
+      : n % 10 >= 2 && n % 10 <= 4
+        ? "хода"
+        : "ходов";
+}
 export function Table({
   state: m,
   offset = 0,
@@ -96,7 +105,11 @@ export function Table({
     }
     if (m.cancelled !== old.cancelled) fx("rare");
 
-    if (m.event && old.ply !== m.ply) fx("rare");
+    if (m.event && old.ply !== m.ply) {
+      fx("rare");
+      if (u.hand.length > old.players[s].hand.length)
+        go(Math.floor((u.hand.length - 1) / 3));
+    }
     if (old.pos.turn !== m.pos.turn) {
       choose("");
       show(undefined);
@@ -156,9 +169,12 @@ export function Table({
     warn("");
     choose("");
     const a: Action = { type: "card", index: i, x, y, board: b };
+    if (n === 4) {
+      test({ ...a, axis: pos(b).w < 16 ? "width" : "height" });
+      return;
+    }
     if (n >= 20) return dropped ? run(a) : show(a);
-    if ([2, 4, 9, 10, 11, 16, 19].includes(n))
-      return dropped ? run(a) : test(a);
+    if ([2, 9, 10, 11, 16, 19].includes(n)) return dropped ? run(a) : test(a);
     if (n === 14 || x === undefined) return;
     const target = pos(b).pieces.find((f) => f.x === x && f.y === y);
     if (n === 5) {
@@ -172,8 +188,10 @@ export function Table({
     } else a.id = target?.id;
     run(a);
   }
+  const squares = p.recallSquares?.[revive] ?? [];
   const moves = myTurn && !c && id ? legalMoves(p, id) : [];
   function cell(x: number, y: number, b: number) {
+    if (!shop && !play) return;
     if (m.results && m.results[b] !== -1 && play) return;
     if (shop) b = 0;
     if (b !== world) {
@@ -184,7 +202,11 @@ export function Table({
 
     if ((play || (shop && !u.ready)) && c) return pick(idx, x, y, false, b);
     if (!myTurn) return;
-    if (revive) return test({ type: "revive", id: revive, x, y, board: b });
+    if (revive) {
+      if (!squares.includes(y * p.w + x))
+        return warn("Выберите отмеченную клетку в своих трёх рядах");
+      return run({ type: "revive", id: revive, x, y, board: b });
+    }
     const f = pos(b).pieces.find((v) => v.x === x && v.y === y);
 
     const move = b === world && moves.find((v) => v.x === x && v.y === y);
@@ -213,7 +235,7 @@ export function Table({
             ✦ Карта
           </span>
         )}
-        {play && <Time m={m} k={k} offset={offset} />}
+        {(play || end) && <Time m={m} k={k} offset={offset} />}
         <small>
           {!online[k]
             ? "Нет связи"
@@ -221,7 +243,7 @@ export function Table({
               ? m.players[k].ready
                 ? "Готов"
                 : "Выбор карт"
-              : k === p.turn
+              : !end && k === p.turn
                 ? "Ходит"
                 : " "}
         </small>
@@ -242,7 +264,7 @@ export function Table({
           {m.players[top].score}　·　{m.players[bottom].score}
         </div>
         {profile(bottom)}
-        {play ? (
+        {!shop ? (
           <Material m={m} />
         ) : (
           <div className="points" key={u.points}>
@@ -280,7 +302,7 @@ export function Table({
                       ? result === null
                         ? "Ничья"
                         : names[result as Side] + " выиграл"
-                      : check(board, board.turn)
+                      : board.inCheck || check(board, board.turn)
                         ? "Шах"
                         : active
                           ? "Выбран"
@@ -288,11 +310,21 @@ export function Table({
                 </button>
               )}
               <Board
+                key={m.round + "-" + board.w + "-" + board.h}
                 draggableSide={s}
                 pos={board}
                 side={code ? s : 0}
                 selected={active ? id : undefined}
-                targets={active ? moves : []}
+                targets={
+                  active
+                    ? revive
+                      ? squares.map((i) => ({
+                          x: i % p.w,
+                          y: Math.floor(i / p.w),
+                        }))
+                      : moves
+                    : []
+                }
                 onCell={(x, y) => cell(x, y, b)}
                 last={(m.lastBoard ?? 0) === b ? m.last : undefined}
               />
@@ -314,21 +346,23 @@ export function Table({
       </div>
       <section className="right">
         <div className="round">Раунд {m.round}</div>
-        <h2 key={m.phase}>
-          {shop
-            ? "Улучшения"
-            : play
-              ? check(p, p.turn)
-                ? "Шах"
-                : myTurn
-                  ? code
-                    ? "Ваш ход"
-                    : "Ход · " + names[p.turn]
-                  : code
-                    ? "Ход соперника"
-                    : "Ход · " + names[p.turn]
-              : "Итоги"}
-        </h2>
+        {!end && (
+          <h2 key={m.phase}>
+            {shop
+              ? "Улучшения"
+              : play
+                ? p.inCheck || check(p, p.turn)
+                  ? "Шах"
+                  : myTurn
+                    ? code
+                      ? "Ваш ход"
+                      : "Ход · " + names[p.turn]
+                    : code
+                      ? "Ход соперника"
+                      : "Ход · " + names[p.turn]
+                : "Итоги"}
+          </h2>
+        )}
         {roomCode && (
           <button
             className="link"
@@ -361,10 +395,13 @@ export function Table({
         <div className="worldStats">
           {m.goals?.map((g) => (
             <div key={g.s + "-" + g.id} title={cards[g.id]?.desc}>
-              {names[g.s]} · {cards[g.id]?.name}{" "}
+              🏆 {names[g.s]} · {cards[g.id]?.name}{" "}
               {g.id === 22
                 ? Math.round(g.progress * 100) + "%"
                 : g.progress + "/" + g.target}
+              {g.id === 21 && (
+                <small>Взятие с перевесом 4 фигуры = победа</small>
+              )}
               <progress max={g.target} value={g.progress} />
             </div>
           ))}
@@ -386,7 +423,8 @@ export function Table({
               (frequency
                 ? "Событие через " +
                   (frequency - ((m.ply ?? 0) % frequency)) +
-                  " ход."
+                  " " +
+                  movesWord(frequency - ((m.ply ?? 0) % frequency))
                 : "Без событий")}
           </div>
         )}
@@ -464,7 +502,7 @@ export function Table({
                           : "Сделайте ход")
                       : hand.length
                         ? "Бросьте карту на доску в любой момент."
-                        : "До следующего раунда новых карт нет."
+                        : "В руке нет карт."
                   : (!code ? names[s] + " · " : "") +
                     "«Готов» тратит остаток очков на карты. Можно сберечь очки."}
             </p>
@@ -494,7 +532,13 @@ export function Table({
               m.dead
                 .filter((f) => f.s === s && f.mods.includes("revive"))
                 .map((f) => (
-                  <button key={f.id} onClick={() => rev(f.id)}>
+                  <button
+                    key={f.id}
+                    onClick={() => {
+                      reset();
+                      rev(f.id);
+                    }}
+                  >
                     Вернуть ·{" "}
                     {
                       (
@@ -510,10 +554,36 @@ export function Table({
                     }
                   </button>
                 ))}
-            {revive && <p>Выберите свободную клетку в своих трёх рядах</p>}
+            {revive && (
+              <p>
+                {squares.length
+                  ? "Нажмите на отмеченную клетку для возвращения"
+                  : "Сейчас нет допустимых клеток для возвращения"}
+              </p>
+            )}
           </>
         )}
         {error && <p className="error">{error}</p>}
+        {card === 4 && (
+          <div className="axis">
+            {(["width", "height"] as const).map((axis) => (
+              <button
+                key={axis}
+                aria-pressed={preview?.axis === axis}
+                onClick={() =>
+                  test({
+                    type: "card",
+                    index: idx,
+                    board: shop ? 0 : world,
+                    axis,
+                  })
+                }
+              >
+                {axis === "width" ? "↔ В ширину" : "↕ В высоту"}
+              </button>
+            ))}
+          </div>
+        )}
         {preview && (
           <button className="teal" onClick={() => run(preview)}>
             Применить
@@ -565,6 +635,35 @@ export function Table({
             Сдать раунд
           </button>
         )}
+        {end && (
+          <div className="result">
+            <div className="panel">
+              <small>
+                {m.phase === "over" ? "МАТЧ ЗАВЕРШЁН" : "РАУНД " + m.round}
+              </small>
+              <h2>
+                {m.winner == null
+                  ? "Ничья"
+                  : code
+                    ? m.winner === s
+                      ? "Победа"
+                      : "Поражение"
+                    : "Победа · " + names[m.winner]}
+              </h2>
+              <p>{m.reason}</p>
+              <h2>
+                {m.players[0].score} : {m.players[1].score}
+              </h2>
+              <button
+                onClick={() =>
+                  m.phase === "end" ? run({ type: "next" }) : leave()
+                }
+              >
+                {m.phase === "end" ? "Следующий раунд" : "В меню"}
+              </button>
+            </div>
+          </div>
+        )}
       </section>
       {reveal !== undefined && (
         <div
@@ -572,25 +671,20 @@ export function Table({
           onClick={() => flip(undefined)}
         >
           <Dust r={cards[reveal].rarity} />
-          <motion.div
-            className="deck"
-            style={{ position: "absolute", width: "min(34vh,62vw)" }}
-            initial={{ scaleX: 1, rotate: 8 }}
-            animate={{ scaleX: 0, rotate: 0 }}
-            transition={{ duration: 0.32 }}
-          >
-            <span>✧</span>
-          </motion.div>
-          <motion.div
-            className="reveal"
-            initial={{ scaleX: 0, rotate: -12 }}
-            animate={{ scaleX: 1, rotate: 0 }}
-            transition={{ duration: 0.42, delay: 0.32 }}
-          >
-            <Card id={reveal} />
+          <div className="reveal purchase">
+            <div className="flipScene">
+              <div className="flipBody">
+                <div className="deck buying">
+                  <span>✧</span>
+                </div>
+                <div className="faceUp">
+                  <Card id={reveal} />
+                </div>
+              </div>
+            </div>
             <p>{cards[reveal].desc}</p>
             <button>В руку</button>
-          </motion.div>
+          </div>
         </div>
       )}
       {promote && (
@@ -614,36 +708,6 @@ export function Table({
             <h2>Сдать раунд?</h2>
             <button onClick={() => run({ type: "resign" })}>Сдаться</button>
             <button onClick={reset}>Продолжить</button>
-          </div>
-        </div>
-      )}
-      {end && (
-        <div className="shade">
-          <Dust r={m.phase === "over" ? 4 : 2} />
-          <div className="panel">
-            <small>
-              {m.phase === "over" ? "МАТЧ ЗАВЕРШЁН" : "РАУНД " + m.round}
-            </small>
-            <h2>
-              {m.winner == null
-                ? "Ничья"
-                : code
-                  ? m.winner === s
-                    ? "Победа"
-                    : "Поражение"
-                  : "Победа · " + names[m.winner]}
-            </h2>
-            <p>{m.reason}</p>
-            <h2>
-              {m.players[0].score} : {m.players[1].score}
-            </h2>
-            <button
-              onClick={() =>
-                m.phase === "end" ? run({ type: "next" }) : leave()
-              }
-            >
-              {m.phase === "end" ? "Следующий раунд" : "В меню"}
-            </button>
           </div>
         </div>
       )}

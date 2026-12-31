@@ -55,12 +55,43 @@ export function Board({
   const gesture = useRef<Gesture | null>(null);
   const [drag, setDrag] = useState<{ id: string; x: number; y: number }>();
   const [hover, setHover] = useState<string>();
-  const checked = check(pos, pos.turn);
+  const checked = pos.inCheck || check(pos, pos.turn);
+  type Mark = { from: number; to: number };
+  const [marks, mark] = useState<Mark[]>([]);
+  const [draw, stroke] = useState<Mark>();
+  const pen = useRef<{ from: number; pointer: number } | undefined>(undefined);
+  function point(e: PointerEvent) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.floor(((e.clientX - rect.left) * w) / rect.width),
+      y = Math.floor(((e.clientY - rect.top) * h) / rect.height);
+    return x < 0 || x >= w || y < 0 || y >= h ? -1 : y * w + x;
+  }
+  function toggle(to: number) {
+    const from = pen.current!.from;
+    if (to >= 0)
+      mark((list) =>
+        list.some((v) => v.from === from && v.to === to)
+          ? list.filter((v) => v.from !== from || v.to !== to)
+          : [...list, { from, to }],
+      );
+    pen.current = undefined;
+    stroke(undefined);
+  }
+
   const col = (x: number) => (side ? w - 1 - x : x);
   const row = (y: number) => (side ? h - 1 - y : y);
   const step = "min(90cqw / " + w + ",90cqh / " + h + ")";
   function down(e: PointerEvent<HTMLDivElement>, x: number, y: number) {
+    if (e.button === 2) {
+      e.preventDefault();
+      const from = row(y) * w + col(x);
+      pen.current = { from, pointer: e.pointerId };
+      stroke({ from, to: from });
+      e.currentTarget.setPointerCapture(e.pointerId);
+      return;
+    }
     if (!e.isPrimary || e.button !== 0) return;
+    mark([]);
     const piece = pieces.find((p) => p.x === x && p.y === y);
     if (piece && piece.t !== "z" && piece.s === draggableSide) {
       gesture.current = {
@@ -80,6 +111,11 @@ export function Board({
     if (!piece || piece.id !== selected) onCell(x, y);
   }
   function move(e: PointerEvent) {
+    if (pen.current?.pointer === e.pointerId) {
+      const to = point(e);
+      if (to >= 0) stroke({ from: pen.current.from, to });
+      return;
+    }
     const g = gesture.current;
     if (!g || g.pointer !== e.pointerId) return;
     const x = e.clientX - g.startX,
@@ -87,11 +123,17 @@ export function Board({
     if (Math.hypot(x, y) > 4 || drag) setDrag({ id: g.id, x, y });
   }
   function cancel() {
+    pen.current = undefined;
+    stroke(undefined);
     gesture.current = null;
     setDrag(undefined);
     setHover(undefined);
   }
   function up(e: PointerEvent) {
+    if (pen.current?.pointer === e.pointerId) {
+      toggle(point(e));
+      return;
+    }
     const g = gesture.current;
     if (!g || g.pointer !== e.pointerId) return;
     const dest = document
@@ -113,6 +155,7 @@ export function Board({
           width: "calc(" + step + " * " + w + ")",
           height: "calc(" + step + " * " + h + ")",
         }}
+        onContextMenu={(e) => e.preventDefault()}
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={cancel}
@@ -158,7 +201,9 @@ export function Board({
             const alert = v?.t === "k" && v.s === pos.turn && checked;
             const text = v
               ? [
-                  names[v.t],
+                  v.frozen
+                    ? "Зомби спит · осталось ходов " + v.frozen
+                    : names[v.t],
                   ...(v.t === "a"
                     ? [
                         v.high
@@ -202,7 +247,10 @@ export function Board({
                 }}
               >
                 {pos.portals?.includes(y * w + x) && (
-                  <i className="gate" title="Портал" />
+                  <i
+                    className="gate"
+                    title="Переход на парную клетку за тот же ход"
+                  />
                 )}
                 {pos.anomaly === y * w + x && (
                   <i className="morph-zone" title="Аномалия превращения">
@@ -268,6 +316,53 @@ export function Board({
               fill="#ffe5af"
             />
           ))}
+        </svg>
+        <svg
+          aria-hidden="true"
+          className="plans"
+          viewBox={"0 0 " + w + " " + h}
+        >
+          {[...marks, ...(draw ? [draw] : [])].map(({ from, to }, i) => {
+            const x = (from % w) + 0.5,
+              y = Math.floor(from / w) + 0.5,
+              dx = (to % w) + 0.5 - x,
+              dy = Math.floor(to / w) + 0.5 - y,
+              l = Math.hypot(dx, dy);
+            return l === 0 ? (
+              <circle
+                key={i}
+                cx={x}
+                cy={y}
+                r=".414"
+                strokeWidth=".085"
+                stroke="currentColor"
+                fill="none"
+              />
+            ) : (
+              <path
+                key={i}
+                transform={
+                  "translate(" +
+                  x +
+                  " " +
+                  y +
+                  ") rotate(" +
+                  (Math.atan2(dy, dx) * 180) / Math.PI +
+                  ")"
+                }
+                d={
+                  "M0 -.075 H" +
+                  (l - 0.4) +
+                  " V-.22 L" +
+                  l +
+                  " 0 L" +
+                  (l - 0.4) +
+                  " .22 V.075 H0Z"
+                }
+                fill="currentColor"
+              />
+            );
+          })}
         </svg>
         <AnimatePresence initial={false}>
           {pieces.map((p) => {
@@ -348,7 +443,10 @@ export function Board({
                           {p.high ? "Вниз" : "Вверх"}
                         </span>
                       )}
-                    {p.mods.length > 0 && <i className="sigil" />}
+                    {(p.mods.length > 0 || p.enhanced) && (
+                      <i className="sigil" aria-label="Улучшенная фигура" />
+                    )}
+                    {!!p.frozen && <span className="ice">{p.frozen}</span>}
                   </div>
                 </div>
               </motion.div>

@@ -731,3 +731,473 @@ main .panel.settings > p:last-of-type {
   font-size: 14px;
   line-height: 1.4;
 }
+main,
+.table,
+.table .profile,
+.table .profile time,
+main .panel,
+.table .right strong,
+.table .card strong {
+  font-family: Inter, "DejaVu Sans", system-ui, sans-serif;
+}
+.table .profile {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  border-radius: 18px;
+  align-items: center;
+  row-gap: 2px;
+  padding: 8px;
+}
+.table .profile time {
+  grid-area: 1/3/3;
+  align-self: center;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  font-size: clamp(13px, 1.37vw, 22px);
+  font-variant-numeric: tabular-nums;
+  color: #f6f7f8;
+  line-height: 1.3;
+}
+.table .profile.active time {
+  color: #ffcd87;
+}
+.table .profile time.urgent {
+  color: #ff887b;
+}
+.table .profile .name {
+  min-width: 0;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+.table .profile small,
+.table .profile .mind {
+  grid-column: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+  font: 500 clamp(10px, 0.91vw, 14px)/1.25 system-ui;
+}
+.table .profile:has(.mind) small {
+  display: none;
+}
+.table .profile .taken {
+  grid-column: 1/-1;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.table .right {
+  min-width: 0;
+  box-sizing: border-box;
+  padding-inline: clamp(9px, 1.35vw, 24px);
+  scrollbar-gutter: stable both-edges;
+}
+.table .right .hand {
+  width: 100%;
+  container-type: inline-size;
+  isolation: isolate;
+}
+.table .right .hand.dragging {
+  isolation: auto;
+  z-index: 88;
+}
+main .table .right .hand .card {
+  width: min(30cqw, 15.5vh);
+  margin: 0;
+  outline-offset: -4px;
+}
+main .table .card strong {
+  font-family: inherit;
+  font-size: 10.7cqw;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 4% 3%;
+  min-height: 17%;
+}
+main .table .card small {
+  font-size: 9cqw;
+  display: block;
+  letter-spacing: 0;
+}
+main .table .card b {
+  line-height: 1;
+  font-size: 8cqw;
+}
+main .table .card.law,
+main .table .card.victory {
+  border-color: #51e0ee;
+  background: #0d2732;
+  box-shadow:
+    0 4px 14px #061f2c66,
+    0 0 10px #52effa69;
+}
+main .table .card.victory {
+  border-color: #ffbd49;
+  background: #39210e;
+  box-shadow:
+    0 4px 14px #46260455,
+    0 0 9px #ffab35aa;
+}
+main .table .card:is(.law, .victory) strong {
+  background: none;
+  border: 0;
+  font-size: 10cqw;
+}
+main .table .card.victory small {
+  color: #ffce6a;
+  font-weight: bold;
+}
+main .table .card:is(.law, .victory) b {
+  display: none;
+}
+main .table .card.law small {
+  color: #7ff9ff;
+}
+main .table .right .axis {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+}
+main .table .axis button {
+  flex: 1;
+  font-size: 14px;
+  padding: 9px 2px;
+}
+main .table .axis button[aria-pressed="true"] {
+  color: #171717;
+  background: #ffbd70;
+}
+.table .right .result,
+.table .right .result .panel {
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.table .right .result .panel {
+  padding-block: 16px;
+}
+.worldStats small {
+  display: block;
+  color: #7e3c00;
+}
+.table .right .worldStats > div {
+  background: #fff9;
+  border-radius: 12px;
+  padding: 6px;
+}
+.tools button {
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+main .jukebox > button {
+  padding: 6px;
+  font-size: 13px;
+}
+main .jukebox > button:disabled {
+  display: none;
+}
+.plans {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 15;
+  color: #008460;
+  opacity: 0.77;
+  filter: drop-shadow(0 1px 1px #fff7);
+}
+.board .unit .sigil,
+.board .unit .ice {
+  position: absolute;
+  z-index: 2;
+  right: 4%;
+  top: 4%;
+  width: 24%;
+  height: 28%;
+  border: 0;
+  transform: none;
+  box-shadow: none;
+  background: conic-gradient(
+    from 40deg,
+    #20ffff,
+    #0075d7,
+    #111956,
+    #0dffff,
+    #fff,
+    #0ac4ec
+  );
+  clip-path: polygon(50% 0, 100% 44%, 50% 100%, 0 44%);
+  animation: gem 0.5s ease-out;
+}
+.board .unit .ice {
+  clip-path: none;
+  border-radius: 45%;
+  background: #062743;
+  color: #96faff;
+  font: 700 1.9cqmin/1 Arial;
+  display: grid;
+  place-items: center;
+}
+.board .gate {
+  inset: 13% 8%;
+  border: 1px solid #bcffff;
+  background: radial-gradient(
+    ellipse,
+    #081426 22%,
+    #192458 44%,
+    #16abcb 59%,
+    #bcffff 68%,
+    #277593 74%
+  );
+  box-shadow:
+    0 0 8px #26faffaa,
+    inset 0 0 8px #050b31;
+  animation: gate-appear 0.6s both;
+}
+.board .gate:before,
+.board .gate:after {
+  content: "";
+  position: absolute;
+  inset: 9%;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: white;
+  border-bottom-color: #5cedee;
+  animation: gate-swirl 2.8s infinite linear;
+}
+.board .gate:after {
+  inset: 24%;
+  animation-direction: reverse;
+  animation-duration: 1.8s;
+}
+.board .tile.available:has(.gate):after {
+  inset: 0;
+  border: 3px solid #ffad36;
+  border-radius: 14%;
+  background: none;
+}
+.board .tile.recent:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: impact 0.68s ease-out forwards;
+  border-radius: 50%;
+  border: 3px solid #ffbf72;
+}
+.table .shade:has(.purchase) {
+  perspective: 1100px;
+}
+.table .purchase,
+.table .buying {
+  backface-visibility: hidden;
+  transform-origin: center;
+}
+.table .purchase .card {
+  animation: none;
+}
+.table .purchase p {
+  font-family: system-ui;
+  font-size: 16px;
+  color: #fff;
+}
+@keyframes impact {
+  from {
+    opacity: 1;
+    scale: 0.35;
+  }
+  to {
+    opacity: 0;
+    scale: 1.32;
+  }
+}
+@keyframes gem {
+  from {
+    scale: 2;
+    filter: brightness(3);
+  }
+}
+@media (max-width: 760px), (max-aspect-ratio: 11/10) {
+  .table .right {
+    scrollbar-gutter: auto;
+    max-width: 96vw;
+  }
+  .table .profile .name {
+    font-size: 13px;
+  }
+  .table .profile time {
+    padding: 2px 6px;
+    font-size: 13px;
+  }
+  .table .profile {
+    padding: 4px;
+  }
+  .table .right .hand {
+    height: 140px;
+  }
+  main .table .right .hand .card {
+    width: min(28cqw, 79px);
+  }
+  .table .right .hand:has(.deck) {
+    height: 86px;
+  }
+  .table .right .hand.empty {
+    height: auto;
+  }
+  .table .right h2 {
+    line-height: 1.1;
+  }
+  .table .right p {
+    font-size: 13px;
+  }
+}
+.table .profile > .name {
+  grid-row: 1;
+}
+.table .profile > small,
+.table .profile > .mind {
+  grid-row: 2;
+}
+.table .profile > .taken {
+  grid-row: 3;
+  margin: 0 4px;
+}
+.table .profile > .taken .sculpted {
+  margin-right: -0.45vh;
+}
+.table .profile time {
+  font:
+    600 clamp(14px, 1.42vw, 23px)/1.2 Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  padding: 0.32em 0.58em;
+}
+.table .profile > .name {
+  font-weight: 550;
+  font-family: Arial, sans-serif;
+}
+.table .right .result {
+  animation: resultIn 0.54s ease-out both;
+}
+@keyframes resultIn {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+.flipScene {
+  perspective: 1100px;
+  width: min(32vh, 61vw);
+  aspect-ratio: 0.64;
+}
+.flipBody {
+  height: 100%;
+  width: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  animation: unseal 0.84s cubic-bezier(0.21, 0.72, 0.26, 1) both;
+}
+main .flipBody .buying,
+.flipBody .faceUp {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  transform: rotateY(0);
+  pointer-events: none;
+}
+main .flipBody .buying {
+  box-shadow: 0 14px 40px #10101780;
+}
+.flipBody .faceUp {
+  transform: rotateY(180deg);
+}
+main .flipBody .faceUp .card {
+  height: 100%;
+  width: 100%;
+}
+.flipBody .faceUp:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: 12px;
+  background: linear-gradient(
+      115deg,
+      transparent 40%,
+      #fff7 50%,
+      transparent 60%
+    )
+    100% 0/300% 100%;
+  animation: glint 0.78s 0.37s both;
+}
+.purchase p,
+.purchase button {
+  animation: resultIn 0.3s 0.46s both;
+}
+@keyframes unseal {
+  0% {
+    transform: translateY(24px) rotateZ(-8deg) scale(0.7);
+  }
+  25% {
+    transform: rotateY(15deg) scale(0.95);
+  }
+  80% {
+    transform: rotateY(187deg) scale(1.035);
+  }
+  100% {
+    transform: rotateY(180deg);
+  }
+}
+@keyframes glint {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+.board .unit .sigil {
+  right: 1%;
+  top: 3%;
+  width: 21%;
+  height: 25%;
+}
+.board .gate:after {
+  box-shadow: inset 0 0 7px #56e9ff;
+}
+@media (max-width: 760px), (max-aspect-ratio: 11/10) {
+  .table .profile time {
+    font-size: 14px;
+  }
+  .table .profile > .taken {
+    max-height: 3.5vh;
+    flex-wrap: nowrap;
+    justify-content: center;
+  }
+  .table .profile > .taken .sculpted {
+    width: min(2.7vh, 5vw);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flipBody,
+  .purchase button,
+  .purchase p,
+  .flipBody .faceUp:after {
+    animation: none;
+  }
+  .flipBody {
+    transform: rotateY(180deg);
+  }
+  .board .gate:after,
+  .board .gate:before {
+    animation: none;
+  }
+}

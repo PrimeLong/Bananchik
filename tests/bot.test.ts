@@ -74,7 +74,7 @@ test("Bot uses portal to reach far rank", () => {
   m.pos.pieces = m.pos.pieces.filter((f) =>
     ["0k4", "1k4", "0n1", "1r7"].includes(f.id),
   );
-  m.pos.portals = [57, 2];
+  m.pos.portals = [42, 2];
   m.goals = [{ id: 22, s: 0, progress: 0, target: 1 }];
   const a = decide(publicState(m, 0), 0, [])!;
   assert.equal(a.x, 2);

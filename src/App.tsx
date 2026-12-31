@@ -25,6 +25,9 @@ import {
   playMusic,
   skipMusic,
   pauseMusic,
+  dislike,
+  blocked,
+  restoreTracks,
 } from "./audio";
 import "./style.css";
 const room = new URLSearchParams(location.search).get("room") || "";
@@ -38,7 +41,7 @@ const local = (state = create(), side: Side = 0): Snapshot => ({
 });
 function App() {
   const statusMusic = useSyncExternalStore(subscribeMusic, musicState);
-  const track = Math.floor(statusMusic / 2),
+  const track = Math.floor((statusMusic % 100) / 2),
     paused = Boolean(statusMusic % 2);
   const [music, setMusic] = useState(Number(localStorage.music ?? 0.72));
   const [game, set] = useState<Snapshot>(),
@@ -60,6 +63,7 @@ function App() {
       !game ||
       game.code ||
       game.state.phase !== "play" ||
+      (game.state.config && game.state.config.color !== game.state.pos.turn) ||
       !game.state.clock ||
       !game.state.since
     )
@@ -132,7 +136,18 @@ function App() {
   }
   return (
     <main onPointerDown={unlock}>
-      <Backdrop />
+      <Backdrop
+        dead={
+          game && !veil && !setup
+            ? game.state.dead.filter(
+                (f) =>
+                  ((!game.code && !game.state.config) || f.s !== game.side) &&
+                  f.t !== "z" &&
+                  !f.infected,
+              )
+            : []
+        }
+      />
       <div className="tools">
         <button
           aria-label="Следующий трек"
@@ -142,7 +157,25 @@ function App() {
           ▶ǀ
         </button>
         <button title="Звук" onClick={() => change(vol ? 0 : 0.45)}>
-          {vol ? "◖))" : "×"}
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+          >
+            <path d="M3 9H7L12 5V19L7 15H3Z" />
+            <path
+              d={
+                vol
+                  ? "M16 9Q19 12 16 15 M19 5Q25 12 19 19"
+                  : "M16 9L22 15M16 15L22 9"
+              }
+            />
+          </svg>
         </button>
         <button title="Настройки" onClick={() => toggle(true)}>
           ⚙
@@ -265,11 +298,14 @@ function App() {
                 value={track}
                 onChange={(e) => playMusic(Number(e.target.value))}
               >
-                {tracks.map(([name, genre], i) => (
-                  <option value={i} key={name}>
-                    {name} — {genre}
-                  </option>
-                ))}
+                {tracks.map(
+                  ([name, genre], i) =>
+                    !blocked.has(i) && (
+                      <option value={i} key={name}>
+                        {name} — {genre}
+                      </option>
+                    ),
+                )}
               </select>
               <div>
                 <button
@@ -288,6 +324,17 @@ function App() {
                   ▶ǀ
                 </button>
               </div>
+              <button
+                disabled={blocked.size === tracks.length - 1}
+                onClick={dislike}
+              >
+                Не нравится · пропускать
+              </button>
+              {blocked.size > 0 && (
+                <button onClick={restoreTracks}>
+                  Вернуть скрытые треки ({blocked.size})
+                </button>
+              )}
             </div>
             <p>Громкость · {Math.round(vol * 100)}%</p>
             <input
@@ -316,8 +363,9 @@ function App() {
               До {game?.state.config?.wins ?? wins} побед · прибавка 3 секунды
               за ход. Карты сохраняются между раундами. Можно сохранить очки или
               потратить их на карты. Бросьте карту на фигуру или клетку даже во
-              время хода соперника. В бою эффект действует до конца раунда.
-              Каждые 10 ходов происходит событие.
+              время хода соперника. В бою эффект действует до конца раунда. ПКМ
+              — отметить клетку. Протяните правой кнопкой, чтобы нарисовать
+              стрелку. Левый клик убирает пометки.
             </p>
             {game && <button onClick={leave}>Главное меню</button>}
             <button onClick={() => toggle(false)}>Вернуться</button>

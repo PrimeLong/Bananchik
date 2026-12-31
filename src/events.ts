@@ -1,4 +1,5 @@
 import { check, legalMoves, outcome, key } from "./engine.ts";
+import { cards, draw } from "./cards.ts";
 import { maxHoles } from "./balance.ts";
 import type { Match, Piece, Position } from "./types.ts";
 
@@ -45,6 +46,7 @@ function hunt(m: Match, z: Piece) {
     for (const v of victims) {
       if (distance(z, v) > 1) break;
       const infected: Piece = {
+        frozen: 2,
         id: "infection-" + m.ply + "-" + v.id,
         t: "z",
         s: 0,
@@ -59,7 +61,7 @@ function hunt(m: Match, z: Piece) {
         ep: p.ep?.id === v.id ? undefined : p.ep,
       };
       if (!safe(p, next)) continue;
-      m.dead.push(v);
+      m.dead.push({ ...v, infected: true });
       m.pos = next;
       return label(p, v);
     }
@@ -87,8 +89,17 @@ function hunt(m: Match, z: Piece) {
 
 function occurrence(m: Match, random: () => number) {
   const p = m.pos;
+  const disabled = m.config?.disabled ?? [];
+  const roll = random();
+  if (roll >= 5 / 6 && disabled.length < cards.length) {
+    const s = random() < 0.5 ? 0 : 1;
+    m.players[s].hand.push(draw(random, disabled));
+    return (
+      "Подарок · " + (s ? "Чёрные" : "Белые") + " получают случайную карту"
+    );
+  }
   const kinds = ["hole", "portal", "zombie", "anomaly", "pawns"];
-  const first = Math.floor(random() * kinds.length);
+  const first = Math.floor(roll * (disabled.length < cards.length ? 6 : 5));
   const cells = Array.from({ length: p.w * p.h }, (_, i) => ({
     x: i % p.w,
     y: Math.floor(i / p.w),
@@ -143,11 +154,11 @@ function occurrence(m: Match, random: () => number) {
         m.pos = next;
         return "Разлом · клетка " + square + " исчезла";
       }
-      const z: Piece = { ...c, t: "z", s: 0, id, mods: [] };
+      const z: Piece = { frozen: 2, ...c, t: "z", s: 0, id, mods: [] };
       const next = { ...p, pieces: [...p.pieces, z] };
       if (!safe(p, next)) continue;
       m.pos = next;
-      return "Вторжение · зомби на " + square;
+      return "Вторжение · зомби на " + square + " · сон на 2 хода";
     }
   }
   return "Затишье · нет безопасных клеток";
@@ -174,8 +185,16 @@ export function advance(
   )
     return;
   const events: string[] = [];
-  // Only the original zombies act. Newborns wait for the next half-move.
-  const infected = zombies.map((z) => hunt(m, z)).filter(Boolean);
+  // Each newborn waits for one move from both sides before hunting.
+  const infected = zombies
+    .map((z) => {
+      if (z.frozen) {
+        z.frozen--;
+        return;
+      }
+      return hunt(m, z);
+    })
+    .filter(Boolean);
   if (infected.length) events.push("Заражение · " + infected.join(", "));
   if (scheduled) events.push(occurrence(m, random));
   if (events.length) m.event = events.join(" • ");

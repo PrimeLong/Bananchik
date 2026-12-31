@@ -1,13 +1,15 @@
 import { useRef, useEffect, useState } from "react";
-import type { Match, Side } from "./types";
-export function Backdrop() {
+import type { Match, Side, Piece } from "./types";
+export function Backdrop({ dead }: { dead: Piece[] }) {
+  const pieces = useRef(dead);
+  pieces.current = dead;
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let active = true,
       stop: (() => void) | undefined;
     import("./sculpt")
       .then(({ mount }) => {
-        if (active && ref.current) stop = mount(ref.current);
+        if (active && ref.current) stop = mount(ref.current, pieces);
       })
       .catch(() => {
         /* Static studio remains on devices without WebGL. */
@@ -17,7 +19,14 @@ export function Backdrop() {
       stop?.();
     };
   }, []);
-  return <div aria-hidden="true" className="backdrop" ref={ref} />;
+  return (
+    <div
+      aria-hidden="true"
+      data-captures={dead.length}
+      className="backdrop"
+      ref={ref}
+    />
+  );
 }
 type Notice = { id: number; event?: string };
 export function Signals({ m, foe }: { m: Match; foe: Side }) {

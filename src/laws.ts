@@ -1,5 +1,5 @@
 import type { Action, Match, Piece, Side, Position } from "./types.ts";
-import { applyMove, legalMoves, key, check } from "./engine.ts";
+import { applyMove, legalMoves, key, check, gate } from "./engine.ts";
 
 export function split(m: Match) {
   const p = structuredClone(m.pos);
@@ -72,7 +72,11 @@ export function allowed(m: Match, s: Side, a: Action): boolean {
     if (active(m, 26) && last.count % 3 === 2 && last.t === v.t) return true;
     if (active(m, 25) && last.capture && x !== undefined && y !== undefined) {
       return (
-        p!.pieces.some((t) => t.x === x && t.y === y && t !== v) ||
+        p!.pieces.some(
+          (t) =>
+            t !== v &&
+            ((t.x === x && t.y === y) || gate(p!, x, y) === t.x + p!.w * t.y),
+        ) ||
         (v.t === "p" &&
           p!.ep?.x === x &&
           p!.ep.rows.includes(y) &&

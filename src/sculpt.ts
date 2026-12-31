@@ -7,7 +7,7 @@ export function sculpture(p: Pick<Piece, "t" | "s">, matcap?: T.Texture) {
   const mat = matcap
     ? new T.MeshMatcapMaterial({ matcap })
     : new T.MeshStandardMaterial({
-        color: p.s ? 0x343337 : 0xffedd1,
+        color: p.s ? 0x232938 : 0xf3e3c9,
         metalness: p.s ? 0.46 : 0.12,
         roughness: p.s ? 0.32 : 0.29,
       });
@@ -121,6 +121,41 @@ export function sculpture(p: Pick<Piece, "t" | "s">, matcap?: T.Texture) {
     [0.271, 0.375],
     [0.25, 0.397],
   ];
+  const trim = new T.MeshStandardMaterial({
+    color: p.s ? 0xe4ab58 : 0xad6522,
+    metalness: 0.72,
+    roughness: 0.28,
+  });
+  function band(r: number, y: number, d = 0.026) {
+    const ring = add(new T.TorusGeometry(r, d, 12, 72), y, 0, 0, trim);
+    ring.rotation.x = Math.PI / 2;
+  }
+  band(0.633, -0.806, 0.035);
+  band(0.506, -0.578, 0.024);
+  if (p.t !== "n")
+    band(p.t === "r" ? 0.392 : 0.356, p.t === "r" ? 0.407 : 0.326);
+  if (p.t === "b") {
+    turned([...base, ...stem, [0, 0.397]]);
+    const mitre = new T.Shape();
+    mitre.moveTo(-0.225, 0.38);
+    mitre.bezierCurveTo(-0.58, 0.7, -0.2, 1.01, 0, 1.28);
+    mitre.lineTo(0.18, 1.06);
+    mitre.lineTo(-0.105, 0.64);
+    mitre.lineTo(0.014, 0.64);
+    mitre.lineTo(0.264, 0.947);
+    mitre.bezierCurveTo(0.46, 0.71, 0.376, 0.55, 0.225, 0.38);
+    mitre.closePath();
+    const g = new T.ExtrudeGeometry(mitre, {
+      depth: 0.23,
+      bevelSegments: 6,
+      bevelSize: 0.022,
+      bevelThickness: 0.07,
+      curveSegments: 32,
+    });
+    add(g, 0, 0, -0.115);
+    band(0.28, 0.404, 0.032);
+    return group;
+  }
   if (p.t === "r") {
     turned(
       [
@@ -145,30 +180,16 @@ export function sculpture(p: Pick<Piece, "t" | "s">, matcap?: T.Texture) {
     );
     return group;
   }
-  if (p.t === "b" || p.t === "p" || p.t === "z") {
+  if (p.t === "p" || p.t === "z") {
     turned([
       ...base,
       ...stem,
-      ...(p.t === "b"
-        ? [
-            [0.298, 0.46],
-            [0.36, 0.592],
-            [0.345, 0.749],
-            [0.281, 0.882],
-            [0.152, 1.007],
-            [0.06, 1.064],
-            [0.075, 1.11],
-            [0.055, 1.167],
-            [0, 1.185],
-          ]
-        : [
-            [0.335, 0.485],
-            [0.399, 0.65],
-            [0.378, 0.826],
-            [0.29, 0.953],
-            [0.163, 1.035],
-            [0, 1.07],
-          ]),
+      [0.33, 0.47],
+      [0.417, 0.65],
+      [0.39, 0.83],
+      [0.29, 0.96],
+      [0.163, 1.035],
+      [0, 1.07],
     ]);
     return group;
   }
@@ -259,23 +280,37 @@ export function sculpture(p: Pick<Piece, "t" | "s">, matcap?: T.Texture) {
     field.update();
     add(field.geometry, 0.28);
   } else if (p.t === "k") {
-    ball(0.385, 0.61).scale.y = 0.74;
+    ball(0.405, 0.61).scale.y = 0.72;
+    band(0.39, 0.6, 0.021);
     add(new RoundedBoxGeometry(0.13, 0.5, 0.12, 4, 0.019), 1);
-    add(new RoundedBoxGeometry(0.4, 0.13, 0.12, 4, 0.019), 1.06);
+    add(new RoundedBoxGeometry(0.5, 0.13, 0.12, 4, 0.019), 1.06);
   } else if (p.t === "q") {
     turned([
       [0, 0.37],
-      [0.28, 0.37],
-      [0.41, 0.72],
-      [0.45, 0.83],
-      [0.32, 0.83],
-      [0, 0.64],
+      [0.25, 0.37],
+      [0.36, 0.64],
+      [0.38, 0.7],
+      [0, 0.71],
     ]);
-    for (let j = 0; j < 9; j++) {
-      let a = (j * 6.283) / 9;
-      ball(0.072, 0.86, 0.385 * Math.sin(a), 0.385 * Math.cos(a));
+    for (let j = 0; j < 7; j++) {
+      const a = (j * 2 * Math.PI) / 7;
+      const root = new T.Group();
+      root.rotation.y = a;
+      const tooth = new T.Mesh(new T.ConeGeometry(0.153, 0.49, 12), mat);
+      tooth.rotation.x = 0.37;
+      tooth.position.set(0, 0.802, 0.393);
+      root.add(tooth);
+      group.add(root);
+      add(
+        new T.SphereGeometry(0.058, 20, 16),
+        1.033,
+        0.48 * Math.sin(a),
+        0.48 * Math.cos(a),
+        trim,
+      );
     }
-    ball(0.18, 0.86);
+    band(0.364, 0.657);
+    ball(0.17, 0.82);
   } else if (p.t === "a") {
     add(new T.OctahedronGeometry(0.44), 0.78).scale.y = 1.35;
   }
@@ -312,7 +347,7 @@ export function studio(renderer: T.WebGLRenderer) {
   );
   return env;
 }
-export function mount(node: HTMLElement) {
+export function mount(node: HTMLElement, pieces: { current: Piece[] }) {
   const renderer = new T.WebGLRenderer({
     alpha: true,
     antialias: true,
@@ -335,11 +370,35 @@ export function mount(node: HTMLElement) {
   });
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
   camera.position.z = 9;
-  const models = ["r", "p", "b"].map((t, i) => {
-    const g = sculpture({ t, s: i === 2 ? 0 : 1 }, maps[i === 2 ? 0 : 1]);
-    scene.add(g);
-    return g;
-  });
+  const models = new Map<string, T.Group>();
+  const templates = new Map<string, T.Group>();
+  let signature = "";
+  function sync() {
+    const list = pieces.current;
+    const next = list.map((f) => f.id + f.t + f.s).join("|");
+    if (next === signature) return;
+    signature = next;
+    for (const g of models.values()) scene.remove(g);
+    models.clear();
+    list.forEach((f, i) => {
+      const key = f.t + f.s;
+      let template = templates.get(key);
+      if (!template) {
+        template = sculpture(f, maps[f.s]);
+        templates.set(key, template);
+        template.traverse((o) => {
+          if (o instanceof T.Mesh && o.material.isMeshStandardMaterial)
+            o.material = new T.MeshMatcapMaterial({
+              matcap: maps[0],
+              color: 0xe6a458,
+            });
+        });
+      }
+      const g = template.clone();
+      models.set(f.id, g);
+      scene.add(g);
+    });
+  }
   node.append(renderer.domElement);
   let frame = 0,
     last = -100;
@@ -377,27 +436,47 @@ export function mount(node: HTMLElement) {
     frame = requestAnimationFrame(render);
     if (document.hidden || now - last < (software ? 120 : 40) || !w || !h)
       return;
-    if (reduced.matches && last > 0) return;
+    const before = signature;
+    sync();
+    if (before === signature && last > 0 && (reduced.matches || !models.size))
+      return;
     last = now;
     const t = reduced.matches ? 0 : now * 0.001;
     x += (dx - x) * 0.11;
     y += (dy - y) * 0.11;
     const aspect = w / h;
-    models.forEach((g, i) => {
-      const scale = [0.38, 0.165, 0.29][i] * Math.min(1, aspect / 1.65);
-      g.scale.setScalar(scale);
-      g.position.set(
-        [-0.756, 0.874, -0.96][i] * aspect + x * 0.07 * (i + 1),
-        [0.09, 0.73, -0.69][i] + 0.037 * Math.sin(t * 0.65 + i) - y * 0.08,
-        0,
-      );
-      g.rotation.set(
-        -0.18 + 0.075 * Math.sin(t * 0.4 + i) + y * 0.26,
-        t * (0.24 + i * 0.04) + x * 1.25 + i,
-        [-0.29, 0.43, 0.57][i] + 0.08 * Math.sin(t * 0.55 + i),
-        "ZXY",
-      );
-    });
+    const columns = Math.min(4, Math.ceil(models.size / 4));
+    Array.from(models.values())
+      .reverse()
+      .forEach((g, i) => {
+        const column = Math.floor(i / 4) % columns;
+        const side = column % 2 ? 1 : -1;
+        const lane = Math.floor(column / 2);
+        const row = (i % 4) + 4 * Math.floor(i / (columns * 4));
+        const rows = Math.max(4, 4 * Math.ceil(models.size / (columns * 4)));
+        const scale = Math.min(
+          0.175,
+          aspect * (columns > 2 ? 0.065 : 0.102),
+          0.71 / rows,
+        );
+        g.scale.setScalar(scale);
+        g.position.set(
+          side * (0.8 + lane * 0.13) * aspect +
+            x * 0.079 +
+            Math.sin(i * 3 + t * 0.41) * 0.044,
+          0.64 -
+            (row * 1.39) / rows +
+            Math.sin(i + t * 0.69) * 0.05 -
+            y * 0.085,
+          0,
+        );
+        g.rotation.set(
+          -0.22 + y * 0.25,
+          t * 0.36 + i * 1.73 + x * 1.45,
+          Math.sin(i * 4 + t * 0.39) * 0.34,
+          "ZXY",
+        );
+      });
     renderer.render(scene, camera);
   }
   frame = requestAnimationFrame(render);
@@ -405,12 +484,14 @@ export function mount(node: HTMLElement) {
     cancelAnimationFrame(frame);
     window.removeEventListener("pointermove", pointer);
     resize.disconnect();
-    scene.traverse((o) => {
-      if (o instanceof T.Mesh) {
-        o.geometry.dispose();
-        o.material.dispose();
-      }
-    });
+    templates.forEach((template) =>
+      template.traverse((o) => {
+        if (o instanceof T.Mesh) {
+          o.geometry.dispose();
+          o.material.dispose();
+        }
+      }),
+    );
     maps.forEach((m) => m.dispose());
     renderer.dispose();
     renderer.domElement.remove();
