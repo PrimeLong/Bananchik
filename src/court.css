@@ -864,8 +864,9 @@ main .card.redCard strong {
 .table .board .silk {
   position: absolute;
   top: -4%;
-  width: 14%;
-  height: 103%;
+  width: auto;
+  height: min(103%, 74cqw);
+  aspect-ratio: 133 / 778;
   background: url(/red.webp) 18.65% 2.8%/1257% 121%;
   clip-path: polygon(0 0, 100% 0, 97% 74%, 91% 81%, 51% 100%, 9% 81%, 3% 74%);
   pointer-events: none;
@@ -1072,5 +1073,75 @@ main .card.redCard strong {
 @media (max-width: 600px) {
   .board.revolution .redTimer {
     font-size: 9px;
+  }
+}
+.orders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 14;
+  overflow: visible;
+}
+.march {
+  opacity: 0.76;
+  filter: drop-shadow(0 0.035px 0.04px #57020d);
+  animation: marchIn 0.45s cubic-bezier(0.16, 0.8, 0.2, 1);
+}
+@keyframes marchIn {
+  from {
+    transform: scaleX(0.05);
+    opacity: 0;
+  }
+}
+.sight {
+  filter: drop-shadow(0 0 0.04px #fff2b0);
+  animation: aim 1.45s ease-in-out infinite alternate;
+}
+@keyframes aim {
+  to {
+    transform: rotate(90deg) scale(0.88);
+    stroke: #fff1b4;
+  }
+}
+.shell {
+  stroke-dasharray: 1 6;
+  animation: tracer 0.36s linear both;
+  filter: drop-shadow(0 0 0.06px #ff4400);
+}
+@keyframes tracer {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: -4.6;
+  }
+}
+.detonation {
+  animation: blast 0.8s 0.28s ease-out both;
+  filter: drop-shadow(0 0 0.1px #ff3718);
+}
+@keyframes blast {
+  from {
+    transform: scale(0.04);
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .march,
+  .sight {
+    animation: none;
+  }
+  .shell,
+  .detonation {
+    display: none;
   }
 }

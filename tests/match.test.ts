@@ -219,7 +219,7 @@ test("A summon cannot block a pending en-passant square", () => {
   assert.throws(() => card(m, 17, { x: 4, y: 5 }));
 });
 
-test("No fourth purchase after spending shop slots, mythics at 0.2%", () => {
+test("No fourth purchase after spending shop slots, mythics at 0.25%", () => {
   let m = create();
   for (let i = 0; i < 3; i++) m = act(m, 0, { type: "buy" });
   m.players[0].hand = [4, 4, 4];
@@ -228,8 +228,8 @@ test("No fourth purchase after spending shop slots, mythics at 0.2%", () => {
   m = play(m);
   assert.equal(m.players[0].hand.length, 0);
   assert.equal(m.players[1].hand.length, 3);
-  assert.equal(cards[draw(() => 0.9829)].rarity, 4);
-  assert.equal(cards[draw(() => 0.9831)].rarity, 5);
+  assert.equal(cards[draw(() => 0.9824)].rarity, 4);
+  assert.equal(cards[draw(() => 0.9826)].rarity, 5);
 });
 
 test("The tenth ply schedules an event, undo restores the previous state", () => {

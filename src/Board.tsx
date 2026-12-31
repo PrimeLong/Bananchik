@@ -282,9 +282,106 @@ export function Board({
             <i className="silk west" />
             <i className="silk east" />
             <span className="redTimer">
-              ★ Красная угроза · {pos.red?.left ?? 0}
+              ★{" "}
+              {pos.red?.target !== undefined
+                ? "Артобстрел · после ответа"
+                : pos.red?.side === side
+                  ? "Ваших ходов"
+                  : "Ходов соперника"}{" "}
+              · {pos.red?.left ?? 0}
             </span>
           </>
+        )}
+        {(pos.order || pos.impact || pos.red?.target !== undefined) && (
+          <svg
+            className="orders"
+            aria-hidden="true"
+            viewBox={"0 0 " + w + " " + h}
+          >
+            {pos.order &&
+              (() => {
+                const { from, to, ply } = pos.order,
+                  x = col(from % w) + 0.5,
+                  y = row(Math.floor(from / w)) + 0.5,
+                  dx = col(to % w) + 0.5 - x,
+                  dy = row(Math.floor(to / w)) + 0.5 - y,
+                  l = Math.hypot(dx, dy);
+                if (!l) return null;
+                return (
+                  <g
+                    key={ply}
+                    transform={`translate(${x} ${y}) rotate(${(Math.atan2(dy, dx) * 180) / Math.PI})`}
+                  >
+                    <g className="march">
+                      <circle
+                        r=".115"
+                        fill="#ffd3a6"
+                        stroke="#a00613"
+                        strokeWidth=".055"
+                      />
+                      <path
+                        d={`M.09 -.066 Q${l * 0.48} -.19 ${l - 0.44} -.14 L${l - 0.48} -.31 L${l - 0.05} 0 L${l - 0.48} .31 L${l - 0.44} .14 Q${l * 0.48} .19 .09 .066Z`}
+                        fill="#ec1c2d"
+                        stroke="#ffbf8b"
+                        strokeWidth=".022"
+                      />
+                      <path
+                        d={`M.16 0 H${l - 0.24}`}
+                        stroke="#85101a"
+                        strokeWidth=".035"
+                        strokeDasharray=".11 .06"
+                      />
+                    </g>
+                  </g>
+                );
+              })()}
+            {pos.red?.target !== undefined && (
+              <g
+                transform={`translate(${col(pos.red.target % w) + 0.5} ${row(Math.floor(pos.red.target / w)) + 0.5})`}
+              >
+                <g
+                  className="sight"
+                  fill="none"
+                  stroke="#ff361a"
+                  strokeWidth=".055"
+                >
+                  <circle r=".395" />
+                  <path d="M-.5 0H-.27M.5 0H.27M0 -.5V-.27M0 .5V.27" />
+                </g>
+              </g>
+            )}
+            {pos.impact && (
+              <g
+                key={"shot" + pos.impact.ply}
+                transform={`translate(${col(pos.impact.cell % w) + 0.5} ${row(Math.floor(pos.impact.cell / w)) + 0.5})`}
+              >
+                <path
+                  className="shell"
+                  d="M-2 -4L0 0"
+                  stroke="#fff3ac"
+                  strokeWidth=".08"
+                  strokeLinecap="round"
+                />
+                <g className="detonation">
+                  <circle
+                    r=".36"
+                    fill="#ffb336"
+                    stroke="#fffad1"
+                    strokeWidth=".1"
+                  />
+                  {Array.from({ length: 14 }, (_, i) => (
+                    <path
+                      key={i}
+                      transform={"rotate(" + i * 25.714 + ")"}
+                      d={i % 2 ? "M.45 0H.78" : "M.39 0H.59"}
+                      stroke="#ffdb91"
+                      strokeWidth=".034"
+                    />
+                  ))}
+                </g>
+              </g>
+            )}
+          </svg>
         )}
         <i className="expandFlash" key={w + "x" + h} />
         <div className="board-rail">

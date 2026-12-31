@@ -44,6 +44,10 @@ test("red threat on board", async ({ page }) => {
     .dragTo(page.locator('[data-x="3"][data-y="0"]'));
   await expect(page.locator(".tile")).toHaveCount(96);
   await expect(page.locator('[data-y="11"]')).toHaveCount(8);
+  await page.waitForTimeout(850);
+  const rect = (await page.locator(".west").boundingBox())!;
+  expect(rect.width / rect.height).toBeCloseTo(133 / 778, 2);
+  await page.screenshot({ path: "test-results/tall.jpg" });
 });
 test("online opponent sees the effect end and previous audio resume", async ({
   page,
@@ -52,6 +56,8 @@ test("online opponent sees the effect end and previous audio resume", async ({
   const state = create();
   state.phase = "play";
   state.pos.red = { side: 1, left: 1, ids: ["1p4"] };
+  state.pos.order = { from: 1, to: 18, ply: 3 };
+  state.pos.red.target = 51;
   let push = () => {};
   await page.addInitScript(() => {
     const Native = window.Audio;
@@ -95,7 +101,10 @@ test("online opponent sees the effect end and previous audio resume", async ({
   await page.waitForTimeout(1800);
   await page.screenshot({ path: "test-results/blackRed.jpg" });
   delete state.pos.red;
+  delete state.pos.order;
+  state.pos.impact = { cell: 51, hit: false, ply: 4 };
   push();
+  await expect(page.locator(".detonation")).toHaveCount(1);
   await expect(page.locator(".silk,.guard,.commander")).toHaveCount(0);
   await expect
     .poll(() =>

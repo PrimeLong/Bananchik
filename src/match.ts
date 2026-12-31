@@ -143,6 +143,12 @@ function expand(
   );
   const shift = (i: number) =>
     (Math.floor(i / p.w) + dy) * (p.w + 2 * dx) + (i % p.w) + dx;
+  if (p.red?.target !== undefined) p.red.target = shift(p.red.target);
+  if (p.order) {
+    p.order.from = shift(p.order.from);
+    p.order.to = shift(p.order.to);
+  }
+  if (p.impact) p.impact.cell = shift(p.impact.cell);
   if (p.ep) {
     p.ep.x += dx;
     p.ep.rows = p.ep.rows.map((y: number) => y + dy);
@@ -475,6 +481,7 @@ function turn(m: Match, s: Side, a: Action) {
     (f) => f.id === a.id,
   )!;
   requireRule(!f?.frozen, "Новая фигура сможет ходить со следующего хода");
+  const origin = f.y * m.pos.w + f.x;
   const oldDead = m.dead.length;
   const previousCount = m.pos.pieces.length;
   const move: Move = { id: a.id!, x: a.x ?? f.x, y: a.y ?? f.y };
@@ -531,16 +538,72 @@ function turn(m: Match, s: Side, a: Action) {
   }
   if (b) swap(m);
   for (const [i, pos] of [m.pos, m.other].entries()) {
-    if (!pos?.red || (m.results && m.results[i] !== -1)) continue;
-    if (--pos.red.left === 0) delete pos.red;
-    else if (
-      [8, 6].includes(pos.red.left) &&
-      reinforce(
-        pos,
-        [...m.dead, ...(i ? m.pos.pieces : (m.other?.pieces ?? []))],
-        false,
-      )
-    ) {
+    if (!pos) continue;
+    delete pos.order;
+    delete pos.impact;
+    const red = pos.red;
+    if (!red || (m.results && m.results[i] !== -1)) continue;
+    let changed = false;
+    if (s === red.side) {
+      if (i === b && a.type === "move" && landed)
+        pos.order = {
+          from: origin,
+          to: landed.y * pos.w + landed.x,
+          ply: m.ply,
+        };
+      if (--red.left <= 0) {
+        delete pos.red;
+        continue;
+      }
+      if (red.ids.length < 6)
+        changed = reinforce(
+          pos,
+          [...m.dead, ...(i ? m.pos.pieces : (m.other?.pieces ?? []))],
+          false,
+        );
+      if ([7, 4, 1].includes(red.left)) {
+        const targets = pos.pieces
+          .filter((v) => v.s !== s && v.t === "p")
+          .sort(
+            (a, b) =>
+              Math.abs(a.x - (pos.w - 1) / 2) - Math.abs(b.x - (pos.w - 1) / 2),
+          );
+        const victim = targets[(red.left + m.ply) % targets.length];
+        if (victim) red.target = victim.y * pos.w + victim.x;
+      }
+    } else if (red.target !== undefined) {
+      const cell = red.target;
+      delete red.target;
+      const victim = pos.pieces.find(
+        (v) => v.t === "p" && v.s === s && v.y * pos.w + v.x === cell,
+      );
+      if (victim) {
+        const candidate = {
+          ...pos,
+          pieces: pos.pieces.filter((v) => v !== victim),
+        };
+        if (
+          !check(candidate, 0) &&
+          !check(candidate, 1) &&
+          !check(pos, 0) &&
+          !check(pos, 1) &&
+          candidate.pieces.some(
+            (v) =>
+              v.s === pos.turn &&
+              v.t !== "z" &&
+              legalMoves(candidate, v.id).length,
+          )
+        ) {
+          pos.pieces = candidate.pieces;
+          if (pos.ep?.id === victim.id) delete pos.ep;
+          m.dead.push(victim);
+          pos.half = 0;
+          changed = true;
+        }
+      }
+      pos.impact = { cell, ply: m.ply, hit: changed };
+    }
+    if (changed) {
       if (i) m.history2 = [key(pos)];
       else m.history = [key(pos)];
     }

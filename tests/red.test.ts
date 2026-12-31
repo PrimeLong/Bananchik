@@ -10,7 +10,7 @@ test("large expansion works in both directions", () => {
     assert.deepEqual([p.w, p.h], axis === "width" ? [12, 8] : [8, 12]);
   }
 });
-test("red guard waves persist as normal pawns after ten plies", () => {
+test("red guard waves persist as normal pawns after ten owner moves", () => {
   let m = create({
     color: 0,
     frequency: 0,
@@ -25,15 +25,33 @@ test("red guard waves persist as normal pawns after ten plies", () => {
   m = act(m, 0, { type: "card", index: 0 });
   assert.equal(publicState(m, 1).pos.red?.left, 10);
   assert.throws(() => act(m, 0, { type: "card", index: 0 }));
-  for (let i = 0; i < 10; i++) {
-    const s = m.pos.turn,
-      x = [0, 7, 1, 6, 5][i >> 1];
-    m = act(m, s, { type: "move", id: s + "p" + x, x, y: s ? 2 : 5 });
-    assert.equal(
-      m.pos.pieces.length,
-      33 + Math.min(2, Math.floor((i + 1) / 2)),
-    );
-    assert.equal(m.pos.red?.left ?? 0, 9 - i);
+  for (let i = 0; i < 19; i++) {
+    const s = m.pos.turn;
+    const { legalMoves } = engine;
+    const moves = m.pos.pieces
+      .filter((v) => v.s === s)
+      .flatMap((v) => legalMoves(m.pos, v.id))
+      .filter((a) => !a.capture && !a.promotion);
+    const move = moves.find((a) => a.id.startsWith(s + "p")) ?? moves[0];
+    m = act(m, s, { type: "move", id: move.id, x: move.x, y: move.y });
+    const count = 10 - Math.ceil((i + 1) / 2);
+    assert.equal(m.pos.red?.left ?? 0, count);
+    assert.equal(!!m.pos.order, !s);
+    if (i === 8) assert.equal(m.pos.red?.ids.length, 6);
+    if ([4, 10, 16].includes(i)) assert.ok(m.pos.red?.target !== undefined);
+    if ([5, 11, 17].includes(i)) assert.ok(m.pos.impact);
   }
   assert.equal(m.pos.red, undefined);
+});
+import * as engine from "../src/engine.ts";
+test("artillery can be dodged and only takes an exposed enemy pawn", () => {
+  const m = create();
+  m.phase = "play";
+  m.pos.red = { side: 1, left: 7, ids: [], target: 52 };
+  for (const x of [0, 4]) {
+    const after = act(m, 0, { type: "move", id: "0p" + x, x, y: 5 });
+    assert.equal(after.pos.impact?.hit, x === 0);
+    assert.equal(after.dead.length, x === 0 ? 1 : 0);
+    assert.equal(after.pos.red?.left, 7);
+  }
 });
