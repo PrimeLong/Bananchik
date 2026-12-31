@@ -24,20 +24,20 @@ test("music cycles through every recording, respects pause and skips broken file
         : "";
     });
   const files = new Set<string>();
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 23; i++) {
     const n = await selector.inputValue();
     const url = n === "12" ? "/winter.mp3" : "/music/" + n + ".mp3";
     if (!i) expect(n).not.toBe("12");
     await expect.poll(playing, { timeout: 12000 }).toBe(url);
     files.add(url);
-    if (i < 19)
+    if (i < 22)
       await page.evaluate(() => {
         const a = (window as any).song;
         a.currentTime = a.duration - 0.1;
       });
-    if (i < 19) await expect.poll(() => selector.inputValue()).not.toBe(n);
+    if (i < 22) await expect.poll(() => selector.inputValue()).not.toBe(n);
   }
-  expect(files.size).toBe(20);
+  expect(files.size).toBe(23);
   await selector.selectOption("2");
   await expect.poll(playing).toBe("/music/2.mp3");
   await page.getByText("Пауза", { exact: true }).click();

@@ -44,6 +44,7 @@ function App() {
   const track = Math.floor((statusMusic % 100) / 2),
     paused = Boolean(statusMusic % 2);
   const [music, setMusic] = useState(Number(localStorage.music ?? 0.72));
+  const [motionOn, setMotion] = useState(localStorage.chessMotion !== "off");
   const [game, set] = useState<Snapshot>(),
     [name, rename] = useState(localStorage.nick || ""),
     [code, edit] = useState(room),
@@ -140,6 +141,7 @@ function App() {
   return (
     <main onPointerDown={unlock}>
       <Backdrop
+        motionOn={motionOn}
         dead={
           game && !veil && !setup
             ? game.state.dead.filter(
@@ -309,7 +311,6 @@ function App() {
                   note("");
                   edit("");
                   openMenu("home");
-                  edit("");
                 }}
               >
                 ‹ Назад
@@ -337,6 +338,17 @@ function App() {
         <div className="shade">
           <div className="panel settings">
             <h2>Настройки</h2>
+            <label>
+              <input
+                type="checkbox"
+                checked={motionOn}
+                onChange={(e) => {
+                  setMotion(e.target.checked);
+                  localStorage.chessMotion = e.target.checked ? "on" : "off";
+                }}
+              />{" "}
+              Движение фигур на фоне
+            </label>
             <div className="jukebox">
               <small aria-live="polite">
                 {paused
@@ -418,7 +430,7 @@ function App() {
               потратить их на карты. Бросьте карту на фигуру или клетку даже во
               время хода соперника. В бою эффект действует до конца раунда. ПКМ
               — отметить клетку. Протяните правой кнопкой, чтобы нарисовать
-              стрелку. Левый клик убирает пометки.
+              стрелку. ПКМ по фигуре соперника открывает личные метки.
             </p>
             {game && <button onClick={leave}>Главное меню</button>}
             <button onClick={() => toggle(false)}>Вернуться</button>

@@ -1,4 +1,5 @@
 import {
+  syncGoals,
   activate,
   allowed,
   echo,
@@ -393,7 +394,12 @@ function playCard(m: Match, s: Side, a: Action) {
   if (a.board) swap(m);
 }
 function turn(m: Match, s: Side, a: Action) {
-  requireRule(allowed(m, s, a), "Ход недоступен");
+  if (!allowed(m, s, a))
+    throw Error(
+      m.laws?.length && allowed({ ...m, laws: [] }, s, a)
+        ? "Ход недоступен из-за действующего закона. Выберите другой ход."
+        : "Ход недоступен",
+    );
   const b = a.board ?? 0;
   if (b) swap(m);
   const f = (a.type === "revive" ? m.dead : m.pos.pieces).find(
@@ -522,6 +528,7 @@ export function expire(state: Match, now = Date.now()): Match {
   const m = structuredClone(state);
   charge(m, now);
   finish(m, other(s), "Время истекло");
+  syncGoals(m);
   return m;
 }
 
@@ -620,6 +627,7 @@ export function act(state: Match, s: Side, a: Action): Match {
     m.dead = [];
     m.history = [];
     delete m.laws;
+    delete m.hiddenLaws;
     delete m.goals;
     delete m.memory;
     delete m.cancelled;
@@ -642,5 +650,6 @@ export function act(state: Match, s: Side, a: Action): Match {
       p.bonus = 0;
     }
   }
+  syncGoals(m);
   return m;
 }

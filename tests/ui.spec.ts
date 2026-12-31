@@ -63,6 +63,7 @@ test("three online rounds and reopening the browser tab", async ({
 });
 import { create } from "../src/match";
 test("card drag, preview, board expansion, local handoff", async ({ page }) => {
+  test.setTimeout(65000);
   await page.setViewportSize({ width: 1440, height: 900 });
   const state = create();
   state.players[0].hand = [7, 4, 12];
@@ -83,6 +84,8 @@ test("card drag, preview, board expansion, local handoff", async ({ page }) => {
   await page.getByText("За одним экраном").click();
   await page.getByText("Открыть доску").click();
   await page.waitForTimeout(1300);
+  await page.locator(".lip").hover();
+  await page.waitForTimeout(550);
   await page.screenshot({ path: "test-results/hand.jpg" });
   const card = await page.locator(".hand .card").first().boundingBox();
   const tile = await page.locator('[data-x="2"][data-y="7"]').boundingBox();
@@ -91,6 +94,9 @@ test("card drag, preview, board expansion, local handoff", async ({ page }) => {
   await page.mouse.move(tile!.x + 32, tile!.y + 40, { steps: 18 });
   await page.mouse.up();
   await expect(page.locator(".enchanted")).toHaveCount(1);
+  await page.waitForTimeout(500);
+  await page.locator(".lip").hover();
+  await page.waitForTimeout(550);
   await page.getByText("Расширение").click();
   await expect(page.locator(".tile")).toHaveCount(80);
   await page.getByText("Применить").click();
@@ -125,6 +131,8 @@ test("active spells, mythic, clock and flight", async ({ page }) => {
   await page.getByText("Открыть доску").click();
   await expect(page.locator("time")).toHaveCount(2);
   await page.getByText("Карты · Чёрные").click();
+  await page.locator(".lip").hover();
+  await page.waitForTimeout(550);
   await page.getByText("Башня", { exact: true }).click();
   await page.locator('[data-x="2"][data-y="2"]').click();
   await expect(page.locator(".material")).toHaveText("Чёрные +5");
@@ -136,6 +144,8 @@ test("active spells, mythic, clock and flight", async ({ page }) => {
   await page.waitForTimeout(1300);
   await page.screenshot({ path: "test-results/spells.jpg" });
   const tile = page.locator('[data-x="2"][data-y="5"]');
+  await page.locator(".lip").hover();
+  await page.waitForTimeout(550);
   await page.getByText("Астрал", { exact: true }).click();
   await tile.click();
   await expect(page.locator(".material")).toHaveText("Материал равен");
@@ -146,6 +156,8 @@ test("active spells, mythic, clock and flight", async ({ page }) => {
     page.getByText("Чёрные · Перетащите", { exact: false }),
   ).toBeVisible();
   await expect(page.locator(".hand .card")).toHaveCount(2);
+  await page.locator(".lip").hover();
+  await page.waitForTimeout(550);
   await page.getByText("Звёздный легион").click();
   await page.getByText("Применить").click();
   await expect(page.locator(".material")).toHaveText("Чёрные +10");

@@ -39,7 +39,7 @@ test("marks, captured backdrop, hidden gem, final board and dislikes", async ({
   await page.getByTitle("Настройки").click();
   await expect(sel.locator('option[value="' + before + '"]')).toHaveCount(0);
   await page.getByText(/Вернуть скрытые/).click();
-  await expect(sel.locator("option")).toHaveCount(20);
+  await expect(sel.locator("option")).toHaveCount(23);
   await page.getByText("Вернуться", { exact: true }).click();
   await page.screenshot({ path: "test-results/menu.jpg" });
   await page.getByText("По сети").click();
@@ -51,7 +51,7 @@ test("marks, captured backdrop, hidden gem, final board and dislikes", async ({
   await tile(0, 0).click({ button: "right" });
   await page.screenshot({ path: "test-results/wheel.jpg" });
   await page.getByTitle("Прыжок").click();
-  await expect(page.locator(".pieceNote")).toHaveText("♞");
+  await expect(page.locator(".pieceNote")).toHaveAttribute("data-symbol", "♞");
   await tile(4, 6).hover();
   await page.mouse.down({ button: "right" });
   await tile(4, 4).hover();
@@ -67,6 +67,8 @@ test("marks, captured backdrop, hidden gem, final board and dislikes", async ({
   push();
   await expect(page.locator(".backdrop")).toHaveAttribute("data-captures", "1");
   await page.waitForTimeout(1100);
+  await page.locator(".lip").hover();
+  await page.waitForTimeout(650);
   await page.screenshot({ path: "test-results/marks.jpg" });
   m.ply = 1;
   m.pos.pieces[16].y = 2;
@@ -110,6 +112,8 @@ test("Expansion follows top and side drops without confirmation", async ({
     [7, 4, 10, 10],
   ]) {
     await page.waitForTimeout(1000);
+    await page.locator(".lip").hover();
+    await page.waitForTimeout(520);
     const card = (await page.locator(".hand .card").first().boundingBox())!;
     const tile = (await page
       .locator('[data-x="' + x + '"][data-y="' + y + '"]')
@@ -129,4 +133,94 @@ test("Expansion follows top and side drops without confirmation", async ({
       )
       .toEqual([w, h]);
   }
+});
+test("Rejected promotion releases the board, law stays anonymous", async ({
+  page,
+}) => {
+  const m = create();
+  m.phase = "play";
+  m.laws = [{ id: 24, s: 1 }];
+  m.pos.pieces = m.pos.pieces.filter((f) => !["1p0", "1r0"].includes(f.id));
+  m.pos.pieces.find((f) => f.id === "0p0")!.y = 1;
+  m.memory = [{ id: "0p0", t: "p", count: 1, capture: false, board: 0 } as any];
+  await page.goto(process.env.URL || "http://localhost:3102");
+  await page.evaluate(
+    (state) =>
+      (localStorage.arcane2 = JSON.stringify({
+        state,
+        side: 0,
+        code: "",
+        online: [true, true],
+        names: ["Белые", "Чёрные"],
+      })),
+    m,
+  );
+  await page.reload();
+  await page.getByText("Продолжить игру").click();
+  await page.getByText("За одним экраном").click();
+  await page.getByText("Открыть доску").click();
+  await expect(page.locator(".veilLaw")).toBeVisible();
+  const click = (x: number, y: number) =>
+    page.locator('[data-x="' + x + '"][data-y="' + y + '"]').click();
+  for (const mode of ["close", "escape", "reject"]) {
+    await click(0, 1);
+    await click(0, 0);
+    await expect(page.locator(".promotion")).toBeVisible();
+    if (mode === "close") await page.locator(".dismiss").click();
+    else if (mode === "escape") await page.keyboard.press("Escape");
+    else await page.getByText("Ферзь", { exact: true }).click();
+    await expect(page.locator(".promotion")).toHaveCount(0);
+  }
+  await expect(page.locator(".error")).toContainText("закона");
+  await click(4, 6);
+  await click(4, 4);
+  await expect(page.locator(".replayBar")).toBeVisible();
+});
+test("Wide board keeps square sprites, shared goal leader, moving background and wheel pages", async ({
+  page,
+}) => {
+  test.setTimeout(65000);
+  await page.setViewportSize({ width: 1536, height: 960 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const m = create();
+  m.phase = "play";
+  m.players[0].hand = [4, 13, 6, 7];
+  m.pos.w = 10;
+  for (const f of m.pos.pieces) f.x++;
+  m.dead.push(
+    ...m.pos.pieces.filter((f) => ["0n1", "0p0", "1n1"].includes(f.id)),
+  );
+  m.pos.pieces = m.pos.pieces.filter((f) => !m.dead.includes(f));
+  m.goals = [{ s: 0, id: 21, target: 4, progress: 0 }];
+  m.laws = [{ id: 24, s: 1 }];
+  await page.goto(process.env.URL || "http://localhost:3102");
+  await page.evaluate(
+    (state) =>
+      (localStorage.arcane2 = JSON.stringify({
+        state,
+        side: 0,
+        code: "",
+        online: [true, true],
+        names: ["Саша", "Виктор"],
+      })),
+    m,
+  );
+  await page.reload();
+  await page.getByText("Продолжить игру").click();
+  await page.getByText("За одним экраном").click();
+  await page.getByText("Открыть доску").click();
+  await expect(page.locator(".standing").first()).toContainText("Виктор1/4");
+  await page.waitForTimeout(1300);
+  const box = await page.locator(".unit .sprite").first().boundingBox();
+  expect(Math.abs(box!.width - box!.height)).toBeLessThan(0.1);
+  const shot = () =>
+    page.screenshot({ clip: { x: 30, y: 115, width: 240, height: 355 } });
+  const before = await shot();
+  await page.waitForTimeout(850);
+  expect(before.equals(await shot())).toBe(false);
+  await page.screenshot({ path: "test-results/wide.jpg" });
+  await page.locator(".lip").hover();
+  await page.waitForTimeout(750);
+  await page.mouse.wheel(0, 400);
+  await expect(page.locator(".fanDock .card")).toHaveCount(1);
 });

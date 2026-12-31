@@ -456,17 +456,20 @@ export function mount(node: HTMLElement, pieces: { current: Piece[] }) {
   }
   window.addEventListener("pointermove", pointer, { passive: true });
 
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   function render(now: number) {
     frame = requestAnimationFrame(render);
     if (document.hidden || now - last < (software ? 120 : 40) || !w || !h)
       return;
     const before = signature;
     sync();
-    if (before === signature && last > 0 && (reduced.matches || !models.size))
+    if (
+      before === signature &&
+      last > 0 &&
+      (node.dataset.moving !== "true" || !models.size)
+    )
       return;
     last = now;
-    const t = reduced.matches ? 0 : now * 0.001;
+    const t = now * 0.001;
     x += (dx - x) * 0.11;
     y += (dy - y) * 0.11;
     const aspect = w / h;
@@ -488,20 +491,20 @@ export function mount(node: HTMLElement, pieces: { current: Piece[] }) {
         0.072,
       ];
       const scale = r * Math.min(1, aspect * 0.73);
-      const floating = i % 3 !== 1;
-      const phase = t * 0.38 + i * 2.39;
-      const lift = floating ? scale * (0.56 + 0.32 * Math.sin(phase)) : 0;
+      const floating = i % 4 !== 3;
+      const phase = t * 0.73 + i * 2.39;
+      const lift = floating ? scale * (0.58 + 0.47 * Math.sin(phase)) : 0;
       const px =
         cx * aspect +
         x * 0.09 +
-        (floating ? 0.035 * Math.cos(phase * 0.78) : 0);
+        (floating ? 0.069 * Math.cos(phase * 0.78) : 0);
       const py = cy - y * 0.06;
       g.scale.setScalar(scale);
       g.position.set(px, py + lift, scale * 3);
       g.rotation.set(
-        0.13 + y * 0.19,
-        (i % 2 ? -1 : 1) * t * 0.24 + i * 1.7 + x * 0.92,
-        floating ? 0.26 * Math.sin(phase * 0.72) : 0,
+        0.13 + y * 0.19 + (floating ? 0.25 * Math.cos(phase) : 0),
+        (i % 2 ? -1 : 1) * t * 0.54 + i * 1.7 + x * 0.92,
+        floating ? 0.43 * Math.sin(phase * 0.72) : 0,
         "ZXY",
       );
       const shadow = shadows[i];

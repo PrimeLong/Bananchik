@@ -6,6 +6,32 @@ import { check } from "./engine.ts";
 import type { Move, Position, Side } from "./types.ts";
 import "./board.css";
 
+function Glyph({ symbol }: { symbol: string }) {
+  const path: Record<string, string> = {
+    "♞": "M5 20h14l-2-11-5-6-1 3-7 6 3 3 5-3-6 8M12 9h.2",
+    "♛": "M4 17 2 6l6 5 4-8 4 8 6-5-2 11ZM5 21h14",
+    "↻": "M4 11a8 8 0 1 1 2 7M4 4v7h7",
+    "⚡": "M14 2 4 14h7l-1 8 10-12h-7Z",
+    "★": "M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1Z",
+    "?": "M7 8a5 5 0 1 1 8 4q-3 2-3 4M12 20v.5",
+    "×": "M6 6l12 12M18 6 6 18",
+  };
+  return (
+    <svg
+      aria-hidden="true"
+      width="68%"
+      height="68%"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={path[symbol]} />
+    </svg>
+  );
+}
 const abilities: Record<string, string> = {
   step: "Первый ход до трёх клеток",
   king: "Шаг короля",
@@ -214,7 +240,7 @@ export function Board({
                     }))
                   }
                 >
-                  {label[0]}
+                  <Glyph symbol={label[0]} />
                 </button>
               ))}
             </div>
@@ -516,7 +542,11 @@ export function Board({
                     }
                   >
                     <Unit p={p} />
-                    {tags[p.id] && <b className="pieceNote">{tags[p.id]}</b>}
+                    {tags[p.id] && (
+                      <b className="pieceNote" data-symbol={tags[p.id]}>
+                        <Glyph symbol={tags[p.id]} />
+                      </b>
+                    )}
                     {chosen &&
                       p.t === "a" &&
                       targets.some((t) => t.x === p.x && t.y === p.y) && (

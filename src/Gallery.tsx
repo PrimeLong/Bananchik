@@ -1,6 +1,12 @@
 import { useRef, useEffect, useState } from "react";
 import type { Match, Side, Piece } from "./types";
-export function Backdrop({ dead }: { dead: Piece[] }) {
+export function Backdrop({
+  dead,
+  motionOn,
+}: {
+  dead: Piece[];
+  motionOn: boolean;
+}) {
   const pieces = useRef(dead);
   pieces.current = dead;
   const ref = useRef<HTMLDivElement>(null);
@@ -24,6 +30,7 @@ export function Backdrop({ dead }: { dead: Piece[] }) {
       aria-hidden="true"
       data-captures={dead.length}
       className="backdrop"
+      data-moving={motionOn}
       ref={ref}
     />
   );

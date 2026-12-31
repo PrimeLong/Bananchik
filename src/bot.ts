@@ -171,7 +171,8 @@ function card(
         u.hand.some((v) => priority(v) > 4))
     )
       continue;
-    if (c === 28 && !m.laws?.length && !rejected.length) continue;
+    if (c === 28 && !m.hiddenLaws && !m.laws?.length && !rejected.length)
+      continue;
     if (level >= 3) {
       if (
         [0, 10, 15, 17, 19].includes(c) &&

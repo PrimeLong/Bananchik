@@ -162,6 +162,10 @@ export function Table({
   }, [m]);
   function run(a: Action) {
     if (past) return;
+    if (a.type === "move") {
+      promo(undefined);
+      choose("");
+    }
     try {
       send(a);
       reset();
@@ -283,6 +287,27 @@ export function Table({
   const top = code ? foe : 1,
     bottom = code ? s : 0;
   const end = !shop && !play;
+  const [pinned, setPinned] = useState(false);
+  const [hovering, setHovering] = useState(false);
+  const wheelAt = useRef(0);
+  useEffect(() => {
+    setPinned(false);
+    setHovering(false);
+  }, [s, m.round, m.phase, u.hand.length]);
+  useEffect(() => {
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        reset();
+        setPinned(false);
+        setHovering(false);
+      }
+    }
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, []);
+  const goals = m.goals ?? [];
+  const ids = [...new Set(goals.map((g) => g.id))];
+
   return (
     <div
       className={
@@ -293,6 +318,84 @@ export function Table({
       }
     >
       <Signals m={m} foe={foe} />
+      {!past && (play || (shop && !u.ready)) && hand.length > 0 && (
+        <div
+          className={"fanDock" + (pinned || hovering ? " open" : "")}
+          onPointerEnter={(e) => {
+            if (e.pointerType === "mouse") setHovering(true);
+          }}
+          onPointerLeave={() => setHovering(false)}
+          onWheel={(e) => {
+            if (
+              Math.abs(e.deltaY) < 2 ||
+              performance.now() - wheelAt.current < 300
+            )
+              return;
+            wheelAt.current = performance.now();
+            go(
+              Math.max(
+                0,
+                Math.min(
+                  Math.ceil(u.hand.length / 3) - 1,
+                  group + Math.sign(e.deltaY),
+                ),
+              ),
+            );
+          }}
+        >
+          <button
+            className="lip"
+            aria-expanded={pinned || hovering}
+            onClick={() => {
+              setPinned(!pinned);
+              setHovering(false);
+            }}
+          >
+            Карты · {u.hand.length}　{pinned ? "⌄" : "⌃"}
+          </button>{" "}
+          <div
+            className={
+              "hand " +
+              (!hand.length && (play || u.points < price) ? "empty" : "")
+            }
+          >
+            {hand.map((n, j) => (
+              <Card
+                key={j + ":" + n}
+                id={n}
+                i={j}
+                count={hand.length}
+                chosen={idx === group * 3 + j}
+                pick={() => {
+                  setPinned(false);
+                  setHovering(false);
+                  pick(group * 3 + j);
+                }}
+                drop={(x: number, y: number, b?: number) => {
+                  setPinned(false);
+                  setHovering(false);
+                  if (!shop && b !== undefined) setFocus(b);
+                  pick(group * 3 + j, x, y, true, b);
+                }}
+              />
+            ))}
+          </div>
+          {u.hand.length > 3 && (
+            <div className="row pages">
+              <button disabled={!group} onClick={() => go(group - 1)}>
+                ‹
+              </button>
+              {group + 1}/{Math.ceil(u.hand.length / 3)}
+              <button
+                disabled={(group + 1) * 3 >= u.hand.length}
+                onClick={() => go(group + 1)}
+              >
+                ›
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       <aside>
         <h1>CHESS II</h1>
         <div className="air" />
@@ -469,23 +572,38 @@ export function Table({
             </button>
           )}
         <div className="worldStats">
-          {m.goals?.map((g) => (
-            <div key={g.s + "-" + g.id} title={cards[g.id]?.desc}>
-              🏆 Цель · {names[g.s]} · {cards[g.id]?.name}{" "}
-              {g.id === 22
-                ? Math.round(g.progress * 100) + "%"
-                : g.progress + "/" + g.target}
-              {g.id === 22 && (
-                <small>
-                  Дойти до крайнего ряда любой фигурой, кроме короля
-                </small>
-              )}
-              {g.id === 21 && (
-                <small>Взятие с перевесом 4 фигуры = победа</small>
-              )}
-              <progress max={g.target} value={g.progress} />
+          {ids.map((id) => (
+            <div key={id} className="objective">
+              <strong>Общая цель · {cards[id].name}</strong>
+              {goals
+                .filter((g) => g.id === id)
+                .sort((a, b) => b.progress - a.progress)
+                .map((g) => (
+                  <div key={g.s} className="standing">
+                    <span>{names[g.s]}</span>
+                    <b>
+                      {id === 22
+                        ? Math.round(g.progress * 100) + "%"
+                        : g.progress + "/" + g.target}
+                    </b>
+                    <progress max={g.target} value={g.progress} />
+                  </div>
+                ))}
+              <small>
+                {id === 21
+                  ? "Победа после взятия с перевесом от 4 фигур"
+                  : id === 20
+                    ? "Контроль центра три своих хода подряд"
+                    : "Дойти до дальнего ряда любой фигурой, кроме короля"}
+              </small>
             </div>
           ))}
+          {!!m.hiddenLaws && (
+            <div className="veilLaw">
+              ◆ Тайные законы соперника · {m.hiddenLaws}
+              <small>Могут ограничивать ходы</small>
+            </div>
+          )}
           {m.laws
             ?.filter((l) => l.s === s)
             .map((l) => (
@@ -526,49 +644,16 @@ export function Table({
           ))}
         {(shop && !u.ready) || play ? (
           <>
-            <div
-              className={
-                "hand " +
-                (!hand.length && (play || u.points < price) ? "empty" : "")
-              }
-            >
-              {hand.length ? (
-                hand.map((n, j) => (
-                  <Card
-                    key={j + ":" + n}
-                    id={n}
-                    i={j}
-                    count={hand.length}
-                    chosen={idx === group * 3 + j}
-                    pick={() => pick(group * 3 + j)}
-                    drop={(x: number, y: number, b?: number) => {
-                      if (!shop && b !== undefined) setFocus(b);
-                      pick(group * 3 + j, x, y, true, b);
-                    }}
-                  />
-                ))
-              ) : play || u.points < price ? (
+            {!hand.length &&
+              (play || u.points < price ? (
                 <small>Карты разыграны</small>
               ) : (
-                <div className="deck" onClick={() => run({ type: "buy" })}>
-                  <span>✧</span>
+                <div className="hand">
+                  <div className="deck" onClick={() => run({ type: "buy" })}>
+                    <span>✧</span>
+                  </div>
                 </div>
-              )}
-            </div>
-            {u.hand.length > 3 && (
-              <div className="row">
-                <button disabled={!group} onClick={() => go(group - 1)}>
-                  ‹
-                </button>
-                {group + 1}/{Math.ceil(u.hand.length / 3)}
-                <button
-                  disabled={(group + 1) * 3 >= u.hand.length}
-                  onClick={() => go(group + 1)}
-                >
-                  ›
-                </button>
-              </div>
-            )}
+              ))}{" "}
             <p>
               {c
                 ? c.desc
@@ -769,8 +854,24 @@ export function Table({
         </div>
       )}
       {promote && (
-        <div className="shade">
-          <div className="panel">
+        <div
+          className="shade"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) reset();
+          }}
+        >
+          <div
+            className="panel promotion"
+            role="dialog"
+            aria-label="Превращение"
+          >
+            <button
+              className="dismiss"
+              aria-label="Закрыть превращение"
+              onClick={reset}
+            >
+              ×
+            </button>
             <h2>Превращение</h2>
             {["Ферзь", "Ладья", "Слон", "Конь"].map((v, i) => (
               <button

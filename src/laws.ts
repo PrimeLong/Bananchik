@@ -22,9 +22,9 @@ function active(m: Match, id: number) {
 export function activate(m: Match, id: number, s: Side) {
   if (id <= 22) {
     const goals = (m.goals ??= []);
-    if (goals.some((g) => g.id === id && g.s === s))
-      throw Error("Цель уже действует");
-    goals.push({ id, s, progress: 0, target: [3, 4, 1][id - 20] });
+    if (goals.some((g) => g.id === id)) throw Error("Цель уже действует");
+    for (const s of [0, 1] as const)
+      goals.push({ id, s, progress: 0, target: [3, 4, 1][id - 20] });
   } else if (id === 28) {
     const last = m.laws?.pop();
     if (!last) throw Error("Нет действующих законов");
@@ -145,7 +145,37 @@ export function echo(m: Match, s: Side) {
   }
 }
 
+// Also upgrade saved rounds that predate shared objectives.
+export function syncGoals(m: Match) {
+  if (!m.goals?.length) return;
+  const army = m.pos.pieces.filter((f) => f.t !== "z");
+  for (const g of [...m.goals])
+    if (!m.goals.some((o) => o.id === g.id && o.s !== g.s))
+      m.goals.push({ ...g, s: g.s === 0 ? 1 : 0, progress: 0 });
+  for (const g of m.goals) {
+    if (g.id === 21)
+      g.progress = Math.max(
+        0,
+        Math.min(
+          4,
+          army.reduce((n, f) => n + (f.s === g.s ? 1 : -1), 0),
+        ),
+      );
+    if (
+      g.id === 20 &&
+      army
+        .filter(
+          (f) =>
+            Math.abs(f.x - (m.pos.w - 1) / 2) < 1 &&
+            Math.abs(f.y - (m.pos.h - 1) / 2) < 1,
+        )
+        .reduce((n, f) => n + (f.s === g.s ? 1 : -1), 0) <= 0
+    )
+      g.progress = 0;
+  }
+}
 export function goal(m: Match, s: Side, a: Action, capture: boolean) {
+  syncGoals(m);
   const p = m.pos;
   for (const g of m.goals ?? []) {
     const army = p.pieces.filter((f) => f.t !== "z");
@@ -160,10 +190,7 @@ export function goal(m: Match, s: Side, a: Action, capture: boolean) {
       if (advantage(center) <= 0) g.progress = 0;
       else if (g.s === s && !a.board) g.progress++;
     } else if (g.id === 21) {
-      g.progress = Math.max(
-        0,
-        Math.min(advantage(army), capture && !a.board && g.s === s ? 4 : 3),
-      );
+      if (!capture || a.board || g.s !== s) continue;
     } else if (g.s === s && !a.board && a.type === "move") {
       const f = army.find((f) => f.id === a.id);
       if (f && f.t !== "k")

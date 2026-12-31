@@ -1,3 +1,4 @@
+import { syncGoals } from "./laws.ts";
 import { check } from "./engine.ts";
 import { recallSquares } from "./match.ts";
 import type { Action, Match } from "./types.ts";
@@ -68,6 +69,8 @@ export function parseAction(data: Record<string, unknown>): Action {
 export function publicState(state: Match, side: number): Match {
   const { undo, seed, memory, history2, ...rest } = state;
   const view = structuredClone({ ...rest, history: [] as string[] });
+  syncGoals(view);
+  view.hiddenLaws = view.laws?.filter((l) => l.s !== side).length ?? 0;
   view.canUndo = !!undo;
   view.laws = view.laws?.filter((l) => l.s === side);
   for (const [i, p] of view.players.entries())

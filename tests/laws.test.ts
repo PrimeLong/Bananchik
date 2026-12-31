@@ -15,7 +15,7 @@ test("secret laws, rejection and cancellation", () => {
   let m = card(card(play(), 24), 26);
   assert.deepEqual(publicState(m, 1).laws, []);
   assert.deepEqual(publicState(m, 1).players[0].used, []);
-  assert.equal(publicState(m,1).players[0].plays,2);
+  assert.equal(publicState(m, 1).players[0].plays, 2);
   m = move(move(m, "0p0", 0, 5), "1p0", 0, 2);
   assert.throws(() => move(m, "0p0", 0, 4));
   m = card(m, 28, 1);
@@ -124,4 +124,45 @@ test("disabled cards, round reset and odd point leftovers", () => {
   m = act(act(m, 1, { type: "resign" }), 0, { type: "next" });
   assert.equal(m.players[0].points, 6);
   assert.deepEqual(m.players[0].hand, [0, 0]);
+});
+test("Shared goals rank either player and update after a card", () => {
+  for (const id of [20, 21, 22]) {
+    const m = card(play(), id);
+    assert.deepEqual(
+      m.goals?.map((g) => g.s),
+      [0, 1],
+    );
+    assert.throws(() => card(m, id, 1));
+  }
+  let m = play();
+  m.pos.pieces = m.pos.pieces.filter((f) => f.id !== "0p0");
+  m = card(m, 21);
+  assert.deepEqual(
+    m.goals?.map((g) => g.progress),
+    [0, 1],
+  );
+  m.players[0].hand = [0];
+  m = act(m, 0, { type: "card", index: 0, x: 0, y: 5 });
+  assert.deepEqual(
+    m.goals?.map((g) => g.progress),
+    [0, 0],
+  );
+  const n = card(play(), 22, 1);
+  n.pos.pieces = n.pos.pieces.filter((f) => !["1r0", "1p0"].includes(f.id));
+  n.pos.pieces.find((f) => f.id === "0p0")!.y = 1;
+  assert.equal(move(n, "0p0", 0, 0).winner, 0);
+});
+test("Opponent law is anonymous, rejected move explains why, next round clears memory", () => {
+  let m = card(play(), 24, 1);
+  const v = publicState(m, 0);
+  assert.equal(v.hiddenLaws, 1);
+  assert.deepEqual(v.laws, []);
+  m = move(move(m, "0p0", 0, 5), "1p0", 0, 2);
+  assert.throws(() => move(m, "0p0", 0, 4), /закона/);
+  m = act(act(m, 0, { type: "resign" }), 0, { type: "next" });
+  assert.equal(publicState(m, 0).hiddenLaws, 0);
+  assert.equal(m.memory, undefined);
+  m = act(act(m, 0, { type: "ready" }), 1, { type: "ready" });
+  m = move(move(m, "0p0", 0, 5), "1p0", 0, 2);
+  assert.equal(move(m, "0p0", 0, 4).pos.turn, 1);
 });

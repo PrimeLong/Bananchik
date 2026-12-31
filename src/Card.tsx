@@ -39,10 +39,10 @@ export function Card({
       animate={{
         opacity: 1,
         scale: chosen ? 1.1 : 1,
-        rotate: chosen ? 0 : a * 5,
-        y: chosen ? -15 : Math.abs(a) * 8,
+        rotate: chosen ? 0 : a * 8,
+        y: chosen ? -15 : Math.abs(a) * 11,
       }}
-      whileHover={{ scale: 1.13, y: -20, rotate: 0, zIndex: 40 }}
+      whileHover={{ scale: 1.12, y: -26, rotate: 0, zIndex: 40 }}
       drag={!!drop}
       dragSnapToOrigin
       dragMomentum={false}

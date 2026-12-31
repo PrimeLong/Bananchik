@@ -47,6 +47,7 @@ export type GameConfig = {
 export type Match = {
   other?: Position;
   results?: (Side | null | -1)[];
+  hiddenLaws?: number;
   laws?: { id: number; s: Side }[];
   goals?: { id: number; s: Side; progress: number; target: number }[];
   cancelled?: number;
