@@ -8,7 +8,7 @@ import {
   split,
   transfer,
 } from "./laws.ts";
-import { skip, settle, ice, locked, core, snow } from "./winter.ts";
+import { skip, bid, ice, locked, core, snow } from "./winter.ts";
 import { advance } from "./events.ts";
 import {
   applyMove,
@@ -402,12 +402,16 @@ function use(m: Match, s: Side, a: Action) {
         live && !m.skips && m.request === undefined,
         "Дождитесь партии и завершения пропусков",
       );
-      const pool = [13, 18, 19, 30, 31].filter(
-        (id) => !m.config?.disabled.includes(id),
+      const pool = [12, 13, 18, 19, 30, 31].filter(
+        (id) =>
+          !m.config?.disabled.includes(id) &&
+          (id !== 31 || p.winter === undefined),
       );
       requireRule(pool.length, "Нет доступных трофеев");
       m.auction = {
-        bids: [null, null],
+        turn: s,
+        offer: 0,
+        started: Date.now(),
         until: Date.now() + 15000,
         card: pool[Math.floor(Math.random() * pool.length)],
       };
@@ -827,7 +831,7 @@ export function expire(state: Match, now = Date.now()): Match {
   if (state.auction) {
     if (now < state.auction.until) return state;
     const m = structuredClone(state);
-    settle(m, now);
+    bid(m, 0, now);
     return m;
   }
   if (state.phase === "play" && state.duel) {
@@ -916,16 +920,15 @@ export function act(state: Match, s: Side, a: Action): Match {
     }
   } else if (m.phase === "play") {
     if (m.auction) {
+      const lot = m.auction;
       requireRule(
         a.type === "bid" &&
-          m.auction.bids[s] === null &&
-          Number.isInteger(a.index) &&
-          a.index! >= 0 &&
-          a.index! <= 3,
-        "Выберите от 0 до 3 ходов",
+          lot.turn === s &&
+          (a.index === 0 || a.index === lot.offer + 1) &&
+          a.index <= 5,
+        "Дождитесь очереди и повысьте цену на один ход или уступите",
       );
-      m.auction.bids[s] = a.index!;
-      if (!m.auction.bids.includes(null)) settle(m, now);
+      bid(m, a.index!, now);
       return m;
     }
     if (m.prize) {
@@ -946,6 +949,10 @@ export function act(state: Match, s: Side, a: Action): Match {
       playDuel(m, s, a, now);
       return m;
     }
+    requireRule(
+      !m.skips?.[s] || a.type === "resign",
+      "Вы пропускаете ходы по итогам аукциона",
+    );
     charge(m, now);
     switch (a.type) {
       case "resign":
@@ -997,6 +1004,7 @@ export function act(state: Match, s: Side, a: Action): Match {
     m.start = structuredClone(m.pos);
     m.dead = [];
     m.history = [];
+    delete m.pendingSkip;
     delete m.skips;
     delete m.auction;
     delete m.started;

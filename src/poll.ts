@@ -99,6 +99,11 @@ export function poll(
             ? 10000
             : 1250;
       const state = previous?.state;
+      if (state?.auction)
+        interval = Math.max(
+          100,
+          Math.min(450, state.auction.until - msg.now + 20),
+        );
       if (state?.duel)
         interval = Math.max(
           100,

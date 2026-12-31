@@ -29,20 +29,24 @@ export function useBrain(
     const m = game.state,
       s = (1 - game.side) as Side;
     if (m.auction) {
-      if (m.auction.bids[s] !== null) return;
+      const lot = m.auction;
+      if (lot.turn !== s) return;
+      const risk =
+        m.pos.inCheck || m.pos.pieces.filter((f) => f.s === s).length < 6;
+      const ceiling = risk
+        ? 1
+        : ([18, 19, 30].includes(lot.card) ? 3 : 2) +
+          (m.config!.level <= 2 ? 1 : 0);
       const timer = setTimeout(
         () =>
           save({
             ...game,
             state: act(m, s, {
               type: "bid",
-              index:
-                m.config!.level <= 2
-                  ? 1
-                  : Math.min(2, Math.floor(Math.random() * 3)),
+              index: lot.offer < ceiling ? lot.offer + 1 : 0,
             }),
           }),
-        1100,
+        1650,
       );
       return () => clearTimeout(timer);
     }

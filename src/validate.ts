@@ -74,7 +74,7 @@ export function parseAction(data: Record<string, unknown>): Action {
 export function publicState(state: Match, side: number): Match {
   const { undo, seed, memory, history2, ...rest } = state;
   const view = structuredClone({ ...rest, history: [] as string[] });
-  if (view.auction) view.auction.bids[1 - side] = null;
+
   if (state.laws?.some((l) => l.id === 33)) {
     delete view.last;
     for (const p of [view.pos, view.other, view.start])

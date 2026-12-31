@@ -33,9 +33,53 @@ test("winter, frozen cards and wall", async ({ page }) => {
   await page.getByText("Против бота").click();
   await expect(page.locator(".reactor")).toBeVisible();
   await expect(page.locator(".tile.ice")).toHaveCount(20);
-  await page.waitForTimeout(1100);
+  const box = (await page.locator(".reactor").boundingBox())!;
+  const board = (await page.locator(".board").boundingBox())!;
+  expect(box.width).toBeLessThanOrEqual(board.width / 4 + 0.5);
+  expect(box.height).toBeLessThanOrEqual(board.height / 4 + 0.5);
+  await page.waitForTimeout(1600);
   await page.screenshot({ path: "test-results/snow.jpg" });
   await page.mouse.move(716, 898);
   await page.waitForTimeout(900);
   await page.screenshot({ path: "test-results/winter.jpg" });
+});
+
+test("public lot and bot counteroffer", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(process.env.URL!);
+  let m = create({
+    color: 0,
+    minutes: 10,
+    level: 2,
+    wins: 3,
+    disabled: [],
+    frequency: 0,
+    points: 0,
+  });
+  m.players[0].hand = [34];
+  m.phase = "play";
+  m = act(m, 0, { type: "card", index: 0 });
+  m.auction!.card = 30;
+  await page.evaluate(
+    (state) =>
+      (localStorage.arcaneSolo = JSON.stringify({
+        state,
+        side: 0,
+        code: "",
+        names: ["Мария", "Оракул"],
+        online: [true, true],
+      })),
+    m,
+  );
+  await page.reload();
+  await page.getByText("Продолжить игру").click();
+  await page.getByText("Против бота").click();
+  await page.getByText("Пропустить 1 ход", { exact: true }).click();
+  await expect(
+    page.getByText("Пропустить 3 хода", { exact: true }),
+  ).toBeEnabled();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "test-results/lot.jpg" });
+  await page.getByText("Пас", { exact: true }).click();
+  await expect(page.locator(".bids")).toHaveCount(0);
 });

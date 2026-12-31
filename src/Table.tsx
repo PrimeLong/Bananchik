@@ -173,7 +173,7 @@ export function Table({
     ) {
       reset();
       fx("card");
-    } else if (play && old.pos.turn !== m.pos.turn)
+    } else if (play && old.ply !== m.ply)
       fx(m.dead.length > old.dead.length ? "capture" : "move");
   }, [m]);
   function run(a: Action) {
@@ -355,30 +355,13 @@ export function Table({
         <Storm age={shown.pos.winter} />
       )}
       {m.auction && (
-        <div className="shade">
-          <div className="panel future">
-            <h2>Аукцион будущего</h2>
-            <Card id={m.auction.card} />
-            <p>{cards[m.auction.card].name} · 15 секунд на выбор</p>
-            {m.auction.bids[s] === null ? (
-              <>
-                <p>Сколько ходов пропустите за карту?</p>
-                <div className="row">
-                  {[0, 1, 2, 3].map((index) => (
-                    <button
-                      key={index}
-                      onClick={() => run({ type: "bid", index })}
-                    >
-                      {index || "Отказ"}
-                    </button>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <p>Ваш выбор · {m.auction.bids[s]}. Ждём соперника…</p>
-            )}
-          </div>
-        </div>
+        <Auction
+          lot={m.auction}
+          side={s}
+          names={names}
+          offset={offset}
+          submit={(index) => run({ type: "bid", index })}
+        />
       )}
       <Signals m={m} foe={foe} />
       {d && (
@@ -393,6 +376,8 @@ export function Table({
         />
       )}
       {!d &&
+        !m.auction &&
+        !m.skips?.[s] &&
         !m.prize &&
         !past &&
         (play || (shop && !u.ready)) &&
@@ -651,7 +636,12 @@ export function Table({
               </div>
             )}
             {p.fog && <div>Туман войны</div>}
-            {m.skips && <div>Пропуски · {m.skips.join(" / ")}</div>}
+            {m.skips && (
+              <div>
+                {m.skips[s] ? "Вы пропускаете" : "Соперник пропускает"} ·{" "}
+                {Math.max(...m.skips)} {movesWord(Math.max(...m.skips))}
+              </div>
+            )}
             <div className="worldStats">
               {ids.map((id) => (
                 <div key={id} className="objective">
@@ -983,5 +973,73 @@ export function Table({
         </div>
       )}
     </div>
+  );
+}
+
+function Auction({
+  lot,
+  side,
+  names,
+  offset,
+  submit,
+}: {
+  lot: NonNullable<Match["auction"]>;
+  side: Side;
+  names: string[];
+  offset: number;
+  submit: (n: number) => void;
+}) {
+  const [time, tick] = useState(Date.now);
+  useEffect(() => {
+    const id = setInterval(() => tick(Date.now()), 100);
+    return () => clearInterval(id);
+  }, []);
+  const left = Math.max(0, Math.min(15000, lot.until - time - offset));
+  const mine = side === lot.turn,
+    price = lot.offer + 1;
+  const leader = lot.leader === side ? "Вы" : names[1 - side] || "Соперник";
+  return (
+    <section className="shade bids" role="dialog" aria-label="Аукцион будущего">
+      <article>
+        <header>Аукцион будущего</header>
+        <div className="prizeGlow">
+          <Card id={lot.card} />
+        </div>
+        <p>{cards[lot.card].desc}</p>
+        <strong key={lot.offer}>
+          {lot.offer
+            ? leader + " · " + lot.offer + " " + movesWord(lot.offer)
+            : "Стартовая цена · 1 ход"}
+        </strong>
+        <div className="ladder">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <b
+              key={n}
+              className={n <= lot.offer ? "paid" : n === price ? "asking" : ""}
+            >
+              {n}
+            </b>
+          ))}
+        </div>
+        <small>
+          {mine ? "Ваше решение" : "Решает " + (names[lot.turn] || "соперник")}{" "}
+          · {Math.ceil(left / 1000)} с
+        </small>
+        <div className="bidTimer">
+          <i style={{ width: left / 150 + "%" }} />
+        </div>
+        <footer>
+          <button disabled={!mine} onClick={() => submit(0)}>
+            Пас
+          </button>
+          <button disabled={!mine} onClick={() => submit(price)}>
+            {mine
+              ? "Пропустить " + price + " " + movesWord(price)
+              : "Ждём соперника"}
+          </button>
+        </footer>
+        <small>При ставке 5 торги завершатся сразу</small>
+      </article>
+    </section>
   );
 }

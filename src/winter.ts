@@ -1,4 +1,3 @@
-import { check } from "./engine.ts";
 import type { Position, Match, Side } from "./types.ts";
 export function core(p: Position, x: number, y: number) {
   return Math.abs(2 * x + 1 - p.w) < 2 && Math.abs(2 * y + 1 - p.h) < 2;
@@ -42,36 +41,61 @@ export function snow(p: Position) {
   p.ice.push(i, p.w * p.h - 1 - i);
   if (p.portals?.some((i) => p.ice!.includes(i))) delete p.portals;
 }
-export function settle(m: Match, now: number) {
-  const a = m.auction!;
-  const [x, y] = a.bids.map((v) => v ?? 0);
-  if (x !== y) {
-    const s: Side = x > y ? 0 : 1;
-    m.players[s].hand.push(a.card);
+export function bid(m: Match, price: number, now: number) {
+  const lot = m.auction!;
+  if (!lot.started) {
+    delete m.auction;
+    m.since = now;
+    m.event = "Старые торги отменены";
+    return;
+  }
+  if (price) {
+    lot.offer = price;
+    lot.leader = lot.turn;
+  } else if (lot.offer === 0 && lot.leader === undefined) {
+    // The first pass leaves the opening bid to the other side.
+    lot.leader = lot.turn;
+  }
+  if (price < 5 && (price > 0 || (!lot.offer && lot.leader === lot.turn))) {
+    lot.turn = lot.turn ? 0 : 1;
+    lot.until = now + 15000;
+    return;
+  }
+  if (lot.offer && lot.leader !== undefined) {
+    const s = lot.leader;
+    m.players[s].hand.push(lot.card);
     m.skips = [0, 0];
-    m.skips[s] = Math.max(x, y);
+    m.skips[s] = lot.offer;
     m.event =
-      "Аукцион · " + (s ? "Чёрные" : "Белые") + " пропускают " + m.skips[s];
-  } else m.event = "Аукцион · равные предложения, карта остаётся в колоде";
-  if (m.started) m.started += Math.max(0, now - a.until + 15000);
+      "Аукцион · " +
+      (s ? "Чёрные" : "Белые") +
+      " выиграли карту за " +
+      lot.offer +
+      " " +
+      (lot.offer === 1 ? "ход" : lot.offer === 5 ? "ходов" : "хода");
+    if (m.pos.turn === s) passTurn(m, s);
+    else m.pendingSkip = true;
+  } else m.event = "Аукцион · оба отказались";
+  if (m.started) m.started += Math.max(0, now - lot.started);
   delete m.auction;
   m.since = now;
-  skip(m);
 }
+function passTurn(m: Match, s: Side) {
+  for (const p of [m.pos, m.other])
+    if (p) {
+      p.turn = s ? 0 : 1;
+      delete p.ep;
+    }
+}
+// Keep the winner locked until the opponent has completed the last free move.
 export function skip(m: Match) {
   const s = m.pos.turn;
-  if (
-    m.skips?.[s] &&
-    m.phase === "play" &&
-    !check(m.pos, s) &&
-    (!m.other || !check(m.other, s))
-  ) {
-    m.skips[s]--;
-    for (const p of [m.pos, m.other])
-      if (p) {
-        p.turn = s ? 0 : 1;
-        delete p.ep;
-      }
-    if (!m.skips.some(Boolean)) delete m.skips;
+  if (!m.skips?.[s] || m.phase !== "play") return;
+  if (m.pendingSkip) {
+    delete m.pendingSkip;
+    passTurn(m, s);
+    return;
   }
+  if (--m.skips[s]) passTurn(m, s);
+  else delete m.skips;
 }

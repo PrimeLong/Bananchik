@@ -1676,15 +1676,6 @@ main .reward[data-metal] .xpLine {
     transform: translateY(5px);
   }
 }
-.future {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-}
-.future .card {
-  width: 145px;
-  height: 208px;
-}
 .forecast {
   color: #bfebff;
   font-size: 13px;
@@ -1873,47 +1864,18 @@ main .card.glazed:after {
     transparent 72%
   );
 }
-.heat:before {
-  content: "";
+.heat .reactor {
   position: absolute;
-  width: 55%;
-  height: 31%;
-  top: 46%;
-  border-radius: 50%;
-  background: radial-gradient(#1d1210 40%, #643519 65%, #ffb753);
-  box-shadow:
-    0 0 18px #ffb742,
-    0 0 36px #f76a1b;
-  outline: 1px solid #ffdf93;
-  outline-offset: 4px;
-}
-.reactor {
-  width: 68%;
-  height: 69%;
-  margin-top: -11%;
-  position: relative;
-  background: url(/blizzard.webp) 0 0/200% 200%;
-  filter: drop-shadow(0 5px 4px #221109);
-}
-.reactor:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(
-      ellipse at 51% 75%,
-      #ffb134 0%,
-      #ff722169 13%,
-      transparent 33%
-    ),
-    radial-gradient(ellipse at 52% 40%, #ff7a1d80, transparent 28%);
-  mix-blend-mode: screen;
-  animation: flareHeat 0.73s ease-in-out infinite alternate;
-}
-@keyframes flareHeat {
-  to {
-    opacity: 0.42;
-  }
+  width: 50%;
+  height: 50%;
+  inset: 25%;
+  display: block;
+  background: radial-gradient(
+    ellipse 47% 29% at 50% 70%,
+    #100b0a 30%,
+    #210f0ace 76%,
+    transparent 100%
+  );
 }
 .rime {
   position: absolute;
@@ -1974,4 +1936,180 @@ main
 }
 main .table:has(.snowfall) .right .omen:not(.happened) {
   display: none;
+}
+main .shade.bids {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse, #381735a1, #070912db 66%);
+  backdrop-filter: blur(6px);
+  z-index: 110;
+  color: #fff2de;
+  overflow: auto;
+  padding: 12px;
+}
+.bids article {
+  position: relative;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(440px, 95vw);
+  gap: clamp(6px, 1.4vh, 15px);
+  padding: 16px;
+}
+.bids header {
+  font: 500 clamp(23px, 4vh, 38px) var(--title);
+}
+.prizeGlow {
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  margin: 8px auto;
+}
+.prizeGlow:before,
+.prizeGlow:after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 145%;
+  aspect-ratio: 1;
+  border: 1px solid #ffcd8557;
+  border-radius: 50%;
+  box-shadow:
+    0 0 45px #ffba6429,
+    inset 0 0 38px #ffbe4624;
+  background: repeating-conic-gradient(
+    #ffe1ab35 0 0.5deg,
+    transparent 0.5deg 10deg
+  );
+  mask-image: radial-gradient(transparent 45%, black 69%);
+  animation: turnGold 40s linear infinite;
+}
+.prizeGlow:after {
+  width: 159%;
+  animation-direction: reverse;
+}
+@keyframes turnGold {
+  to {
+    transform: rotate(360deg);
+  }
+}
+main .bids .prizeGlow .card {
+  height: clamp(164px, 31vh, 310px);
+  width: clamp(117px, 22vh, 222px);
+  pointer-events: none;
+  box-shadow:
+    0 0 44px #f292555c,
+    0 12px 23px #09040a;
+}
+main .bids p {
+  color: #ede0d2;
+  font: 14px/1.45 var(--body);
+  margin: 0;
+  max-width: 370px;
+}
+main .bids strong {
+  font: 500 23px var(--title);
+  color: #ffda96;
+  animation: bidIn 0.32s ease-out;
+}
+@keyframes bidIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.ladder,
+.bids footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  gap: 12px;
+}
+.ladder b {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  aspect-ratio: 1;
+  border: 1px solid #726576;
+  border-radius: 50%;
+  color: #948f99;
+  background: #14141bbb;
+}
+.ladder b.paid {
+  background: linear-gradient(145deg, #ffeaba, #b68046);
+  color: #341e0a;
+}
+.ladder b.asking {
+  color: #ffe2ab;
+  border-color: #ffd483;
+  box-shadow: 0 0 12px #ffb35466;
+}
+.bids small {
+  color: #dacdd5;
+  font: 13px var(--body);
+}
+.bidTimer {
+  height: 3px;
+  width: 80%;
+  background: #ffffff18;
+}
+.bidTimer i {
+  display: block;
+  height: 100%;
+  background: #fac97d;
+  transition: width 0.1s linear;
+}
+main .bids footer button {
+  background: #23222e;
+  border: 1px solid #716773;
+  padding: 12px 20px;
+  color: #fff;
+}
+main .bids footer button:last-child {
+  background: linear-gradient(#a94d3e, #63252a);
+  border-color: #ec926d;
+  min-width: 55%;
+}
+main .bids footer button:disabled {
+  opacity: 0.55;
+}
+@media (max-height: 630px) {
+  .bids article {
+    padding: 0;
+  }
+  .bids p,
+  .bids footer + small {
+    display: none;
+  }
+}
+
+.heat:before {
+  content: "";
+  position: absolute;
+  inset: 25%;
+  background: radial-gradient(
+    ellipse 55% 35% at 48% 70%,
+    #160903 32%,
+    #29100ac9 70%,
+    transparent 96%
+  );
+}
+.heat:after {
+  content: "";
+  position: absolute;
+  inset: 25%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 69%, #ff9a2552, transparent 27%);
+  mix-blend-mode: screen;
+  animation: burn 1.15s ease-in-out infinite alternate;
+}
+@keyframes burn {
+  to {
+    opacity: 0.32;
+  }
 }

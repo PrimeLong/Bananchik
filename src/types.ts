@@ -52,8 +52,16 @@ export type GameConfig = {
   disabled: number[];
 };
 export type Match = {
-  auction?: { card: number; bids: (number | null)[]; until: number };
+  auction?: {
+    card: number;
+    turn: Side;
+    offer: number;
+    leader?: Side;
+    started: number;
+    until: number;
+  };
   skips?: number[];
+  pendingSkip?: boolean;
   prize?: { side: Side; choices: number[]; started: number };
   duel?: import("./duel.ts").Duel;
   started?: number;

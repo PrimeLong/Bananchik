@@ -56,19 +56,45 @@ test("fog excludes distant pieces on both clients", () => {
   for (const s of [0, 1]) assert.equal(publicState(m, s).pos.pieces.length, 16);
   assert.equal(m.pos.pieces.length, 32);
 });
-test("private capped auction, timeout, winner loses turns", () => {
+test("open auction, strict turns, five automatic skips and no card use", () => {
+  let m = start();
+  m.players[0].hand = [34, 4];
+  m = act(m, 0, card);
+  const id = m.auction!.card;
+  assert.throws(() => act(m, 0, { type: "bid", index: 4 }));
+  for (let i = 1; i <= 5; i++) {
+    const turn = i % 2 ? 0 : 1;
+    assert.throws(() => act(m, turn ? 0 : 1, { type: "bid", index: i }));
+    m = act(m, turn, { type: "bid", index: i });
+    if (i < 5) assert.equal(publicState(m, 1).auction!.offer, i);
+  }
+  assert.equal(m.auction, undefined);
+  assert.equal(m.players[0].hand.at(-1), id);
+  for (let i = 0; i < 5; i++) {
+    assert.equal(m.pos.turn, 1);
+    assert.throws(() => act(m, 0, card));
+    m = act(m, 1, { type: "move", id: "1p" + i, x: i, y: 2 });
+  }
+  assert.equal(m.pos.turn, 0);
+  assert.equal(m.skips, undefined);
+});
+test("pass awards to high bidder, both timeouts end without a winner", () => {
   let m = start();
   m.players[0].hand = [34];
   m = act(m, 0, card);
-  assert.throws(() => act(m, 0, { type: "bid", index: 4 }));
-  m = act(m, 0, { type: "bid", index: 2 });
-  assert.equal(publicState(m, 1).auction!.bids[0], null);
+  assert.equal(
+    expire(expire(m, m.auction!.until), m.auction!.until + 15000).auction,
+    undefined,
+  );
+  m = act(m, 0, { type: "bid", index: 0 });
+  m = act(m, 1, { type: "bid", index: 1 });
   m = expire(m, m.auction!.until);
-  assert.equal(m.players[0].hand.length, 1);
+  assert.equal(m.players[1].hand.length, 1);
+  for (let i = 0; i < 2; i++) {
+    assert.equal(m.pos.turn, 0);
+    m = act(m, 0, { type: "move", id: "0p" + i, x: i, y: 5 });
+  }
   assert.equal(m.pos.turn, 1);
-  m = act(m, 1, { type: "move", id: "1p0", x: 0, y: 2 });
-  assert.equal(m.pos.turn, 1);
-  assert.equal(m.skips, undefined);
 });
 test("level thresholds", () => {
   assert.equal(rank(99).level, 1);

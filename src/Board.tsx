@@ -1,3 +1,7 @@
+import { lazy, Suspense } from "react";
+const Furnace = lazy(() =>
+  import("./Furnace").then((m) => ({ default: m.Furnace })),
+);
 import { front, ice } from "./winter";
 import { Bombardment, flightMs } from "./Bombardment";
 import { AnimatePresence, motion } from "motion/react";
@@ -293,7 +297,9 @@ export function Board({
               className="heat"
               style={{ width: 400 / w + "%", height: 400 / h + "%" }}
             >
-              <div className="reactor" />
+              <Suspense fallback={null}>
+                <Furnace />
+              </Suspense>
             </div>
             <div
               className="rime"

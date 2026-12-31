@@ -64,8 +64,8 @@ export function Storm({ age }: { age: number }) {
       }
       for (const el of document.querySelectorAll(".reactor")) {
         const box = el.getBoundingClientRect(),
-          x = box.x + box.width * 0.51,
-          y = box.y + box.height * 0.035,
+          x = box.x + box.width * 0.5,
+          y = box.y + box.height * 0.065,
           u = box.height;
         for (let j = 0; j < 16; j++) {
           const t = (clock * 0.45 + j / 16) % 1,
