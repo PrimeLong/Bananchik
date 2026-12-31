@@ -146,6 +146,8 @@ test("Zombie approaches without biting and can infect the king on its next actio
   const m = game(piece("z", 2, 5), piece("r", 6, 2));
   assert.equal(advance(m), undefined);
   assert.equal(m.dead.length, 0);
+  assert.equal(advance(m), undefined);
+  assert.equal(m.dead.length, 0);
   assert.equal(advance(m), 0);
   assert.equal(m.dead[0].t, "k");
 });

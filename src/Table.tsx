@@ -1,3 +1,5 @@
+import { moves as playable, suit } from "./duel";
+import { DuelBoard } from "./Collection";
 import { Signals } from "./Gallery";
 import { Time, Material } from "./Hud";
 import { useEffect, useRef, useState } from "react";
@@ -26,8 +28,9 @@ function movesWord(n: number) {
 export function Table({
   state: m,
   offset = 0,
-  swap,
+
   side: s,
+  levels,
   names,
   code: roomCode,
   thinking,
@@ -35,7 +38,6 @@ export function Table({
   send,
   leave,
 }: Snapshot & {
-  swap: () => void;
   send: (a: Action) => void;
   leave: () => void;
 }) {
@@ -78,7 +80,7 @@ export function Table({
         ? focus
         : 1 - focus
       : 0;
-  const dual = !!shown.other;
+  const dual = !!shown.other && !m.duel && !m.prize;
   const pos = (b: number) => (b && m.other ? m.other : m.pos);
   const [trail, setTrail] = useState(0);
 
@@ -121,6 +123,10 @@ export function Table({
       reset();
       fx("rare");
     }
+    if (m.duel && !old.duel) {
+      reset();
+      seek(undefined);
+    }
     if (m.cancelled !== old.cancelled) fx("rare");
 
     if (m.event && old.ply !== m.ply) {
@@ -161,7 +167,7 @@ export function Table({
       fx(m.dead.length > old.dead.length ? "capture" : "move");
   }, [m]);
   function run(a: Action) {
-    if (past) return;
+    if (past && !m.duel) return;
     if (a.type === "move") {
       promo(undefined);
       choose("");
@@ -204,6 +210,10 @@ export function Table({
         });
       }
       test({ ...a, axis: pos(b).w < 16 ? "width" : "height" });
+      return;
+    }
+    if (n === 29 && shop) {
+      warn("Дуэль можно начать после подготовки");
       return;
     }
     if (n >= 20) return dropped ? run(a) : show(a);
@@ -257,11 +267,31 @@ export function Table({
       view = world ? next.other! : next.pos;
     } catch {}
   const hand = u.hand;
+  const [duelOffset, slide] = useState(0);
+  const d = m.duel;
+  const playing = d
+    ? [...d.hands[s]].sort(
+        (a, b) =>
+          Number(suit(a) === suit(d.trump)) -
+            Number(suit(b) === suit(d.trump)) || a - b,
+      )
+    : [];
+  const throwCard = (i: number) => run({ type: "duel", index: playing[i] });
   function profile(k: Side) {
     return (
       <div className={"profile " + (play && p.turn === k ? "active" : "")}>
         <div className={"face f" + k} />
-        <div className="name">{names[k] || "Ожидание"}</div>
+        <div className="name">
+          <span>{names[k] || "Ожидание"}</span>
+          {(roomCode || k === s) && names[k] && (
+            <b className="rankSeal">
+              Ур.{" "}
+              {k === s
+                ? 1 + Math.floor(Number(localStorage.chessXP || 0) / 100)
+                : levels?.[k] || 1}
+            </b>
+          )}
+        </div>
         {k === foe && thinking && <span className="mind">Обдумывает ход…</span>}
         {k === foe && shop && botBuy > 0 && (
           <span className="botbuy" key={botBuy}>
@@ -306,22 +336,37 @@ export function Table({
       }
     >
       <Signals m={m} foe={foe} />
-      {!past && (play || (shop && !u.ready)) && hand.length > 0 && (
+      {d && (
         <Hand
-          key={m.round + "-" + s + "-" + m.phase}
-          hand={hand}
-          chosen={idx}
-          start={page}
-          scroll={go}
-          pick={pick}
-          drop={(index, x, y, b) => {
-            if (!shop) setFocus(b);
-            pick(index, x, y, true, b);
-          }}
+          legal={d.turn === s ? playable(d) : []}
+          hand={playing}
+          chosen={-1}
+          start={Math.min(duelOffset, Math.max(0, playing.length - 6))}
+          scroll={slide}
+          pick={throwCard}
+          drop={throwCard}
         />
       )}
+      {!d &&
+        !m.prize &&
+        !past &&
+        (play || (shop && !u.ready)) &&
+        hand.length > 0 && (
+          <Hand
+            key={m.round + "-" + s + "-" + m.phase}
+            hand={hand}
+            chosen={idx}
+            start={page}
+            scroll={go}
+            pick={pick}
+            drop={(index, x, y, b) => {
+              if (!shop) setFocus(b);
+              pick(index, x, y, true, b);
+            }}
+          />
+        )}
       <aside>
-        <h1>CHESS II</h1>
+        <h1>Шахматы 2</h1>
         <div className="air" />
         {profile(top)}
         <div className="score">
@@ -397,7 +442,28 @@ export function Table({
                 }
                 onCell={(x, y) => cell(x, y, b)}
                 last={(shown.lastBoard ?? 0) === b ? shown.last : undefined}
-              />
+              >
+                {d && <DuelBoard d={d} s={s} send={run} names={names} />}
+                {m.prize && (
+                  <section className="bout trophies">
+                    <h2>
+                      {m.prize.side === s
+                        ? "Выберите трофей"
+                        : "Соперник выбирает трофей…"}
+                    </h2>
+                    <div>
+                      {m.prize.choices.map((i) => (
+                        <button
+                          key={i}
+                          onClick={() => run({ type: "claim", index: i })}
+                        >
+                          <Card id={i} />
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </Board>{" "}
             </div>
           );
         })}
@@ -415,344 +481,369 @@ export function Table({
         )}
       </div>
       <section className="right">
-        <div className="round">Раунд {m.round}</div>
-        {frames.length > 1 && (
-          <nav className="replayBar">
-            <button
-              title="Предыдущий ход"
-              disabled={cursor === 0}
-              onClick={() => {
-                reset();
-                seek((past ? cursor! : frames.length - 1) - 1);
-              }}
-            >
-              ‹
-            </button>
-            <button
-              title="К текущей позиции"
-              onClick={() => {
-                reset();
-                seek(past ? undefined : frames.length - 2);
-              }}
-            >
-              {past ? "К игре" : "История"} · {shown.ply ?? 0}
-            </button>
-            <button
-              title="Следующий ход"
-              disabled={!past}
-              onClick={() =>
-                seek(cursor! + 1 >= frames.length - 1 ? undefined : cursor! + 1)
-              }
-            >
-              ›
-            </button>
-          </nav>
-        )}
-        {past && <small>Просмотр позиции {play ? "· время идёт" : ""}</small>}
-        {!end && !past && (
-          <h2 key={m.phase}>
-            {shop
-              ? "Улучшения"
-              : play
-                ? p.inCheck || check(p, p.turn)
-                  ? "Шах"
-                  : myTurn
-                    ? code
-                      ? "Ваш ход"
-                      : "Ход · " + names[p.turn]
-                    : code
-                      ? "Ход соперника"
-                      : "Ход · " + names[p.turn]
-                : "Итоги"}
-          </h2>
-        )}
-        {roomCode && (
-          <button
-            className="link"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(location.href);
-                copy(true);
-                setTimeout(() => copy(false), 2000);
-              } catch {
-                warn("Код комнаты · " + roomCode);
-              }
-            }}
-          >
-            {copied ? "Ссылка скопирована" : "Комната " + roomCode + " ⧉"}
-          </button>
-        )}
-        {dual &&
-          id &&
-          !c &&
-          myTurn &&
-          p.pieces.some((f) => f.id === id && f.t !== "k") &&
-          m.results?.every((r) => r === -1) && (
-            <button
-              className="teal"
-              onClick={() => run({ type: "transfer", id, board: world })}
-            >
-              Перебросить в мир {world ? "I" : "II"}
-            </button>
-          )}
-        <div className="worldStats">
-          {ids.map((id) => (
-            <div key={id} className="objective">
-              <strong>Общая цель · {cards[id].name}</strong>
-              {goals
-                .filter((g) => g.id === id)
-                .sort((a, b) => b.progress - a.progress)
-                .map((g) => (
-                  <div key={g.s} className="standing">
-                    <span>{names[g.s]}</span>
-                    <b>
-                      {id === 22
-                        ? Math.round(g.progress * 100) + "%"
-                        : g.progress + "/" + g.target}
-                    </b>
-                    <progress max={g.target} value={g.progress} />
-                  </div>
-                ))}
-              <small>
-                {id === 21
-                  ? "Победа после взятия с перевесом от 4 фигур"
-                  : id === 20
-                    ? "Контроль центра три своих хода подряд"
-                    : "Дойти до дальнего ряда любой фигурой, кроме короля"}
-              </small>
-            </div>
-          ))}
-          {!!m.hiddenLaws && (
-            <div className="veilLaw">
-              ◆ Тайные законы соперника · {m.hiddenLaws}
-              <small>Могут ограничивать ходы</small>
-            </div>
-          )}
-          {m.laws
-            ?.filter((l) => l.s === s)
-            .map((l) => (
-              <details key={l.id}>
-                <summary>✧ {cards[l.id]?.name}</summary>
-                {cards[l.id]?.desc}
-              </details>
-            ))}
-        </div>
-        {play && (
-          <div className={"omen " + (m.event ? "happened" : "")} key={m.ply}>
-            {m.event?.includes("зомби") || m.event?.includes("Заражение") ? (
-              <i />
-            ) : null}
-            {m.event ||
-              (frequency
-                ? "Событие через " +
-                  (frequency - ((m.ply ?? 0) % frequency)) +
-                  " " +
-                  movesWord(frequency - ((m.ply ?? 0) % frequency))
-                : "Без событий")}
-          </div>
-        )}
-        {play &&
-          m.request !== undefined &&
-          (m.request === s && code ? (
-            <p>Ожидаем согласия на отмену</p>
-          ) : (
-            <div className="consent">
-              <p>{names[m.request]} · отменить ход?</p>
-              <div className="row">
-                <button onClick={() => run({ type: "accept" })}>Принять</button>
-                <button onClick={() => run({ type: "decline" })}>
-                  Отклонить
-                </button>
-              </div>
-            </div>
-          ))}
-        {(shop && !u.ready) || play ? (
+        {d || m.prize ? (
           <>
-            {!hand.length &&
-              (play || u.points < price ? (
-                <small>Карты разыграны</small>
+            <h2>Дурак</h2>
+            <p>Часы остановлены</p>
+            <p>
+              Отбейте старшей картой той же масти или козырем. Подкидывать можно
+              только достоинства со стола.
+            </p>
+          </>
+        ) : (
+          <>
+            <div className="round">Раунд {m.round}</div>
+            {frames.length > 1 && (
+              <nav className="replayBar">
+                <button
+                  title="Предыдущий ход"
+                  disabled={cursor === 0}
+                  onClick={() => {
+                    reset();
+                    seek((past ? cursor! : frames.length - 1) - 1);
+                  }}
+                >
+                  ‹
+                </button>
+                <button
+                  title="К текущей позиции"
+                  onClick={() => {
+                    reset();
+                    seek(past ? undefined : frames.length - 2);
+                  }}
+                >
+                  {past ? "К игре" : "История"} · {shown.ply ?? 0}
+                </button>
+                <button
+                  title="Следующий ход"
+                  disabled={!past}
+                  onClick={() =>
+                    seek(
+                      cursor! + 1 >= frames.length - 1
+                        ? undefined
+                        : cursor! + 1,
+                    )
+                  }
+                >
+                  ›
+                </button>
+              </nav>
+            )}
+            {past && (
+              <small>Просмотр позиции {play ? "· время идёт" : ""}</small>
+            )}
+            {!end && !past && (
+              <h2 key={m.phase}>
+                {shop
+                  ? "Улучшения"
+                  : play
+                    ? p.inCheck || check(p, p.turn)
+                      ? "Шах"
+                      : myTurn
+                        ? code
+                          ? "Ваш ход"
+                          : "Ход · " + names[p.turn]
+                        : code
+                          ? "Ход соперника"
+                          : "Ход · " + names[p.turn]
+                    : "Итоги"}
+              </h2>
+            )}
+            {roomCode && (
+              <button
+                className="link"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(location.href);
+                    copy(true);
+                    setTimeout(() => copy(false), 2000);
+                  } catch {
+                    warn("Код комнаты · " + roomCode);
+                  }
+                }}
+              >
+                {copied ? "Ссылка скопирована" : "Комната " + roomCode + " ⧉"}
+              </button>
+            )}
+            {dual &&
+              id &&
+              !c &&
+              myTurn &&
+              p.pieces.some((f) => f.id === id && f.t !== "k") &&
+              m.results?.every((r) => r === -1) && (
+                <button
+                  className="teal"
+                  onClick={() => run({ type: "transfer", id, board: world })}
+                >
+                  Перебросить в мир {world ? "I" : "II"}
+                </button>
+              )}
+            <div className="worldStats">
+              {ids.map((id) => (
+                <div key={id} className="objective">
+                  <strong>Общая цель · {cards[id].name}</strong>
+                  {goals
+                    .filter((g) => g.id === id)
+                    .sort((a, b) => b.progress - a.progress)
+                    .map((g) => (
+                      <div key={g.s} className="standing">
+                        <span>{names[g.s]}</span>
+                        <b>
+                          {id === 22
+                            ? Math.round(g.progress * 100) + "%"
+                            : g.progress + "/" + g.target}
+                        </b>
+                        <progress max={g.target} value={g.progress} />
+                      </div>
+                    ))}
+                  <small>
+                    {id === 21
+                      ? "Победа после взятия с перевесом от 4 фигур"
+                      : id === 20
+                        ? "Контроль центра три своих хода подряд"
+                        : "Дойти до дальнего ряда любой фигурой, кроме короля"}
+                  </small>
+                </div>
+              ))}
+              {!!m.hiddenLaws && (
+                <div className="veilLaw">
+                  ◆ Тайные законы соперника · {m.hiddenLaws}
+                  <small>Могут ограничивать ходы</small>
+                </div>
+              )}
+              {m.laws
+                ?.filter((l) => l.s === s)
+                .map((l) => (
+                  <details key={l.id}>
+                    <summary>✧ {cards[l.id]?.name}</summary>
+                    {cards[l.id]?.desc}
+                  </details>
+                ))}
+            </div>
+            {play && (
+              <div
+                className={"omen " + (m.event ? "happened" : "")}
+                key={m.ply}
+              >
+                {m.event?.includes("зомби") ||
+                m.event?.includes("Заражение") ? (
+                  <i />
+                ) : null}
+                {m.event ||
+                  (frequency
+                    ? "Событие через " +
+                      (frequency - ((m.ply ?? 0) % frequency)) +
+                      " " +
+                      movesWord(frequency - ((m.ply ?? 0) % frequency))
+                    : "Без событий")}
+              </div>
+            )}
+            {play &&
+              m.request !== undefined &&
+              (m.request === s && code ? (
+                <p>Ожидаем согласия на отмену</p>
               ) : (
-                <div className="hand">
-                  <div className="deck" onClick={() => run({ type: "buy" })}>
-                    <span>✧</span>
+                <div className="consent">
+                  <p>{names[m.request]} · отменить ход?</p>
+                  <div className="row">
+                    <button onClick={() => run({ type: "accept" })}>
+                      Принять
+                    </button>
+                    <button onClick={() => run({ type: "decline" })}>
+                      Отклонить
+                    </button>
                   </div>
                 </div>
-              ))}{" "}
-            <p>
-              {c
-                ? c.desc
-                : play
-                  ? p.pieces.find((f) => f.id === id)?.t === "a"
-                    ? "Нажмите ещё раз на Астрала, чтобы сменить высоту."
-                    : !code
-                      ? names[s] +
-                        " · " +
-                        (hand.length
-                          ? "Перетащите карту на доску"
-                          : "Сделайте ход")
-                      : hand.length
-                        ? "Бросьте карту на доску в любой момент."
-                        : "В руке нет карт."
-                  : (!code ? names[s] + " · " : "") +
-                    "«Готов» тратит остаток очков на карты. Можно сберечь очки."}
-            </p>
-            {card === 14 && (
-              <div className="copies">
-                {[...new Set(u.used.filter((n) => n !== 14))].map((n) => (
+              ))}
+            {(shop && !u.ready) || play ? (
+              <>
+                {!hand.length &&
+                  (play || u.points < price ? (
+                    <small>Карты разыграны</small>
+                  ) : (
+                    <div className="hand">
+                      <div
+                        className="deck"
+                        onClick={() => run({ type: "buy" })}
+                      >
+                        <span>✧</span>
+                      </div>
+                    </div>
+                  ))}{" "}
+                <p>
+                  {c
+                    ? c.desc
+                    : play
+                      ? p.pieces.find((f) => f.id === id)?.t === "a"
+                        ? "Нажмите ещё раз на Астрала, чтобы сменить высоту."
+                        : !code
+                          ? names[s] +
+                            " · " +
+                            (hand.length
+                              ? "Перетащите карту на доску"
+                              : "Сделайте ход")
+                          : hand.length
+                            ? "Бросьте карту на доску в любой момент."
+                            : "В руке нет карт."
+                      : (!code ? names[s] + " · " : "") +
+                        "«Готов» тратит остаток очков на карты. Можно сберечь очки."}
+                </p>
+                {card === 14 && (
+                  <div className="copies">
+                    {[...new Set(u.used.filter((n) => n !== 14))].map((n) => (
+                      <button
+                        key={n}
+                        onClick={() =>
+                          run({
+                            type: "card",
+                            index: idx,
+                            copy: n,
+                            board: world,
+                          })
+                        }
+                      >
+                        {cards[n].name}
+                      </button>
+                    ))}
+                    {!u.used.length && "Нет использованных карт"}
+                  </div>
+                )}
+                {card === 5 && id && <small>Выберите вторую фигуру</small>}
+              </>
+            ) : shop ? (
+              <p>Ожидаем готовности соперника</p>
+            ) : null}
+            {play && (
+              <>
+                {myTurn &&
+                  m.dead
+                    .filter((f) => f.s === s && f.mods.includes("revive"))
+                    .map((f) => (
+                      <button
+                        key={f.id}
+                        onClick={() => {
+                          reset();
+                          rev(f.id);
+                        }}
+                      >
+                        Вернуть ·{" "}
+                        {
+                          (
+                            {
+                              p: "пешка",
+                              q: "ферзь",
+                              r: "ладья",
+                              a: "Астрал",
+                              n: "конь",
+                              b: "слон",
+                            } as any
+                          )[f.t]
+                        }
+                      </button>
+                    ))}
+                {revive && (
+                  <p>
+                    {squares.length
+                      ? "Нажмите на отмеченную клетку для возвращения"
+                      : "Сейчас нет допустимых клеток для возвращения"}
+                  </p>
+                )}
+              </>
+            )}
+            {error && <p className="error">{error}</p>}
+            {card === 4 && (
+              <div className="axis">
+                {(["width", "height"] as const).map((axis) => (
                   <button
-                    key={n}
+                    key={axis}
+                    aria-pressed={preview?.axis === axis}
                     onClick={() =>
-                      run({ type: "card", index: idx, copy: n, board: world })
+                      test({
+                        type: "card",
+                        index: idx,
+                        board: shop ? 0 : world,
+                        axis,
+                      })
                     }
                   >
-                    {cards[n].name}
+                    {axis === "width" ? "↔ В ширину" : "↕ В высоту"}
                   </button>
                 ))}
-                {!u.used.length && "Нет использованных карт"}
               </div>
             )}
-            {card === 5 && id && <small>Выберите вторую фигуру</small>}
-          </>
-        ) : shop ? (
-          <p>Ожидаем готовности соперника</p>
-        ) : null}
-        {play && (
-          <>
-            {myTurn &&
-              m.dead
-                .filter((f) => f.s === s && f.mods.includes("revive"))
-                .map((f) => (
+            {preview && (
+              <button className="teal" onClick={() => run(preview)}>
+                Применить
+              </button>
+            )}
+            {(c || revive) && <button onClick={reset}>Отмена</button>}
+            {shop && !c && !u.ready && (
+              <button
+                disabled={u.points < price}
+                onClick={() => run({ type: "buy" })}
+              >
+                Купить карту · {price} ✦
+              </button>
+            )}
+            {shop && !c && (
+              <button className="teal" onClick={() => run({ type: "ready" })}>
+                {u.ready ? "Отменить готовность" : "Готов"}
+              </button>
+            )}
+            {shop && !u.ready && !c && u.points >= price && (
+              <button
+                className="link"
+                onClick={() => run({ type: "ready", copy: 1 })}
+              >
+                Готов · сберечь очки
+              </button>
+            )}
+            {play &&
+              m.canUndo &&
+              m.request === undefined &&
+              (!code || s !== p.turn) && (
+                <button
+                  className="link"
+                  onClick={() => run({ type: "request" })}
+                >
+                  Попросить отмену хода
+                </button>
+              )}
+            {play && !revive && (
+              <button className="link" onClick={() => ask(true)}>
+                Сдать раунд
+              </button>
+            )}
+            {end && (
+              <div className="result">
+                <div className="panel">
+                  <small>
+                    {m.phase === "over" ? "МАТЧ ЗАВЕРШЁН" : "РАУНД " + m.round}
+                  </small>
+                  <h2>
+                    {m.winner == null
+                      ? "Ничья"
+                      : code
+                        ? m.winner === s
+                          ? "Победа"
+                          : "Поражение"
+                        : "Победа · " + names[m.winner]}
+                  </h2>
+                  <p>{m.reason}</p>
+                  <h2>
+                    {m.players[0].score} : {m.players[1].score}
+                  </h2>
                   <button
-                    key={f.id}
-                    onClick={() => {
-                      reset();
-                      rev(f.id);
-                    }}
-                  >
-                    Вернуть ·{" "}
-                    {
-                      (
-                        {
-                          p: "пешка",
-                          q: "ферзь",
-                          r: "ладья",
-                          a: "Астрал",
-                          n: "конь",
-                          b: "слон",
-                        } as any
-                      )[f.t]
+                    onClick={() =>
+                      m.phase === "end" ? run({ type: "next" }) : leave()
                     }
+                  >
+                    {m.phase === "end" ? "Следующий раунд" : "В меню"}
                   </button>
-                ))}
-            {revive && (
-              <p>
-                {squares.length
-                  ? "Нажмите на отмеченную клетку для возвращения"
-                  : "Сейчас нет допустимых клеток для возвращения"}
-              </p>
+                </div>
+              </div>
             )}
           </>
-        )}
-        {error && <p className="error">{error}</p>}
-        {card === 4 && (
-          <div className="axis">
-            {(["width", "height"] as const).map((axis) => (
-              <button
-                key={axis}
-                aria-pressed={preview?.axis === axis}
-                onClick={() =>
-                  test({
-                    type: "card",
-                    index: idx,
-                    board: shop ? 0 : world,
-                    axis,
-                  })
-                }
-              >
-                {axis === "width" ? "↔ В ширину" : "↕ В высоту"}
-              </button>
-            ))}
-          </div>
-        )}
-        {preview && (
-          <button className="teal" onClick={() => run(preview)}>
-            Применить
-          </button>
-        )}
-        {(c || revive) && <button onClick={reset}>Отмена</button>}
-        {shop && !c && !u.ready && (
-          <button
-            disabled={u.points < price}
-            onClick={() => run({ type: "buy" })}
-          >
-            Купить карту · {price} ✦
-          </button>
-        )}
-        {shop && !c && (
-          <button className="teal" onClick={() => run({ type: "ready" })}>
-            {u.ready ? "Отменить готовность" : "Готов"}
-          </button>
-        )}
-        {shop && !u.ready && !c && u.points >= price && (
-          <button
-            className="link"
-            onClick={() => run({ type: "ready", copy: 1 })}
-          >
-            Готов · сберечь очки
-          </button>
-        )}
-        {play && !code && !c && !revive && (
-          <button
-            className="link"
-            onClick={() => {
-              reset();
-              swap();
-            }}
-          >
-            Карты · {names[foe]}
-          </button>
-        )}
-        {play &&
-          m.canUndo &&
-          m.request === undefined &&
-          (!code || s !== p.turn) && (
-            <button className="link" onClick={() => run({ type: "request" })}>
-              Попросить отмену хода
-            </button>
-          )}
-        {play && !revive && (
-          <button className="link" onClick={() => ask(true)}>
-            Сдать раунд
-          </button>
-        )}
-        {end && (
-          <div className="result">
-            <div className="panel">
-              <small>
-                {m.phase === "over" ? "МАТЧ ЗАВЕРШЁН" : "РАУНД " + m.round}
-              </small>
-              <h2>
-                {m.winner == null
-                  ? "Ничья"
-                  : code
-                    ? m.winner === s
-                      ? "Победа"
-                      : "Поражение"
-                    : "Победа · " + names[m.winner]}
-              </h2>
-              <p>{m.reason}</p>
-              <h2>
-                {m.players[0].score} : {m.players[1].score}
-              </h2>
-              <button
-                onClick={() =>
-                  m.phase === "end" ? run({ type: "next" }) : leave()
-                }
-              >
-                {m.phase === "end" ? "Следующий раунд" : "В меню"}
-              </button>
-            </div>
-          </div>
         )}
       </section>
       {reveal !== undefined && (

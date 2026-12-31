@@ -6,13 +6,14 @@ type Room = {
   state: Match;
   revision?: string;
   version: number;
-  seats: { name: string; token: string; last: number }[];
+  seats: { level?: number; name: string; token: string; last: number }[];
 };
 type Store = {
   get: (k: string) => Promise<unknown>;
   set: (k: string, v: unknown, opt: { ttl: number }) => Promise<void>;
 };
 type Request = {
+  level?: number;
   name: string;
   code: string;
   token: string;
@@ -113,6 +114,15 @@ export async function exchange(cache: Store, input: Request): Promise<any> {
       save = true;
     }
     const seat = r.seats[i];
+    if (
+      Number.isSafeInteger(input.level) &&
+      input.level! > 0 &&
+      input.level! <= 99999 &&
+      input.level !== seat.level
+    ) {
+      seat.level = input.level;
+      save = true;
+    }
     const initial = r.state;
     const expired = expire(initial);
     const conflict =
@@ -174,6 +184,7 @@ export async function exchange(cache: Store, input: Request): Promise<any> {
       revision: r.revision,
       side: i,
       token: seat.token,
+      levels: r.seats.map((s) => s.level || 1),
       names: [r.seats[0].name, r.seats[1]?.name || ""],
       online,
       version: r.version,

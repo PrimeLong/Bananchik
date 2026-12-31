@@ -6,6 +6,10 @@ export function parseAction(data: Record<string, unknown>): Action {
   if (
     typeof data.type !== "string" ||
     ![
+      "claim",
+      "duel",
+      "pass",
+      "yield",
       "buy",
       "ready",
       "next",
@@ -69,6 +73,11 @@ export function parseAction(data: Record<string, unknown>): Action {
 export function publicState(state: Match, side: number): Match {
   const { undo, seed, memory, history2, ...rest } = state;
   const view = structuredClone({ ...rest, history: [] as string[] });
+  if (view.prize && view.prize.side !== side) view.prize.choices = [];
+  if (view.duel) {
+    view.duel.deck.fill(-1);
+    view.duel.hands[1 - side].fill(-1);
+  }
   syncGoals(view);
   view.hiddenLaws = view.laws?.filter((l) => l.s !== side).length ?? 0;
   view.canUndo = !!undo;

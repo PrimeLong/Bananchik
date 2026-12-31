@@ -39,6 +39,8 @@ export function poll(
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          level:
+            1 + Math.floor(Number(globalThis.localStorage?.chessXP || 0) / 100),
           name,
           code,
           token,
@@ -72,6 +74,7 @@ export function poll(
         msg.state ||
         !previous ||
         String(msg.online) !== String(previous.online) ||
+        String(msg.levels) !== String(previous.levels) ||
         String(msg.names) !== String(previous.names)
       ) {
         previous = {
@@ -81,6 +84,7 @@ export function poll(
           state: msg.state || previous?.state,
           code,
           side: msg.side,
+          levels: msg.levels,
           names: msg.names,
           online: msg.online,
         };

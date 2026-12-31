@@ -10,7 +10,9 @@ export function Backdrop({
   const pieces = useRef(dead);
   pieces.current = dead;
   const ref = useRef<HTMLDivElement>(null);
+  const visible = dead.length > 0;
   useEffect(() => {
+    if (!visible) return;
     let active = true,
       stop: (() => void) | undefined;
     import("./sculpt")
@@ -24,7 +26,7 @@ export function Backdrop({
       active = false;
       stop?.();
     };
-  }, []);
+  }, [visible]);
   return (
     <div
       aria-hidden="true"

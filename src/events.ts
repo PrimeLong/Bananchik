@@ -195,6 +195,10 @@ export function advance(
       }
       if (lost !== undefined) return;
       const hit = hunt(m, z);
+      // One action per full chess turn. The moved token may be a new object.
+      const current = m.pos.pieces.find((f) => f.id === z.id);
+      if (current && (hit || current.x !== z.x || current.y !== z.y))
+        current.frozen = 1;
       if (hit && m.dead.at(-1)?.t === "k") lost = m.dead.at(-1)!.s;
       return hit;
     })

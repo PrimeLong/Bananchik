@@ -45,6 +45,10 @@ export type GameConfig = {
   disabled: number[];
 };
 export type Match = {
+  prize?: { side: Side; choices: number[]; started: number };
+  duel?: import("./duel.ts").Duel;
+  started?: number;
+  awards?: { id: string; side: Side; amount: number; round: number }[];
   other?: Position;
   results?: (Side | null | -1)[];
   hiddenLaws?: number;
@@ -88,6 +92,10 @@ export type Action = {
   axis?: "width" | "height";
   board?: number;
   type:
+    | "claim"
+    | "duel"
+    | "pass"
+    | "yield"
     | "buy"
     | "ready"
     | "next"

@@ -6,6 +6,7 @@ import type { GameConfig } from "./types";
 import "./setup.css";
 
 const decks = [
+  { label: "Дуэли", ids: [29] },
   { label: "Усиления", ids: [1, 3, 6, 7, 8, 9, 13] },
   { label: "Подкрепления", ids: [0, 10, 15, 17, 18, 19] },
   { label: "Изменения доски", ids: [4, 5, 11, 12] },

@@ -2,10 +2,11 @@ import { poll } from "./poll.ts";
 import type { Match, Side, Action } from "./types.ts";
 
 export type Snapshot = {
-  thinking?:boolean;
+  thinking?: boolean;
   offset?: number;
   state: Match;
   side: Side;
+  levels?: number[];
   names: string[];
   online: boolean[];
   code: string;
@@ -62,7 +63,16 @@ export function connect(
     s.onopen = () => {
       sent = Date.now();
       if (s === socket && !closed)
-        s.send(JSON.stringify({ name, code, token }));
+        s.send(
+          JSON.stringify({
+            name,
+            code,
+            token,
+            level:
+              1 +
+              Math.floor(Number(globalThis.localStorage?.chessXP || 0) / 100),
+          }),
+        );
     };
     s.onmessage = (event) => {
       if (s !== socket || closed) return;
@@ -87,7 +97,7 @@ export function connect(
       status("");
       const { state, side, names, online } = msg;
       offset ??= msg.now - Math.round((sent + Date.now()) / 2);
-      update({ state, side, names, online, code, offset });
+      update({ state, side, levels: msg.levels, names, online, code, offset });
     };
     s.onclose = (event) => {
       if (socket !== s || closed) return;
@@ -111,7 +121,15 @@ export function connect(
     close,
     send(action: Action) {
       if (ready && socket?.readyState === WebSocket.OPEN)
-        socket.send(JSON.stringify({ version, action }));
+        socket.send(
+          JSON.stringify({
+            version,
+            action,
+            level:
+              1 +
+              Math.floor(Number(globalThis.localStorage?.chessXP || 0) / 100),
+          }),
+        );
     },
   };
 }

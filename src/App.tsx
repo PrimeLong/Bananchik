@@ -1,3 +1,4 @@
+import { Collection, Level, Reward, useXP } from "./Collection";
 import { Backdrop } from "./Gallery";
 import { Setup } from "./Setup";
 import { Table } from "./Table";
@@ -31,7 +32,6 @@ import {
 } from "./audio";
 import "./style.css";
 const room = new URLSearchParams(location.search).get("room") || "";
-const stored = () => localStorage.getItem("arcane2");
 const local = (state = create(), side: Side = 0): Snapshot => ({
   state,
   side,
@@ -51,7 +51,9 @@ function App() {
     [status, note] = useState(""),
     [vol, volume] = useState(Number(localStorage.volume ?? 0.45)),
     [settings, toggle] = useState(false),
-    [veil, cover] = useState(false);
+    [dark, theme] = useState(localStorage.chessTheme !== "light");
+  const { xp, gain } = useXP(game?.state, game?.side);
+  const [progress, stats] = useState(false);
   const [menu, openMenu] = useState(room ? "net" : "home");
   const [setup, configure] = useState(false);
   function saveSolo(next: Snapshot) {
@@ -100,38 +102,14 @@ function App() {
     conn.current = null;
     set(undefined);
     note("");
-    cover(false);
+
     toggle(false);
     history.replaceState(null, "", location.pathname);
   }
   function send(a: Action) {
     if (!game) return;
     if (game.code) return conn.current?.send(a);
-    if (game.state.config) {
-      saveSolo({ ...game, state: act(game.state, game.side, a) });
-      return;
-    }
-    const m = act(
-        game.state,
-        a.type === "request"
-          ? ((1 - game.state.pos.turn) as Side)
-          : a.type === "accept" || a.type === "decline" || a.type === "resign"
-            ? game.state.pos.turn
-            : game.side,
-        a,
-      ),
-      s =
-        m.phase === "play"
-          ? m.pos.turn
-          : m.phase === "shop"
-            ? m.players[0].ready
-              ? 1
-              : 0
-            : game.side;
-    if (s !== game.side && m.phase === "shop") cover(true);
-    const next = local(m, s);
-    set(next);
-    localStorage.arcane2 = JSON.stringify(next);
+    saveSolo({ ...game, state: act(game.state, game.side, a) });
   }
   function change(v: number) {
     volume(v);
@@ -139,21 +117,45 @@ function App() {
     adjustMusic();
   }
   return (
-    <main onPointerDown={unlock}>
+    <main
+      className={
+        (dark ? "night " : "") +
+        (!game && !setup && menu === "home" ? "home" : "")
+      }
+      onPointerMove={(e) => {
+        if (game || setup || menu !== "home") return;
+        const x = e.clientX / innerWidth - 0.5,
+          y = e.clientY / innerHeight - 0.5;
+        const style = e.currentTarget.style;
+        style.setProperty("--mx", x * 62 + "px");
+        style.setProperty("--my", y * 39 + "px");
+        style.setProperty("--mz", String(1.09 - Math.hypot(x, y) * 0.21));
+      }}
+      onPointerDown={unlock}
+    >
+      {gain && <Reward key={gain.to} gain={gain} />}
       <Backdrop
         motionOn={motionOn}
         dead={
-          game && !veil && !setup
+          game && !setup
             ? game.state.dead.filter(
-                (f) =>
-                  ((!game.code && !game.state.config) || f.s !== game.side) &&
-                  f.t !== "z" &&
-                  !f.infected,
+                (f) => f.s !== game.side && f.t !== "z" && !f.infected,
               )
             : []
         }
       />
       <div className="tools">
+        <button
+          aria-label="Тёмная тема"
+          title="Тёмная тема"
+          aria-pressed={dark}
+          onClick={() => {
+            localStorage.chessTheme = dark ? "light" : "dark";
+            theme(!dark);
+          }}
+        >
+          {dark ? "☀" : "☾"}
+        </button>
         <button
           aria-label="Следующий трек"
           title={tracks[track][0] + " · Следующий трек"}
@@ -182,7 +184,10 @@ function App() {
             />
           </svg>
         </button>
-        <button title="Настройки" onClick={() => toggle(true)}>
+        <button
+          title={!game && !setup && menu === "home" ? undefined : "Настройки"}
+          onClick={() => toggle(true)}
+        >
           ⚙
         </button>
       </div>
@@ -197,12 +202,24 @@ function App() {
             saveSolo({ ...local(create(config), s), names });
           }}
         />
+      ) : !game && menu === "catalog" ? (
+        <Collection back={() => openMenu("home")} />
       ) : !game ? (
-        <section className="menu panel">
-          <h1>CHESS II</h1>
+        <section className={menu === "home" ? "landing" : "menu panel"}>
           {menu === "home" ? (
             <>
-              <small>Выберите режим игры</small>
+              <div className="hall" />
+              <div className="empress">
+                <Icon n={5} />
+                <h1>
+                  Шахматы <em>2</em>
+                </h1>
+                <p>Шахматы с новыми правилами</p>
+              </div>
+              <button className="mode" onClick={() => openMenu("net")}>
+                <Icon n={0} />
+                <span>По сети</span>
+              </button>
               <button
                 className="mode"
                 onClick={() => {
@@ -211,30 +228,65 @@ function App() {
                   configure(true);
                 }}
               >
-                <i>♞</i>
-                <span>Против бота</span>
-                <em>5 уровней сложности</em>
+                <Icon n={1} />
+                Против бота
               </button>
-              <button className="mode" onClick={() => openMenu("net")}>
-                <i>◎</i>
-                <span>По сети</span>
-                <em>Создать комнату или войти по коду</em>
+              <button className="mode" onClick={() => openMenu("catalog")}>
+                <Icon n={2} />
+                Коллекция
+              </button>
+              <button className="mode" onClick={() => stats(true)}>
+                <Icon n={3} />
+                Прогресс
               </button>
               <button
+                title="Настройки"
                 className="mode"
-                onClick={() => {
-                  conn.current?.close();
-                  note("");
-                  set(local());
-                }}
+                onClick={() => toggle(true)}
               >
-                <i>♙</i>
-                <span>За одним экраном</span>
-                <em>Вдвоём на одном устройстве</em>
+                <Icon n={4} />
+                Настройки
               </button>
-              {(stored() ||
-                localStorage.arcaneSolo ||
-                localStorage.lastRoom) && (
+              <button className="identity" onClick={() => stats(true)}>
+                <strong>{name || "Игрок"}</strong>
+                <Level xp={xp} />
+              </button>
+              <div className="spotlights">
+                <button onClick={() => openMenu("catalog")}>
+                  <i>♠</i>
+                  <small>Мифическая карта</small>
+                  <strong>Дурак</strong>
+                  <p>Сыграйте за трофей прямо на доске.</p>
+                  <b>→</b>
+                </button>
+                <button onClick={() => skipMusic()}>
+                  <small>Сейчас играет</small>
+                  <strong>{tracks[track][0]}</strong>
+                  <p>{tracks[track][1]}　 ›</p>
+                </button>
+              </div>
+              {progress && (
+                <div className="shade" onClick={() => stats(false)}>
+                  <div
+                    className="panel ledger"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <h2>Прогресс</h2>
+                    <Level xp={xp} />
+                    <p>
+                      Всего {xp} XP · до уровня {2 + Math.floor(xp / 100)} ещё{" "}
+                      {100 - (xp % 100)} XP
+                    </p>
+                    <p>
+                      За победу в раунде по сети — 16 XP. Против бота — от 5 до
+                      23 XP в зависимости от сложности. Каждая полная минута
+                      добавляет 1 XP, максимум 12.
+                    </p>
+                    <button onClick={() => stats(false)}>Закрыть</button>
+                  </div>
+                </div>
+              )}
+              {(localStorage.arcaneSolo || localStorage.lastRoom) && (
                 <button className="resume" onClick={() => openMenu("saved")}>
                   Продолжить игру ›
                 </button>
@@ -288,16 +340,6 @@ function App() {
                       Против бота
                     </button>
                   )}
-                  {stored() && (
-                    <button
-                      onClick={() => {
-                        set(JSON.parse(stored()!));
-                        cover(true);
-                      }}
-                    >
-                      За одним экраном
-                    </button>
-                  )}
                   {localStorage.lastRoom && (
                     <button onClick={() => join(localStorage.lastRoom)}>
                       По сети · {localStorage.lastRoom}
@@ -318,17 +360,12 @@ function App() {
             </>
           )}
         </section>
-      ) : veil ? (
-        <div className="panel">
-          <h2>{game.names[game.side]}</h2>
-          <button onClick={() => cover(false)}>Открыть доску</button>
-        </div>
       ) : (
         <Table
           {...game}
           thinking={thinking}
           state={game.code ? game.state : publicState(game.state, game.side)}
-          swap={() => set({ ...game, side: game.side === 1 ? 0 : 1 })}
+
           send={send}
           leave={leave}
         />
@@ -442,3 +479,37 @@ function App() {
 }
 createRoot(document.getElementById("root")!).render(<App />);
 import "./studio.css";
+
+import "./season.css";
+
+import "@fontsource-variable/playfair-display";
+import "@fontsource-variable/inter";
+import "./court.css";
+function Icon({ n }: { n: number }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      fill={n === 0 || n === 5 ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path
+        d={
+          [
+            "M6 3L21 12L6 21Z",
+            "M12 2v4M6 6h12q3 0 3 4v6q0 4-4 4H7q-4 0-4-4v-6q0-4 3-4M8 11v2m8-2v2M1 12v3m22-3v3",
+            "M7 5l12-3 4 16-12 3Z M6 8H1v14h7",
+            "M2 21v-8h4v8zm8 0V8h4v13zm8 0V3h4v18Z",
+            "M10 2h4l1 3 3 1 3-1 2 4-3 2v2l3 2-2 4-3-1-3 1-1 3h-4l-1-3-3-1-3 1-2-4 3-2v-2L1 9l2-4 3 1 3-1ZM15 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0",
+            "M2 7l6 5 4-9 4 9 6-5-2 11H4Zm2 14h16",
+          ][n]
+        }
+      />
+    </svg>
+  );
+}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { autoDuel } from "./duel";
 import { act } from "./match";
 import { legalMoves } from "./engine";
 import { publicState } from "./validate";
@@ -27,6 +28,26 @@ export function useBrain(
     if (!w || !game?.state.config) return;
     const m = game.state,
       s = (1 - game.side) as Side;
+    if (m.prize) {
+      if (m.prize.side !== s) return;
+      set(true);
+      const index = Math.max(...m.prize.choices);
+      const timer = setTimeout(
+        () => save({ ...game, state: act(m, s, { type: "claim", index }) }),
+        1100,
+      );
+      return () => clearTimeout(timer);
+    }
+    if (m.duel) {
+      if (m.duel.turn !== s) return;
+      set(true);
+      const action = autoDuel(publicState(m, s).duel!, m.config!.level);
+      const wait = window.setTimeout(
+        () => save({ ...game, state: act(m, s, action) }),
+        650 + Math.random() * 400,
+      );
+      return () => window.clearTimeout(wait);
+    }
     if (
       m.phase === "shop"
         ? m.players[s].ready

@@ -39,7 +39,7 @@ test("marks, captured backdrop, hidden gem, final board and dislikes", async ({
   await page.getByTitle("Настройки").click();
   await expect(sel.locator('option[value="' + before + '"]')).toHaveCount(0);
   await page.getByText(/Вернуть скрытые/).click();
-  await expect(sel.locator("option")).toHaveCount(23);
+  await expect(sel.locator("option")).toHaveCount(26);
   await page.getByText("Вернуться", { exact: true }).click();
   await page.screenshot({ path: "test-results/menu.jpg" });
   await page.getByText("По сети").click();
@@ -93,12 +93,24 @@ test("Expansion follows top and side drops without confirmation", async ({
 }) => {
   test.setTimeout(65000);
   const m = create();
+  m.players[1].points=0;
   m.players[0].hand = [4, 4];
   await page.goto(process.env.URL || "http://localhost:3102");
   await page.evaluate(
     (state) =>
-      (localStorage.arcane2 = JSON.stringify({
-        state,
+      (localStorage.arcaneSolo = JSON.stringify({
+        state: {
+          ...state,
+          config: {
+            minutes: 10,
+            level: 1,
+            color: 0,
+            points: 0,
+            disabled: [],
+            frequency: 0,
+            wins: 3,
+          },
+        },
         side: 0,
         code: "",
         online: [true, true],
@@ -108,8 +120,8 @@ test("Expansion follows top and side drops without confirmation", async ({
   );
   await page.reload();
   await page.getByText("Продолжить игру").click();
-  await page.getByText("За одним экраном").click();
-  await page.getByText("Открыть доску").click();
+  await page.getByText("Против бота", { exact: true }).click();
+
   for (const [x, y, w, h] of [
     [3, 0, 8, 10],
     [7, 4, 10, 10],
@@ -133,7 +145,7 @@ test("Expansion follows top and side drops without confirmation", async ({
     await expect
       .poll(() =>
         page.evaluate(() => {
-          const { w, h } = JSON.parse(localStorage.arcane2).state.pos;
+          const { w, h } = JSON.parse(localStorage.arcaneSolo).state.pos;
           return [w, h];
         }),
       )
@@ -152,8 +164,19 @@ test("Rejected promotion releases the board, law stays anonymous", async ({
   await page.goto(process.env.URL || "http://localhost:3102");
   await page.evaluate(
     (state) =>
-      (localStorage.arcane2 = JSON.stringify({
-        state,
+      (localStorage.arcaneSolo = JSON.stringify({
+        state: {
+          ...state,
+          config: {
+            minutes: 10,
+            level: 1,
+            color: 0,
+            points: 0,
+            disabled: [],
+            frequency: 0,
+            wins: 3,
+          },
+        },
         side: 0,
         code: "",
         online: [true, true],
@@ -163,8 +186,8 @@ test("Rejected promotion releases the board, law stays anonymous", async ({
   );
   await page.reload();
   await page.getByText("Продолжить игру").click();
-  await page.getByText("За одним экраном").click();
-  await page.getByText("Открыть доску").click();
+  await page.getByText("Против бота", { exact: true }).click();
+
   await expect(page.locator(".veilLaw")).toBeVisible();
   const click = (x: number, y: number) =>
     page.locator('[data-x="' + x + '"][data-y="' + y + '"]').click();
@@ -190,7 +213,7 @@ test("Wide board keeps square sprites, shared goal leader, moving background and
   await page.emulateMedia({ reducedMotion: "reduce" });
   const m = create();
   m.phase = "play";
-  m.players[0].hand = [4, 13, 6, 7];
+  m.players[0].hand = [4, 13, 6, 7, 8];
   m.pos.w = 10;
   for (const f of m.pos.pieces) f.x++;
   m.dead.push(
@@ -202,8 +225,19 @@ test("Wide board keeps square sprites, shared goal leader, moving background and
   await page.goto(process.env.URL || "http://localhost:3102");
   await page.evaluate(
     (state) =>
-      (localStorage.arcane2 = JSON.stringify({
-        state,
+      (localStorage.arcaneSolo = JSON.stringify({
+        state: {
+          ...state,
+          config: {
+            minutes: 10,
+            level: 1,
+            color: 0,
+            points: 0,
+            disabled: [],
+            frequency: 0,
+            wins: 3,
+          },
+        },
         side: 0,
         code: "",
         online: [true, true],
@@ -213,8 +247,8 @@ test("Wide board keeps square sprites, shared goal leader, moving background and
   );
   await page.reload();
   await page.getByText("Продолжить игру").click();
-  await page.getByText("За одним экраном").click();
-  await page.getByText("Открыть доску").click();
+  await page.getByText("Против бота", { exact: true }).click();
+
   await expect(page.locator(".standing").first()).toContainText("Виктор1/4");
   await page.waitForTimeout(1300);
   const box = await page.locator(".unit .sprite").first().boundingBox();
@@ -245,8 +279,19 @@ test("Last card reopens after leaving the edge and cancelling a drag", async ({
   await page.goto(process.env.URL || "http://localhost:3102");
   await page.evaluate(
     (state) =>
-      (localStorage.arcane2 = JSON.stringify({
-        state,
+      (localStorage.arcaneSolo = JSON.stringify({
+        state: {
+          ...state,
+          config: {
+            minutes: 10,
+            level: 1,
+            color: 0,
+            points: 0,
+            disabled: [],
+            frequency: 0,
+            wins: 3,
+          },
+        },
         side: 0,
         code: "",
         online: [true, true],
@@ -256,8 +301,8 @@ test("Last card reopens after leaving the edge and cancelling a drag", async ({
   );
   await page.reload();
   await page.getByText("Продолжить игру").click();
-  await page.getByText("За одним экраном").click();
-  await page.getByText("Открыть доску").click();
+  await page.getByText("Против бота", { exact: true }).click();
+
   const dock = page.locator(".fanDock"),
     card = dock.locator(".card");
   await expect(dock.locator("button")).toHaveCount(0);

@@ -97,3 +97,42 @@ test("stale head must not roll back a newer purchase", async () => {
   assert.equal(next.version, 2);
   assert.equal(next.state.players[0].hand.length, 2);
 });
+test("Network duel hides faces and prizes, exposes levels and resumes play", async () => {
+  const data = new Map();
+  const store = {
+    get: async (k: string) => structuredClone(data.get(k)),
+    set: async (k: string, v: unknown) => {
+      data.set(k, structuredClone(v));
+    },
+  };
+  const call = (
+    code = "",
+    token = "",
+    version = -1,
+    action?: object,
+    level = 7,
+  ) => exchange(store, { name: "Player", code, token, version, action, level });
+  const a = await call(),
+    b = await call(a.code, "", -1, undefined, 12);
+  assert.deepEqual(b.levels, [7, 12]);
+  const m = data.get("arcane3:" + a.code).state;
+  m.phase = "play";
+  m.players[0].hand = [29];
+  m.since = Date.now();
+  m.clock = [600000, 600000];
+  const start = await call(a.code, a.token, 0, { type: "card", index: 0 });
+  assert.ok(start.state.duel);
+  const view = await call(a.code, b.token, -1, undefined, 12);
+  assert.deepEqual(view.state.duel.hands[0], Array(6).fill(-1));
+  assert.equal(view.state.duel.trump, start.state.duel.trump);
+  const loss = await call(a.code, b.token, 1, { type: "yield" }, 12);
+  assert.deepEqual(loss.state.prize.choices, []);
+  const prize = (await call(a.code, a.token)).state.prize.choices;
+  assert.equal(prize.length, 3);
+  const win = await call(a.code, a.token, 2, {
+    type: "claim",
+    index: prize[1],
+  });
+  assert.equal(win.state.players[0].hand.at(-1), prize[1]);
+  assert.ok(win.state.since);
+});

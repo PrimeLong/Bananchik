@@ -8,7 +8,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import { create, act, expire } from "./src/match.ts";
 import type { Match, Side, Action } from "./src/types.ts";
 
-type Seat = { name: string; token: string };
+type Seat = { level?: number; name: string; token: string };
 type Room = { version: number; code: string; seats: Seat[]; state: Match };
 type Live = { room: Room; sockets: (WebSocket | null)[] };
 const root = fileURLToPath(new URL("./dist/", import.meta.url));
@@ -104,6 +104,7 @@ export function start(
       s.send(
         JSON.stringify({
           side,
+          levels: room.seats.map((s) => s.level || 1),
           names,
           online,
           code: room.code,
@@ -232,6 +233,12 @@ export function start(
           }
           clearTimeout(handshake);
           const { live, side } = session;
+          if (
+            Number.isSafeInteger(msg.level) &&
+            msg.level > 0 &&
+            msg.level <= 99999
+          )
+            live.room.seats[side].level = msg.level;
           live.sockets[side]?.close(4001);
           live.sockets[side] = ws;
           expireRoom(live);
@@ -240,6 +247,12 @@ export function start(
         }
         const { live, side } = session;
         if (live.sockets[side] !== ws) return;
+        if (
+          Number.isSafeInteger(msg.level) &&
+          msg.level > 0 &&
+          msg.level <= 99999
+        )
+          live.room.seats[side].level = msg.level;
         if (expireRoom(live)) {
           broadcast(live);
           return;

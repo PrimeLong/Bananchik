@@ -3,7 +3,8 @@ for (const width of [1366, 390])
   test("local " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 768 });
     await page.goto(process.env.URL || "http://localhost:3000");
-    await page.getByText("За одним экраном").click();
+    await page.getByText("Против бота", { exact: true }).click();
+    await page.getByText("Начать партию").click();
     await expect(page.locator(".unit")).toHaveCount(32);
     await page.waitForTimeout(950);
     await page.screenshot({ path: "test-results/game" + width + ".jpg" });
@@ -20,6 +21,7 @@ test("three online rounds and reopening the browser tab", async ({
   const a = await browser.newPage(),
     ctx = await browser.newContext();
   let b = await ctx.newPage();
+  await a.addInitScript(() => (localStorage.chessXP = "1100"));
   await a.goto(process.env.URL || "http://localhost:3000");
   await a.getByText("По сети").click();
   await a.getByText("Создать комнату").click();
@@ -27,6 +29,7 @@ test("three online rounds and reopening the browser tab", async ({
   await b.goto(a.url());
   await b.getByText("Войти").click();
   await b.locator(".link").first().waitFor();
+  await expect(b.locator(".rankSeal").first()).toContainText("12");
   await b.close();
   b = await ctx.newPage();
   await b.goto(a.url());
@@ -62,16 +65,28 @@ test("three online rounds and reopening the browser tab", async ({
   await a.close();
 });
 import { create } from "../src/match";
-test("card drag, preview, board expansion, local handoff", async ({ page }) => {
+test("card drag, preview, board expansion, solo handoff", async ({ page }) => {
   test.setTimeout(65000);
   await page.setViewportSize({ width: 1440, height: 900 });
   const state = create();
   state.players[0].hand = [7, 4, 12];
+  state.players[1].points = 0; // Keep the initial board stable while measuring drag targets.
   await page.goto(process.env.URL || "http://localhost:3000");
   await page.evaluate(
     (m) =>
-      (localStorage.arcane2 = JSON.stringify({
-        state: m,
+      (localStorage.arcaneSolo = JSON.stringify({
+        state: {
+          ...m,
+          config: {
+            minutes: 10,
+            level: 1,
+            color: 0,
+            points: 0,
+            disabled: [],
+            frequency: 0,
+            wins: 3,
+          },
+        },
         side: 0,
         code: "",
         online: [true, true],
@@ -81,8 +96,8 @@ test("card drag, preview, board expansion, local handoff", async ({ page }) => {
   );
   await page.reload();
   await page.getByText("Продолжить игру").click();
-  await page.getByText("За одним экраном").click();
-  await page.getByText("Открыть доску").click();
+  await page.getByText("Против бота", { exact: true }).click();
+
   await page.waitForTimeout(1300);
   await page.mouse.move(
     page.viewportSize()!.width / 2,
@@ -111,9 +126,11 @@ test("card drag, preview, board expansion, local handoff", async ({ page }) => {
   await page.getByText("Расширение").click();
   await expect(page.locator(".tile")).toHaveCount(80);
   await page.getByText("Применить").click();
-  await page.getByText("Готов", { exact: true }).click();
-  await page.getByText("Открыть доску").click();
-  await expect(page.locator(".hand .card")).toHaveCount(0);
+  await page.getByRole("button", { name: "Готов", exact: true }).click();
+
+  await expect(
+    page.getByRole("button", { name: "Готов", exact: true }),
+  ).toBeHidden();
 });
 test("active spells, mythic, clock and flight", async ({ page }) => {
   test.setTimeout(90000);
@@ -121,14 +138,25 @@ test("active spells, mythic, clock and flight", async ({ page }) => {
   state.phase = "play";
   state.since = Date.now();
   state.clock = [600000, 600000];
-  state.players[0].hand = [15, 18, 5];
-  state.players[1].hand = [16, 17, 19];
+  state.players[0].hand = [15, 19, 5];
+  state.players[1].hand = [];
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(process.env.URL || "http://localhost:3000");
   await page.evaluate(
     (m) =>
-      (localStorage.arcane2 = JSON.stringify({
-        state: m,
+      (localStorage.arcaneSolo = JSON.stringify({
+        state: {
+          ...m,
+          config: {
+            minutes: 10,
+            level: 1,
+            color: 0,
+            points: 0,
+            disabled: [],
+            frequency: 0,
+            wins: 3,
+          },
+        },
         side: 0,
         code: "",
         names: ["Белые", "Чёрные"],
@@ -138,23 +166,9 @@ test("active spells, mythic, clock and flight", async ({ page }) => {
   );
   await page.reload();
   await page.getByText("Продолжить игру").click();
-  await page.getByText("За одним экраном").click();
-  await page.getByText("Открыть доску").click();
-  await expect(page.locator("time")).toHaveCount(2);
-  await page.getByText("Карты · Чёрные").click();
-  await page.mouse.move(
-    page.viewportSize()!.width / 2,
-    page.viewportSize()!.height - 4,
-  );
-  await page.waitForTimeout(550);
-  await page.getByText("Башня", { exact: true }).click();
-  await page.locator('[data-x="2"][data-y="2"]').click();
-  await expect(page.locator(".material")).toHaveText("Чёрные +5");
-  await expect(page.getByText("Ход · Белые")).toBeVisible();
-  await page.reload();
-  await page.getByText("Продолжить игру").click();
-  await page.getByText("За одним экраном").click();
-  await page.getByText("Открыть доску").click();
+  await page.getByText("Против бота", { exact: true }).click();
+
+  await expect(page.locator("time")).toHaveCount(1);
   await page.waitForTimeout(1300);
   await page.screenshot({ path: "test-results/spells.jpg" });
   const tile = page.locator('[data-x="2"][data-y="5"]');
@@ -165,13 +179,8 @@ test("active spells, mythic, clock and flight", async ({ page }) => {
   await page.waitForTimeout(550);
   await page.getByText("Астрал", { exact: true }).click();
   await tile.click();
-  await expect(page.locator(".material")).toHaveText("Материал равен");
+  await expect(page.locator(".material")).toHaveText("Белые +5");
   await expect(page.locator(".ice")).toHaveCount(1);
-  await page.locator('[data-x="4"][data-y="6"]').click();
-  await page.locator('[data-x="4"][data-y="4"]').click();
-  await expect(
-    page.getByText("Чёрные · Перетащите", { exact: false }),
-  ).toBeVisible();
   await expect(page.locator(".hand .card")).toHaveCount(2);
   await page.mouse.move(
     page.viewportSize()!.width / 2,
@@ -180,7 +189,7 @@ test("active spells, mythic, clock and flight", async ({ page }) => {
   await page.waitForTimeout(550);
   await page.getByText("Звёздный легион").click();
   await page.getByText("Применить").click();
-  await expect(page.locator(".material")).toHaveText("Чёрные +10");
+  await expect(page.locator(".material")).toHaveText("Белые +15");
 });
 test("studio background and private signals", async ({ page }) => {
   test.setTimeout(90000);
@@ -205,7 +214,7 @@ test("studio background and private signals", async ({ page }) => {
   await page.getByText("По сети").click();
   await page.getByText("Создать комнату").click();
   await page.locator(".board").waitFor();
-  await page.locator(".backdrop canvas").waitFor();
+  await expect(page.locator(".backdrop canvas")).toHaveCount(0);
   await expect(page.locator(".pager,.taken,.signal")).toHaveCount(0);
   await expect(page.locator(".board .sculpted")).toHaveCount(32);
   await page.mouse.move(280, 400);

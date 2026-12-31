@@ -1,6 +1,15 @@
 import { useRef, useEffect, useState, type PointerEvent } from "react";
 import { motion } from "motion/react";
 import { cards } from "./cards";
+import { ranks, suits, suit } from "./duel";
+export function Face({ c }: { c: number }) {
+  return (
+    <span className={"playingCard color" + suit(c)}>
+      <b>{ranks[c % 9]}</b>
+      <i>{suits[suit(c)]}</i>
+    </span>
+  );
+}
 export const hues = [
   "#ced7f4",
   "#68f1bb",
@@ -28,14 +37,28 @@ export function Card({
   return (
     <motion.div
       className={
-        "card " +
-        (id >= 23 ? "law " : id >= 20 ? "victory " : "") +
+        "card rank" +
+        c.rarity +
+        " " +
+        (id === 29
+          ? "trick "
+          : id >= 23
+            ? "law "
+            : id >= 20
+              ? "victory "
+              : "") +
         (c.rarity === 5 ? "myth " : "") +
         (chosen ? "chosen" : "")
       }
       style={{ "--hue": hues[c.rarity], zIndex: chosen ? 30 : i + 1 } as any}
-      initial={{ opacity: 0, scale: 0.6 }}
+      initial={
+        index === undefined
+          ? { opacity: 0, scale: 0.6 }
+          : { opacity: 0, scale: 0.94, x: i === 0 ? -48 : 48 }
+      }
+      transition={{ duration: 0.28, ease: [0.2, 0.72, 0.3, 1] }}
       animate={{
+        x: 0,
         opacity: 1,
         scale: chosen ? 1.1 : 1,
         rotate: chosen ? 0 : a * 8,
@@ -48,7 +71,13 @@ export function Card({
       draggable={false}
       title={c.desc}
     >
-      {id >= 20 ? (
+      {id === 29 ? (
+        <div className="trickArt">
+          <i>♠</i>
+          <i>♦</i>
+          <i>♣</i>
+        </div>
+      ) : id >= 20 ? (
         <div
           className="art"
           style={{
@@ -128,6 +157,7 @@ type Grab = {
   swipe: boolean;
 };
 export function Hand({
+  legal,
   hand,
   chosen,
   start,
@@ -135,6 +165,7 @@ export function Hand({
   pick,
   drop,
 }: {
+  legal?: number[];
   hand: number[];
   chosen: number;
   start: number;
@@ -148,9 +179,16 @@ export function Hand({
   const target = useRef<HTMLElement | null>(null);
   const ghost = useRef<HTMLDivElement>(null);
   const wheel = useRef(-Infinity);
-  const last = Math.max(0, hand.length - 3);
+  const [width, resize] = useState(() => (innerWidth >= 980 ? 4 : 3));
+  useEffect(() => {
+    const fit = () => resize(innerWidth >= 980 ? 4 : 3);
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+  const size = legal ? 6 : width;
+  const last = Math.max(0, hand.length - size);
   const first = Math.min(start, last);
-  const visible = hand.slice(first, first + 3);
+  const visible = hand.slice(first, first + size);
   function clear() {
     grab.current = null;
     target.current?.classList.remove("dropAim");
@@ -182,12 +220,12 @@ export function Hand({
   }
   function down(e: PointerEvent<HTMLDivElement>) {
     if (!e.isPrimary || e.button !== 0 || grab.current) return;
-    if (!open) {
+    if (!open && !legal) {
       show(true);
       return;
     }
     const card = (e.target as Element).closest<HTMLElement>("[data-index]");
-    if (!card) return;
+    if (!card || card.matches(":disabled")) return;
     const index = Number(card.dataset.index);
     grab.current = {
       index,
@@ -249,6 +287,11 @@ export function Hand({
       return;
     }
     if (!g.drag) return pick(g.index);
+    if (legal) {
+      if (document.elementFromPoint(e.clientX, e.clientY)?.closest(".bout"))
+        pick(g.index);
+      return;
+    }
     const el = tile(e.clientX, e.clientY);
     if (el)
       drop(
@@ -263,7 +306,7 @@ export function Hand({
       <div
         className={
           "fanDock" +
-          (open ? " open" : "") +
+          (legal ? " myCards open" : open ? " open" : "") +
           (held !== undefined ? " carrying" : "")
         }
         onPointerEnter={(e) => {
@@ -281,7 +324,7 @@ export function Hand({
           if (grab.current) clear();
         }}
         onWheel={(e) => {
-          if (!open || grab.current || !last) return;
+          if ((!open && !legal) || grab.current || !last) return;
           const delta =
             Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
           if (!delta || performance.now() - wheel.current < 135) return;
@@ -290,22 +333,46 @@ export function Hand({
         }}
       >
         <div className="hand">
-          {visible.map((id, j) => (
-            <Card
-              key={first + j + ":" + id}
-              id={id}
-              index={first + j}
-              i={j}
-              count={visible.length}
-              chosen={chosen === first + j}
-            />
-          ))}
+          {visible.map((id, j) =>
+            legal ? (
+              <motion.button
+                key={id}
+                data-index={first + j}
+                disabled={!legal.includes(id)}
+                initial={{ opacity: 0, y: 60 }}
+                animate={{
+                  opacity: legal.includes(id) ? 1 : 0.62,
+                  y: Math.abs(j - (visible.length - 1) / 2) * 6,
+                  rotate: (j - (visible.length - 1) / 2) * 6,
+                }}
+                whileHover={
+                  legal.includes(id)
+                    ? { y: -18, rotate: 0, zIndex: 20 }
+                    : undefined
+                }
+                onClick={(e) => {
+                  if (e.detail === 0) pick(first + j);
+                }}
+              >
+                <Face c={id} />
+              </motion.button>
+            ) : (
+              <Card
+                key={first + j + ":" + id}
+                id={id}
+                index={first + j}
+                i={j}
+                count={visible.length}
+                chosen={chosen === first + j}
+              />
+            ),
+          )}
           {last > 0 && (
             <div className="fanTrack" aria-hidden="true">
               <i
                 style={{
-                  width: 300 / hand.length + "%",
-                  translate: (first * 100) / 3 + "% 0",
+                  width: (100 * size) / hand.length + "%",
+                  translate: (first * 100) / size + "% 0",
                 }}
               />
             </div>
@@ -313,7 +380,7 @@ export function Hand({
         </div>
       </div>
       <div ref={ghost} className="cardGhost" aria-hidden="true">
-        {held !== undefined && <Card id={held} />}
+        {held !== undefined && (legal ? <Face c={held} /> : <Card id={held} />)}
       </div>
     </>
   );

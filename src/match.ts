@@ -17,6 +17,7 @@ import {
   legalMoves,
   outcome,
 } from "./engine.ts";
+import { deal, playDuel } from "./duel.ts";
 import { cards, draw } from "./cards.ts";
 import {
   price,
@@ -298,6 +299,18 @@ function use(m: Match, s: Side, a: Action) {
     case 18:
       upgrade(add("q", x, y), "super");
       break;
+    case 29:
+      requireRule(
+        live && !m.duel && m.request === undefined,
+        "Дуэль доступна только во время игры",
+      );
+      m.duel = deal(s, Date.now());
+      delete m.since;
+      delete m.event;
+      u.used.push(c);
+      u.hand.splice(i, 1);
+      clearUndo(m);
+      return;
     default:
       requireRule(c >= 20 && c <= 28);
       activate(m, c, s);
@@ -337,6 +350,17 @@ function finish(m: Match, winner: Side | null, reason: string) {
   delete m.since;
   m.reason = reason;
   m.winner = winner;
+  if (winner !== null && (!m.config || m.config.color === winner)) {
+    const time = Math.max(0, Date.now() - (m.started ?? Date.now()));
+    const base = m.config ? ([0, 5, 8, 12, 17, 23][m.config.level] ?? 12) : 16;
+    const amount = base + Math.min(12, Math.floor(time / 60000));
+    (m.awards ??= []).push({
+      id: crypto.randomUUID(),
+      round: m.round,
+      side: winner,
+      amount,
+    });
+  }
   m.phase =
     winner !== null && ++m.players[winner].score >= (m.config?.wins ?? wins)
       ? "over"
@@ -563,6 +587,7 @@ export function act(state: Match, s: Side, a: Action): Match {
         m.seed = Math.floor(Math.random() * 4294967296);
         if (m.other) split(m);
         m.since = now;
+        m.started = now;
         m.ply = 0;
         m.history = [key(m.pos)];
       }
@@ -575,6 +600,24 @@ export function act(state: Match, s: Side, a: Action): Match {
       }
     }
   } else if (m.phase === "play") {
+    if (m.prize) {
+      const { side, choices, started } = m.prize;
+      requireRule(
+        s === side &&
+          a.type === "claim" &&
+          a.index !== undefined &&
+          choices.includes(a.index),
+      );
+      m.players[s].hand.push(a.index!);
+      if (m.started) m.started += Math.max(0, now - started);
+      delete m.prize;
+      m.since = now;
+      return m;
+    }
+    if (m.duel) {
+      playDuel(m, s, a, now);
+      return m;
+    }
     charge(m, now);
     switch (a.type) {
       case "resign":
@@ -626,6 +669,7 @@ export function act(state: Match, s: Side, a: Action): Match {
     m.start = structuredClone(m.pos);
     m.dead = [];
     m.history = [];
+    delete m.started;
     delete m.laws;
     delete m.hiddenLaws;
     delete m.goals;

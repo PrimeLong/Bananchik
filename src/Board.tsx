@@ -78,7 +78,8 @@ export function Board({
   targets,
   onCell,
   last,
-}: Props) {
+  children,
+}: Props & { children?: React.ReactNode }) {
   const { w, h, pieces } = pos;
   const gesture = useRef<Gesture | null>(null);
   const [drag, setDrag] = useState<{ id: string; x: number; y: number }>();
@@ -391,6 +392,7 @@ export function Board({
           })}
         </div>
         <div className="marble-grain" />
+        {children}
         <svg
           className="board-orbit"
           viewBox="0 0 800 800"

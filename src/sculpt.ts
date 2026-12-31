@@ -109,7 +109,8 @@ export function sculpture(p: Pick<Piece, "t" | "s">, matcap?: T.Texture) {
   const stem = [
     [0.39, -0.527],
     [0.322, -0.43],
-    [0.252, -0.26],
+    [0.265, -0.29],
+    [0.223, -0.16],
     [0.206, -0.045],
     [0.195, 0.124],
     [0.217, 0.225],
@@ -130,7 +131,9 @@ export function sculpture(p: Pick<Piece, "t" | "s">, matcap?: T.Texture) {
     const ring = add(new T.TorusGeometry(r, d, 12, 72), y, 0, 0, trim);
     ring.rotation.x = Math.PI / 2;
   }
-  band(0.633, -0.806, 0.035);
+  band(0.638, -0.95, 0.013);
+  band(0.51, -0.62, 0.011);
+  band(0.633, -0.806, 0.027);
   band(0.506, -0.578, 0.024);
   if (p.t !== "n")
     band(p.t === "r" ? 0.392 : 0.356, p.t === "r" ? 0.407 : 0.326);
@@ -458,8 +461,9 @@ export function mount(node: HTMLElement, pieces: { current: Piece[] }) {
 
   function render(now: number) {
     frame = requestAnimationFrame(render);
-    if (document.hidden || now - last < (software ? 120 : 40) || !w || !h)
+    if (document.hidden || now - last < (software ? 105 : 42) || !w || !h)
       return;
+    if (!pieces.current.length && !models.size && last > 0) return;
     const before = signature;
     sync();
     if (
@@ -490,9 +494,9 @@ export function mount(node: HTMLElement, pieces: { current: Piece[] }) {
         0.88 - 1.7 * ((i * 0.382) % 1),
         0.072,
       ];
-      const scale = r * Math.min(1, aspect * 0.73);
+      const scale = r * Math.min(1, aspect * 0.43);
       const floating = i % 4 !== 3;
-      const phase = t * 0.73 + i * 2.39;
+      const phase = t * 0.43 + i * 2.39;
       const lift = floating ? scale * (0.58 + 0.47 * Math.sin(phase)) : 0;
       const px =
         cx * aspect +
@@ -503,7 +507,7 @@ export function mount(node: HTMLElement, pieces: { current: Piece[] }) {
       g.position.set(px, py + lift, scale * 3);
       g.rotation.set(
         0.13 + y * 0.19 + (floating ? 0.25 * Math.cos(phase) : 0),
-        (i % 2 ? -1 : 1) * t * 0.54 + i * 1.7 + x * 0.92,
+        (i % 2 ? -1 : 1) * t * 0.31 + i * 1.7 + x * 0.92,
         floating ? 0.43 * Math.sin(phase * 0.72) : 0,
         "ZXY",
       );
