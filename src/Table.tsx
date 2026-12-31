@@ -5,7 +5,7 @@ import { moves as playable, suit } from "./duel";
 import { DuelBoard } from "./Collection";
 import { Signals } from "./Gallery";
 import { Time, Material } from "./Hud";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { motion } from "motion/react";
 import { Card, Dust, Hand } from "./Card";
@@ -16,7 +16,7 @@ import { cards } from "./cards";
 import { legalMoves, check } from "./engine";
 import { connect, type Snapshot } from "./network";
 import type { Side, Action, Match } from "./types";
-import { eventMusic, fx, unlock, adjustMusic } from "./audio";
+import { prepareCity, eventMusic, fx, unlock, adjustMusic } from "./audio";
 import "./style.css";
 import "./worlds.css";
 function movesWord(n: number) {
@@ -83,7 +83,11 @@ export function Table({
         : m.pos.red || m.other?.red
           ? "shadow"
           : false;
+  const hasCity = m.players[s].hand.includes(31);
   useEffect(() => {
+    if (hasCity && !anthem) prepareCity();
+  }, [hasCity, anthem]);
+  useLayoutEffect(() => {
     if (!anthem) return;
     eventMusic(anthem);
     return () => eventMusic(false);
@@ -637,7 +641,8 @@ export function Table({
                     : "Во льду " + p.ice?.length}
                 </span>
                 <small>
-                  Уведите фигуры со светящихся клеток к теплу реактора.
+                  Светящиеся клетки замёрзнут следующими. У реактора лёд
+                  появится последним.
                 </small>
               </div>
             )}

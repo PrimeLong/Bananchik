@@ -59,7 +59,7 @@ function distanceToHeat(p: Position, f: Piece) {
   );
 }
 // Score exits from the visible position. A blocked king needs an opening
-// move before it can spend a turn walking into the protected ring.
+// move before it can spend a turn walking into the last ring to freeze.
 function evacuate(m: Match, s: Side, rejected: Action[]) {
   const boards = [m.pos, m.other];
   const location = boards.find((p) =>
@@ -70,7 +70,7 @@ function evacuate(m: Match, s: Side, rejected: Action[]) {
     !location ||
     location.winter === undefined ||
     !king ||
-    !distanceToHeat(location, king)
+    (!distanceToHeat(location, king) && coldIn(location, king) > 5)
   )
     return;
   const remaining = coldIn(location, king);
@@ -107,7 +107,7 @@ function evacuate(m: Match, s: Side, rejected: Action[]) {
       (left <= 1 ? -60000 : 0) -
       dist * 2200 +
       route * 1200 +
-      Math.min(left, 14) * 65 +
+      Math.min(left, 14) * (remaining <= 5 ? 300 : 65) +
       Math.min(rank, 500) +
       (child.phase === "play" ? 0 : -10000);
     if (value > score) {

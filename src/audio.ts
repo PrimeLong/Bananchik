@@ -113,6 +113,13 @@ function persist() {
   localStorage.setItem(key, [...order.slice(1), order[0]].join(","));
 }
 let special: HTMLAudioElement | undefined;
+let waitingCity: HTMLAudioElement | undefined;
+export function prepareCity() {
+  if (waitingCity || special?.src.endsWith("/city.mp3")) return;
+  waitingCity = new Audio("/city.mp3");
+  waitingCity.preload = "auto";
+}
+
 export function themeName() {
   return special?.src.endsWith("/city.mp3")
     ? "The City Must Survive"
@@ -128,7 +135,11 @@ export function eventMusic(active: false | "city" | "shadow") {
 
   if (active) {
     current?.pause();
-    special = new Audio("/" + active + ".mp3");
+    special =
+      active === "city" && waitingCity && !waitingCity.error
+        ? waitingCity
+        : new Audio("/" + active + ".mp3");
+    if (active === "city") waitingCity = undefined;
     special.loop = true;
     special.onerror = () => eventMusic(false);
   } else {

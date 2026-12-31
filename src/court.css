@@ -1773,20 +1773,14 @@ main .board.tundra .tile:not(.void, .danger, .chosen, .recent, .mist) {
 main .board.tundra .tile.dark:not(.void, .danger, .chosen, .recent, .mist) {
   background: linear-gradient(#27374880, #111e2f99), #4e6278;
 }
-main .board.tundra .tile.warm:not(.danger, .chosen, .recent, .mist) {
-  background: linear-gradient(130deg, #d2b799, #988675);
-}
-main .board.tundra .tile.warm.dark:not(.danger, .chosen, .recent, .mist) {
-  background: linear-gradient(130deg, #735343, #423b37);
-}
-main .board.tundra .tile.ice:not(.warm) {
+main .board.tundra .tile.ice:not(.foundation) {
   background:
     url(/blizzard.webp) 1% 98.8%/210% 210%,
     #203b52 !important;
   box-shadow: inset 0 0 12px #d8f5ffb0;
   animation: seal 0.65s ease-out;
 }
-main .tundra .tile.ice.light:not(.warm) {
+main .tundra .tile.ice.light:not(.foundation) {
   background-blend-mode: screen !important;
   background-color: #688197 !important;
 }
@@ -1858,10 +1852,9 @@ main .card.glazed:after {
   place-items: center;
   background: radial-gradient(
     ellipse,
-    #ba5d208a 22%,
-    #ff99276b 36%,
-    #ffb96121 56%,
-    transparent 72%
+    #ff9a4230 7%,
+    #ffc46c12 27%,
+    transparent 43%
   );
 }
 .heat .reactor {
@@ -1931,7 +1924,7 @@ main .tundra .unit.glazed .lift {
 main
   .tundra
   .board-grid
-  .tile.light:not(.void, .danger, .chosen, .recent, .mist, .ice, .warm) {
+  .tile.light:not(.void, .danger, .chosen, .recent, .mist, .ice, .foundation) {
   background: linear-gradient(135deg, #cbd7dd, #8fa4b5) !important;
 }
 main .table:has(.snowfall) .right .omen:not(.happened) {
@@ -2136,4 +2129,23 @@ main .bids footer button:disabled {
     #2f1d13aa 74%,
     transparent 100%
   );
+}
+
+main .board.tundra .board-grid .tile.foundation {
+  background: radial-gradient(ellipse, #405264, #243341) !important;
+  box-shadow: none;
+}
+main .tundra .board-grid .tile.ice:not(.foundation) {
+  transition: filter 0.7s;
+  animation: deepFreeze 1s ease-out both;
+}
+@keyframes deepFreeze {
+  from {
+    filter: saturate(0.1) brightness(1.8);
+    opacity: 0.6;
+  }
+  to {
+    filter: none;
+    opacity: 1;
+  }
 }

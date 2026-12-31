@@ -2,7 +2,7 @@ import { lazy, Suspense } from "react";
 const Furnace = lazy(() =>
   import("./Furnace").then((m) => ({ default: m.Furnace })),
 );
-import { front, ice } from "./winter";
+import { front, ice, core } from "./winter";
 import { Bombardment, flightMs } from "./Bombardment";
 import { AnimatePresence, motion } from "motion/react";
 import { createPortal } from "react-dom";
@@ -454,10 +454,8 @@ export function Board({
                 aria-label={file(x) + (h - y) + " " + text}
                 className={[
                   "tile",
-                  pos.winter !== undefined &&
-                  Math.abs(x + 0.5 - w / 2) < 2 &&
-                  Math.abs(y + 0.5 - h / 2) < 2
-                    ? "warm"
+                  pos.winter !== undefined && core(pos, x, y)
+                    ? "foundation"
                     : "",
                   pos.fog &&
                   !pieces.some(

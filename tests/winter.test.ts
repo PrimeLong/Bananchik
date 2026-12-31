@@ -11,7 +11,7 @@ const start = () => {
   return m;
 };
 const card = { type: "card" as const, index: 0 };
-test("snow then symmetrical ice, wall and permanent warmth", () => {
+test("snow then symmetrical ice, wall and center freezes last", () => {
   const m = start();
   m.players[0].hand = [31, 11, 4];
   const n = act(m, 0, card);
@@ -25,10 +25,14 @@ test("snow then symmetrical ice, wall and permanent warmth", () => {
   assert.deepEqual(p.ice, [0, 63]);
   assert.equal(legalMoves(p, "0r7").length, 0);
   assert.equal(locked(p, 1, 0), false);
-  for (let i = 0; i < 30; i++) snow(p);
+  for (let i = 0; i < 23; i++) snow(p);
   assert.equal(locked(p, 1, 0), true);
   assert.equal(p.ice?.length, 48);
   assert.ok(!ice(p, 2, 2));
+  for (let n = 0; n < 6; n++) snow(p);
+  assert.equal(p.ice?.length, 60);
+  assert.ok(ice(p, 2, 2));
+  assert.equal(new Set(p.ice).size, 60);
 });
 test("secret succession survives fool's mate", () => {
   let m = create();

@@ -9,15 +9,19 @@ export function front(p: Position) {
   );
   const depth = (i: number) =>
     Math.min(i % p.w, p.w - 1 - (i % p.w), Math.floor(i / p.w));
+  const inner = (i: number) =>
+    Number(
+      Math.abs(2 * (i % p.w) + 1 - p.w) <= 3 &&
+        Math.abs(2 * Math.floor(i / p.w) + 1 - p.h) <= 3,
+    );
   return cells
-    .filter(
-      (i) =>
-        Math.abs(2 * (i % p.w) + 1 - p.w) > 3 ||
-        Math.abs(2 * Math.floor(i / p.w) + 1 - p.h) > 3,
-    )
+    .filter((i) => !core(p, i % p.w, Math.floor(i / p.w)))
     .sort(
       (a, b) =>
-        depth(a) - depth(b) || ((a * 17) % 31) - ((b * 17) % 31) || a - b,
+        inner(a) - inner(b) ||
+        depth(a) - depth(b) ||
+        ((a * 17) % 31) - ((b * 17) % 31) ||
+        a - b,
     );
 }
 export function ice(p: Position, x: number, y: number) {
