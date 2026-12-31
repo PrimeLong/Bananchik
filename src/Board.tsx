@@ -1,3 +1,4 @@
+import { Bombardment, flightMs } from "./Bombardment";
 import { AnimatePresence, motion } from "motion/react";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
@@ -79,7 +80,8 @@ export function Board({
   onCell,
   last,
   children,
-}: Props & { children?: React.ReactNode }) {
+  replay = false,
+}: Props & { replay?: boolean; children?: React.ReactNode }) {
   const { w, h, pieces } = pos;
   const gesture = useRef<Gesture | null>(null);
   const [drag, setDrag] = useState<{ id: string; x: number; y: number }>();
@@ -292,7 +294,7 @@ export function Board({
             </span>
           </>
         )}
-        {(pos.order || pos.impact || pos.red?.target !== undefined) && (
+        {(pos.order || pos.red?.target !== undefined) && (
           <svg
             className="orders"
             aria-hidden="true"
@@ -350,39 +352,9 @@ export function Board({
                 </g>
               </g>
             )}
-            {pos.impact && (
-              <g
-                key={"shot" + pos.impact.ply}
-                transform={`translate(${col(pos.impact.cell % w) + 0.5} ${row(Math.floor(pos.impact.cell / w)) + 0.5})`}
-              >
-                <path
-                  className="shell"
-                  d="M-2 -4L0 0"
-                  stroke="#fff3ac"
-                  strokeWidth=".08"
-                  strokeLinecap="round"
-                />
-                <g className="detonation">
-                  <circle
-                    r=".36"
-                    fill="#ffb336"
-                    stroke="#fffad1"
-                    strokeWidth=".1"
-                  />
-                  {Array.from({ length: 14 }, (_, i) => (
-                    <path
-                      key={i}
-                      transform={"rotate(" + i * 25.714 + ")"}
-                      d={i % 2 ? "M.45 0H.78" : "M.39 0H.59"}
-                      stroke="#ffdb91"
-                      strokeWidth=".034"
-                    />
-                  ))}
-                </g>
-              </g>
-            )}
           </svg>
         )}
+        <Bombardment pos={pos} side={side} replay={replay} />
         <i className="expandFlash" key={w + "x" + h} />
         <div className="board-rail">
           {[0, 90, 180, 270].map((d) => (
@@ -590,7 +562,7 @@ export function Board({
             );
           })}
         </svg>
-        <AnimatePresence initial={false}>
+        <AnimatePresence initial={false} custom={pos.impact}>
           {pieces.map((p) => {
             const held = drag?.id === p.id;
             const chosen = selected === p.id;
@@ -615,11 +587,21 @@ export function Board({
                   x: col(p.x) * 100 + "%",
                   y: row(p.y) * 100 + "%",
                 }}
-                exit={{
-                  opacity: 0,
-                  scale: 0.3,
-                  rotate: 25,
-                  filter: "brightness(3) blur(3px)",
+                exit="gone"
+                variants={{
+                  gone: (shot: Position["impact"]) => ({
+                    opacity: 0,
+                    scale: 0.3,
+                    rotate: 25,
+                    filter: "brightness(3) blur(3px)",
+                    transition: {
+                      duration: 0.18,
+                      delay:
+                        shot?.hit && shot.cell === p.y * w + p.x
+                          ? flightMs / 1000
+                          : 0,
+                    },
+                  }),
                 }}
                 transition={{ duration: 0.29, ease: [0.22, 0.75, 0.25, 1] }}
               >

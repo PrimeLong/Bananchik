@@ -95,7 +95,12 @@ function* spaces(p: Position, s: Side, t: string, forCard = false) {
         yield { x, y };
   }
 }
-function reinforce(p: Position, dead: Piece[], freeze: boolean) {
+function reinforce(
+  p: Position,
+  dead: Piece[],
+  freeze: boolean,
+  route?: Position["order"],
+) {
   const red = p.red!,
     s = red.side;
   const before = [check(p, 0), check(p, 1)];
@@ -105,6 +110,18 @@ function reinforce(p: Position, dead: Piece[], freeze: boolean) {
   for (const { x, y } of spots) {
     const cell = y * p.w + x;
     if (p.portals?.includes(cell) || cell === p.anomaly) continue;
+    if (route) {
+      const dx = (route.to % p.w) - (route.from % p.w),
+        dy = Math.floor(route.to / p.w) - Math.floor(route.from / p.w);
+      const u = x - (route.from % p.w),
+        v = y - Math.floor(route.from / p.w);
+      if (
+        u * dy === v * dx &&
+        u * dx + v * dy >= 0 &&
+        u * dx + v * dy <= dx * dx + dy * dy
+      )
+        continue;
+    }
     let id = "red-" + s + "-" + x + "-" + y;
     while ([...p.pieces, ...dead].some((u) => u.id === id)) id += "x";
     const pawn: Piece = { s, t: "p", id, x, y, moved: true, mods: [] };
@@ -560,6 +577,7 @@ function turn(m: Match, s: Side, a: Action) {
           pos,
           [...m.dead, ...(i ? m.pos.pieces : (m.other?.pieces ?? []))],
           false,
+          pos.order,
         );
       if ([7, 4, 1].includes(red.left)) {
         const targets = pos.pieces

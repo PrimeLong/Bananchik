@@ -98,13 +98,19 @@ test("online opponent sees the effect end and previous audio resume", async ({
       ),
     )
     .toBe(true);
-  await page.waitForTimeout(1800);
+  await expect(page.locator(".march")).toHaveCSS("opacity", "0");
   await page.screenshot({ path: "test-results/blackRed.jpg" });
   delete state.pos.red;
   delete state.pos.order;
-  state.pos.impact = { cell: 51, hit: false, ply: 4 };
+  state.pos.pieces = state.pos.pieces.filter((p) => p.y * 8 + p.x !== 51);
+  state.pos.impact = { cell: 51, hit: true, ply: 4 };
   push();
   await expect(page.locator(".detonation")).toHaveCount(1);
+  await page.waitForTimeout(445);
+  await page.screenshot({ path: "test-results/flight.jpg" });
+  await page.waitForTimeout(315);
+  await page.screenshot({ path: "test-results/burst.jpg" });
+  await expect(page.locator(".detonation")).toHaveCount(0);
   await expect(page.locator(".silk,.guard,.commander")).toHaveCount(0);
   await expect
     .poll(() =>

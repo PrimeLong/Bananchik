@@ -436,6 +436,7 @@ export function Table({
               )}
               <Board
                 key={m.round}
+                replay={!!past}
                 draggableSide={s}
                 pos={board}
                 side={code ? s : 0}

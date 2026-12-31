@@ -1087,9 +1087,18 @@ main .card.redCard strong {
 .march {
   opacity: 0.76;
   filter: drop-shadow(0 0.035px 0.04px #57020d);
-  animation: marchIn 0.45s cubic-bezier(0.16, 0.8, 0.2, 1);
+  animation: marchIn 0.82s ease-out both;
 }
 @keyframes marchIn {
+  34%,
+  58% {
+    opacity: 0.79;
+    transform: scaleX(1);
+  }
+  to {
+    opacity: 0;
+    transform: scaleX(1);
+  }
   from {
     transform: scaleX(0.05);
     opacity: 0;
@@ -1105,43 +1114,44 @@ main .card.redCard strong {
     stroke: #fff1b4;
   }
 }
-.shell {
-  stroke-dasharray: 1 6;
-  animation: tracer 0.36s linear both;
-  filter: drop-shadow(0 0 0.06px #ff4400);
-}
-@keyframes tracer {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: -4.6;
-  }
-}
 .detonation {
-  animation: blast 0.8s 0.28s ease-out both;
-  filter: drop-shadow(0 0 0.1px #ff3718);
+  position: absolute;
+  inset: -25%;
+  width: 150%;
+  height: 150%;
+  pointer-events: none;
+  z-index: 19;
 }
-@keyframes blast {
+.board .unit .lift:has(.guard) .pawn,
+.board .unit .guard {
+  animation: muster 0.45s 0.46s both;
+}
+.board .unit .guard:after {
+  animation-delay: 0.46s;
+}
+@keyframes muster {
   from {
-    transform: scale(0.04);
     opacity: 0;
-  }
-  16% {
-    opacity: 1;
+    scale: 0.6;
+    filter: brightness(3);
   }
   to {
-    opacity: 0;
-    transform: scale(1.6);
+    opacity: 1;
+    scale: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .march,
-  .sight {
+  .march {
+    animation: fadeOrder 0.7s both;
+  }
+  .sight,
+  .board .unit .lift:has(.guard) .pawn,
+  .board .unit .guard {
     animation: none;
   }
-  .shell,
-  .detonation {
-    display: none;
+}
+@keyframes fadeOrder {
+  to {
+    opacity: 0;
   }
 }

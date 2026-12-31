@@ -55,3 +55,15 @@ test("artillery can be dodged and only takes an exposed enemy pawn", () => {
     assert.equal(after.pos.red?.left, 7);
   }
 });
+test("reinforcements leave the route of the moving guard clear", () => {
+  let m = create();
+  m.players[0].hand = [30];
+  m = act(m, 0, { type: "card", index: 0 });
+  for (const side of [0, 1] as const)
+    m = act(m, side, { type: "ready", copy: 1 });
+  const id = m.pos.red!.ids[0],
+    p = m.pos.pieces.find((a) => a.id === id)!;
+  m = act(m, 0, { type: "move", id, x: p.x, y: p.y - 1 });
+  assert.equal(m.pos.red!.ids.length, 2);
+  assert.ok(!m.pos.pieces.some((a) => a.x === p.x && a.y === p.y));
+});

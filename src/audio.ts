@@ -216,3 +216,61 @@ export function pauseMusic() {
   announce();
   soundtrack();
 }
+
+// Short, local effects. The impact and the whistle share the board's flight time.
+export function artillerySound(impact: boolean) {
+  if (!ctx || ctx.state !== "running") return;
+  const volume = Number(localStorage.volume ?? 0.45);
+  if (!volume) return;
+  const start = ctx.currentTime;
+  function layer(
+    noise: boolean,
+    hz: number,
+    end: number,
+    seconds: number,
+    gain: number,
+    delay = 0,
+  ) {
+    const t = start + delay,
+      amp = ctx.createGain();
+    amp.connect(ctx.destination);
+    amp.gain.setValueAtTime(0.0001, t);
+    amp.gain.exponentialRampToValueAtTime(gain * volume + 0.0001, t + 0.012);
+    amp.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+    if (noise) {
+      const buf = ctx.createBuffer(
+          1,
+          Math.ceil(ctx.sampleRate * seconds),
+          ctx.sampleRate,
+        ),
+        data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      const source = ctx.createBufferSource(),
+        filter = ctx.createBiquadFilter();
+      source.buffer = buf;
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(hz, t);
+      filter.frequency.exponentialRampToValueAtTime(end, t + seconds);
+      source.connect(filter).connect(amp);
+      source.start(t);
+    } else {
+      const o = ctx.createOscillator();
+      o.frequency.setValueAtTime(hz, t);
+      o.frequency.exponentialRampToValueAtTime(end, t + seconds);
+      o.connect(amp);
+      o.start(t);
+      o.stop(t + seconds);
+    }
+  }
+  if (impact) {
+    layer(true, 8900, 270, 0.48, 0.68);
+    layer(false, 145, 34, 0.93, 0.43);
+    layer(true, 1100, 80, 1.55, 1.25, 0.035);
+    layer(true, 2300, 180, 0.82, 0.31, 0.18);
+  } else {
+    layer(false, 115, 48, 0.36, 0.24);
+    layer(true, 2500, 250, 0.42, 0.31);
+    layer(false, 1460, 380, 0.58, 0.066, 0.13);
+    layer(true, 4900, 520, 0.45, 0.18, 0.31);
+  }
+}
