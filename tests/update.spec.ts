@@ -67,7 +67,10 @@ test("marks, captured backdrop, hidden gem, final board and dislikes", async ({
   push();
   await expect(page.locator(".backdrop")).toHaveAttribute("data-captures", "1");
   await page.waitForTimeout(1100);
-  await page.locator(".lip").hover();
+  await page.mouse.move(
+    page.viewportSize()!.width / 2,
+    page.viewportSize()!.height - 4,
+  );
   await page.waitForTimeout(650);
   await page.screenshot({ path: "test-results/marks.jpg" });
   m.ply = 1;
@@ -112,7 +115,10 @@ test("Expansion follows top and side drops without confirmation", async ({
     [7, 4, 10, 10],
   ]) {
     await page.waitForTimeout(1000);
-    await page.locator(".lip").hover();
+    await page.mouse.move(
+      page.viewportSize()!.width / 2,
+      page.viewportSize()!.height - 4,
+    );
     await page.waitForTimeout(520);
     const card = (await page.locator(".hand .card").first().boundingBox())!;
     const tile = (await page
@@ -219,8 +225,68 @@ test("Wide board keeps square sprites, shared goal leader, moving background and
   await page.waitForTimeout(850);
   expect(before.equals(await shot())).toBe(false);
   await page.screenshot({ path: "test-results/wide.jpg" });
-  await page.locator(".lip").hover();
+  await page.mouse.move(
+    page.viewportSize()!.width / 2,
+    page.viewportSize()!.height - 4,
+  );
   await page.waitForTimeout(750);
   await page.mouse.wheel(0, 400);
-  await expect(page.locator(".fanDock .card")).toHaveCount(1);
+  await expect(page.locator(".fanDock .card").first()).toHaveAttribute(
+    "data-index",
+    "1",
+  );
+});
+test("Last card reopens after leaving the edge and cancelling a drag", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  const state = create();
+  state.players[0].hand = [7];
+  await page.goto(process.env.URL || "http://localhost:3102");
+  await page.evaluate(
+    (state) =>
+      (localStorage.arcane2 = JSON.stringify({
+        state,
+        side: 0,
+        code: "",
+        online: [true, true],
+        names: ["Белые", "Чёрные"],
+      })),
+    state,
+  );
+  await page.reload();
+  await page.getByText("Продолжить игру").click();
+  await page.getByText("За одним экраном").click();
+  await page.getByText("Открыть доску").click();
+  const dock = page.locator(".fanDock"),
+    card = dock.locator(".card");
+  await expect(dock.locator("button")).toHaveCount(0);
+  const edge = async () => {
+    await page.mouse.move(640, 718);
+    await expect(page.locator(".fanDock.open")).toHaveCount(1);
+    await page.waitForTimeout(450);
+  };
+  for (let n = 0; n < 2; n++) {
+    await edge();
+    await page.mouse.move(25, 200);
+    await expect(page.locator(".fanDock.open")).toHaveCount(0);
+  }
+  for (const cancel of [true, false]) {
+    await edge();
+    const rect = (await card.boundingBox())!,
+      target = (await page.locator('[data-x="2"][data-y="7"]').boundingBox())!;
+    await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(
+      target.x + target.width / 2,
+      target.y + target.height / 2,
+      { steps: 12 },
+    );
+    await expect(page.locator(".dropAim")).toHaveCount(1);
+    if (cancel) await page.keyboard.press("Escape");
+    await page.mouse.up();
+    await expect(page.locator(".dropAim")).toHaveCount(0);
+    await expect(card).toHaveCount(cancel ? 1 : 0);
+  }
+  await expect(page.locator(".enchanted")).toHaveCount(1);
 });

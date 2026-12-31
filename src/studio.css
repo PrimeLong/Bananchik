@@ -1528,44 +1528,25 @@ main .promotion .dismiss {
 .worldStats .standing:first-of-type b {
   color: #945320;
 }
+
 .fanDock {
   --cw: clamp(95px, min(12vw, 20vh), 195px);
   position: fixed;
   z-index: 17;
   bottom: 0;
   left: 50%;
-  width: min(96vw, calc(3.6 * var(--cw)));
-  translate: -50% calc(100% - 45px);
-  transition: translate 0.35s cubic-bezier(0.18, 0.8, 0.2, 1);
-  padding: 40px 0 31px;
-  display: grid;
-  justify-items: center;
-  touch-action: pan-y;
-}
-.fanDock .lip {
-  position: absolute;
-  top: 0;
-  border: 1px solid #ffffff5e;
-  border-radius: 21px;
-  background: #1e2126;
-  color: #fff2d6;
-  font: 600 14px Arial;
-  box-shadow: 0 5px 11px #14192147;
-  padding: 8px 22px;
-  width: auto;
-}
-.fanDock.open,
-.fanDock:has(.dragging),
-.fanDock:has(.card:focus-visible) {
   translate: -50% 0;
+  width: min(96vw, calc(3.6 * var(--cw)));
+  height: 44px;
+  touch-action: none;
+  user-select: none;
 }
-.fanDock.open .lip {
-  opacity: 0.15;
-}
-.fanDock.open .lip:hover {
-  opacity: 1;
+.fanDock.open {
+  height: calc(1.57 * var(--cw) + 88px);
 }
 main .fanDock .hand {
+  position: absolute;
+  bottom: 36px;
   height: calc(var(--cw) * 1.57);
   width: 100%;
   gap: 0;
@@ -1573,40 +1554,62 @@ main .fanDock .hand {
   display: flex;
   justify-content: center;
   align-items: center;
+  translate: 0 calc(100% + 7px);
+  pointer-events: none;
+  transition: translate 0.28s cubic-bezier(0.2, 0.82, 0.24, 1);
+}
+main .fanDock.open .hand {
+  translate: 0 0;
+  pointer-events: auto;
+}
+main .fanDock.carrying .hand {
+  translate: 0 calc(100% + 92px);
+  transition-duration: 0.14s;
+}
+main .fanDock.carrying {
+  pointer-events: none;
 }
 main .fanDock .hand .card {
   width: var(--cw);
-  margin: 0 -4%;
-  transition: margin 0.32s ease;
+  margin: 0 -6%;
+  transition: margin 0.25s ease;
   transform-origin: 50% 95%;
 }
-main .fanDock.open .hand .card,
-main .fanDock:has(.dragging) .hand .card {
+main .fanDock.open .hand .card {
   margin: 0 -1.4%;
 }
-.fanDock .pages {
-  background: #1b1c22;
-  color: white;
-  border-radius: 22px;
-  gap: 12px;
-  padding: 2px 6px;
-  font: 14px Arial;
-  display: flex;
-  align-items: center;
-  margin-top: 12px;
+.fanTrack {
+  position: absolute;
+  bottom: -28px;
+  width: 38%;
+  height: 4px;
+  border-radius: 4px;
+  background: #161b2440;
+  box-shadow: 0 1px #fff8;
+  pointer-events: none;
 }
-.fanDock .pages button {
-  padding: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  font: 20px Arial;
+.fanTrack i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #1e222a;
+  transition: translate 0.19s ease;
 }
-.fanDock:has(.dragging) {
-  z-index: 42;
+.cardGhost {
+  position: fixed;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  z-index: 60;
 }
-.fanDock:has(.dragging) :is(.pages, .lip, .card:not(:active)) {
-  opacity: 0.08;
+main .table .cardGhost .card {
+  width: 56px;
+  rotate: 6deg;
+  box-shadow: 0 8px 18px #1118;
+}
+.table .board .tile.dropAim {
+  box-shadow:
+    inset 0 0 0 4px #ffbb56,
+    inset 0 0 22px #ffbd5490;
 }
 .table:has(.fanDock) .arena {
   height: calc(100% - 54px);
@@ -1638,7 +1641,6 @@ main .settings input[type="checkbox"] {
   }
   .fanDock {
     --cw: min(29vw, 17vh);
-    translate: -50% calc(100% - 41px);
   }
 }
 .board .unit .ice {
@@ -1647,21 +1649,8 @@ main .settings input[type="checkbox"] {
 .board .unit .alt-tag {
   font-size: clamp(9px, 15cqmin, 14px);
 }
-.table .fanDock .lip {
-  z-index: 5;
-}
-.fanDock.open .lip {
-  opacity: 0.92;
-}
-.fanDock.open:has(.dragging) .lip {
-  opacity: 0;
-}
 @media (max-height: 620px) {
   .fanDock {
     --cw: min(24vw, 18vh);
   }
-}
-@media (hover:hover) and (pointer:fine){
- .fanDock:hover{translate:-50% 0}
- main .fanDock:hover .hand .card{margin:0 -1.4%}
 }

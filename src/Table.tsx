@@ -3,7 +3,7 @@ import { Time, Material } from "./Hud";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { motion } from "motion/react";
-import { Card, Dust } from "./Card";
+import { Card, Dust, Hand } from "./Card";
 import { Board } from "./Board";
 import { create, act } from "./match";
 import { price, wins } from "./balance";
@@ -126,7 +126,7 @@ export function Table({
     if (m.event && old.ply !== m.ply) {
       fx("rare");
       if (u.hand.length > old.players[s].hand.length)
-        go(Math.floor((u.hand.length - 1) / 3));
+        go(Math.max(0, u.hand.length - 3));
     }
     if (old.pos.turn !== m.pos.turn) {
       choose("");
@@ -149,7 +149,7 @@ export function Table({
     ) {
       const n = u.hand.at(-1)!;
       flip(n);
-      go(Math.floor((u.hand.length - 1) / 3));
+      go(Math.max(0, u.hand.length - 3));
       fx(cards[n]?.rarity >= 2 ? "rare" : "buy");
     } else if (
       (shop || play) &&
@@ -256,8 +256,7 @@ export function Table({
       const next = act(m, s, preview);
       view = world ? next.other! : next.pos;
     } catch {}
-  const group = Math.min(page, Math.max(0, Math.ceil(u.hand.length / 3) - 1)),
-    hand = u.hand.slice(group * 3, group * 3 + 3);
+  const hand = u.hand;
   function profile(k: Side) {
     return (
       <div className={"profile " + (play && p.turn === k ? "active" : "")}>
@@ -287,20 +286,9 @@ export function Table({
   const top = code ? foe : 1,
     bottom = code ? s : 0;
   const end = !shop && !play;
-  const [pinned, setPinned] = useState(false);
-  const [hovering, setHovering] = useState(false);
-  const wheelAt = useRef(0);
-  useEffect(() => {
-    setPinned(false);
-    setHovering(false);
-  }, [s, m.round, m.phase, u.hand.length]);
   useEffect(() => {
     function escape(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        reset();
-        setPinned(false);
-        setHovering(false);
-      }
+      if (e.key === "Escape") reset();
     }
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
@@ -319,82 +307,18 @@ export function Table({
     >
       <Signals m={m} foe={foe} />
       {!past && (play || (shop && !u.ready)) && hand.length > 0 && (
-        <div
-          className={"fanDock" + (pinned || hovering ? " open" : "")}
-          onPointerEnter={(e) => {
-            if (e.pointerType === "mouse") setHovering(true);
+        <Hand
+          key={m.round + "-" + s + "-" + m.phase}
+          hand={hand}
+          chosen={idx}
+          start={page}
+          scroll={go}
+          pick={pick}
+          drop={(index, x, y, b) => {
+            if (!shop) setFocus(b);
+            pick(index, x, y, true, b);
           }}
-          onPointerLeave={() => setHovering(false)}
-          onWheel={(e) => {
-            if (
-              Math.abs(e.deltaY) < 2 ||
-              performance.now() - wheelAt.current < 300
-            )
-              return;
-            wheelAt.current = performance.now();
-            go(
-              Math.max(
-                0,
-                Math.min(
-                  Math.ceil(u.hand.length / 3) - 1,
-                  group + Math.sign(e.deltaY),
-                ),
-              ),
-            );
-          }}
-        >
-          <button
-            className="lip"
-            aria-expanded={pinned || hovering}
-            onClick={() => {
-              setPinned(!pinned);
-              setHovering(false);
-            }}
-          >
-            Карты · {u.hand.length}　{pinned ? "⌄" : "⌃"}
-          </button>{" "}
-          <div
-            className={
-              "hand " +
-              (!hand.length && (play || u.points < price) ? "empty" : "")
-            }
-          >
-            {hand.map((n, j) => (
-              <Card
-                key={j + ":" + n}
-                id={n}
-                i={j}
-                count={hand.length}
-                chosen={idx === group * 3 + j}
-                pick={() => {
-                  setPinned(false);
-                  setHovering(false);
-                  pick(group * 3 + j);
-                }}
-                drop={(x: number, y: number, b?: number) => {
-                  setPinned(false);
-                  setHovering(false);
-                  if (!shop && b !== undefined) setFocus(b);
-                  pick(group * 3 + j, x, y, true, b);
-                }}
-              />
-            ))}
-          </div>
-          {u.hand.length > 3 && (
-            <div className="row pages">
-              <button disabled={!group} onClick={() => go(group - 1)}>
-                ‹
-              </button>
-              {group + 1}/{Math.ceil(u.hand.length / 3)}
-              <button
-                disabled={(group + 1) * 3 >= u.hand.length}
-                onClick={() => go(group + 1)}
-              >
-                ›
-              </button>
-            </div>
-          )}
-        </div>
+        />
       )}
       <aside>
         <h1>CHESS II</h1>
