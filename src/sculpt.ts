@@ -2,33 +2,15 @@ import { MarchingCubes } from "three/examples/jsm/objects/MarchingCubes.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import * as T from "three";
 import type { Piece } from "./types";
-function sculpture(p: Piece) {
+export function sculpture(p: Pick<Piece, "t" | "s">, matcap?: T.Texture) {
   const group = new T.Group();
-  const mat = new T.ShaderMaterial({
-    uniforms: {
-      ivory: { value: p.s ? 0 : 1 },
-      jade: { value: p.t === "z" ? 1 : 0 },
-    },
-    vertexShader: `varying vec3 n,v;void main(){v=position;n=normalMatrix*normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec3 n,v;uniform float ivory,jade;
-void main(){
- vec3 N=normalize(n);
- float x=N.x,y=N.y,z=abs(N.z);
- float key=exp(-pow(abs(x+.62)*3.55,2.))*smoothstep(-.78,.05,y);
- float strip=exp(-pow(abs(x+.79)*10.,2.))*smoothstep(-.48,.24,y);
- float rim=pow(1.-min(z,1.),2.2);
- float fill=exp(-pow(abs(x-.91)*6.,2.))*.16;
- float cap=pow(max(0.,dot(N,normalize(vec3(-.24,.83,.45)))),6.);
- float grain=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;
- float ao=1.-.42*exp(-abs(v.y+.62)*22.)-.44*exp(-abs(v.y-.39)*17.);
- float base=(.091+.059*y+.315*key+.14*strip+fill+.47*cap+.36*rim)*ao;
- vec3 dark=vec3(base)*vec3(1.,.976,1.015)+.021+.027*grain;
- vec3 light=vec3(1.,.936,.815)*(.78+.21*y+.24*key+.14*strip)*(.63+.37*ao)+fill+.19*rim+.012*grain;
- vec3 col=mix(dark,light,ivory);
- col=mix(col,col*vec3(.24,.92,.76),jade);
- gl_FragColor=vec4(col,1.);
-}`,
-  });
+  const mat = matcap
+    ? new T.MeshMatcapMaterial({ matcap })
+    : new T.MeshStandardMaterial({
+        color: p.s ? 0x343337 : 0xffedd1,
+        metalness: p.s ? 0.46 : 0.12,
+        roughness: p.s ? 0.32 : 0.29,
+      });
   function add(g: T.BufferGeometry, y = 0, x = 0, z = 0, m = mat) {
     const mesh = new T.Mesh(g, m);
     mesh.position.set(x, y, z);
@@ -203,6 +185,7 @@ void main(){
     const size = 84,
       field = new MarchingCubes(size, mat, false, false, 50000);
     field.isolation = 0;
+    field.field.fill(-1);
     const blend = (a: number, b: number, w: number) =>
       Math.min(a, b) - Math.max(w - Math.abs(a - b), 0) ** 2 / (4 * w);
     for (let j = 2; j < size - 2; j++) {
@@ -274,18 +257,7 @@ void main(){
       }
     }
     field.update();
-    const surface = new T.BufferGeometry();
-    for (const key of ["position", "normal"]) {
-      surface.setAttribute(
-        key,
-        new T.BufferAttribute(
-          field.geometry.attributes[key].array.slice(0, field.count * 3),
-          3,
-        ),
-      );
-    }
-    field.geometry.dispose();
-    add(surface, 0.28);
+    add(field.geometry, 0.28);
   } else if (p.t === "k") {
     ball(0.385, 0.61).scale.y = 0.74;
     add(new RoundedBoxGeometry(0.13, 0.5, 0.12, 4, 0.019), 1);
@@ -309,82 +281,129 @@ void main(){
   }
   return group;
 }
-export function mount(
-  node: HTMLElement,
-  state: { current: { list: Piece[]; i: number } },
-  angle: { current: number },
-) {
+// Rectangular studio lights reflected by both the board set and the backdrop.
+export function studio(renderer: T.WebGLRenderer) {
+  const room = new T.Scene();
+  room.background = new T.Color(0.078, 0.082, 0.095);
+  const plane = new T.PlaneGeometry();
+  for (const [x, y, z, w, h, l] of [
+    [-4, 2, 2, 2.5, 7, 9],
+    [4, 1, -2, 1, 6, 12],
+    [0, 5, -1, 6, 3, 4],
+    [1, -4, 1, 5, 4, 0.45],
+    [3, 0, 4, 2, 4, 0.7],
+    [-4, 0, -3, 2, 5, 3],
+  ]) {
+    const lamp = new T.Mesh(
+      plane,
+      new T.MeshBasicMaterial({ color: new T.Color(l, l * 0.98, l * 0.955) }),
+    );
+    lamp.position.set(x, y, z);
+    lamp.scale.set(w, h, 1);
+    lamp.lookAt(0, 0, 0);
+    room.add(lamp);
+  }
+  const bake = new T.PMREMGenerator(renderer);
+  const env = bake.fromScene(room, 0.035, 0.1, 20);
+  bake.dispose();
+  plane.dispose();
+  room.children.forEach((o) =>
+    ((o as T.Mesh).material as T.Material).dispose(),
+  );
+  return env;
+}
+export function mount(node: HTMLElement) {
   const renderer = new T.WebGLRenderer({
     alpha: true,
     antialias: true,
     powerPreference: "low-power",
   });
-  const scene = new T.Scene(),
-    camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
-  camera.position.set(0, -1.83, 9);
-  camera.lookAt(0, 0, 0);
-  node.append(renderer.domElement);
-  const resize = new ResizeObserver(() => {
-    let w = node.clientWidth,
-      h = node.clientHeight;
-    if (!w || !h) return;
-    renderer.setSize(w * 1.4, h * 1.4, false);
-    let r = Math.max(1.15, (1.99 * w) / h);
-    camera.left = -r;
-    camera.right = r;
-    camera.top = (r * h) / w;
-    camera.bottom = -camera.top;
-    camera.updateProjectionMatrix();
+  const scene = new T.Scene();
+  const gl = renderer.getContext();
+  const debug = gl.getExtension("WEBGL_debug_renderer_info");
+  const software =
+    debug &&
+    /swiftshader|llvmpipe|software/i.test(
+      gl.getParameter(debug.UNMASKED_RENDERER_WEBGL),
+    );
+  const maps = [0, 1].map((i) => {
+    const texture = new T.TextureLoader().load("/mat" + i + ".webp", () => {
+      last = -100;
+    });
+    texture.colorSpace = T.SRGBColorSpace;
+    return texture;
   });
+  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
+  camera.position.z = 9;
+  const models = ["r", "p", "b"].map((t, i) => {
+    const g = sculpture({ t, s: i === 2 ? 0 : 1 }, maps[i === 2 ? 0 : 1]);
+    scene.add(g);
+    return g;
+  });
+  node.append(renderer.domElement);
+  let frame = 0,
+    last = -100;
+  let w = 1,
+    h = 1,
+    x = 0,
+    y = 0,
+    dx = 0,
+    dy = 0;
+  function size() {
+    last = -100;
+    w = node.clientWidth;
+    h = node.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(
+      w * Math.min(1.15, devicePixelRatio, (software ? 850 : 1600) / w),
+      h * Math.min(1.15, devicePixelRatio, (software ? 850 : 1600) / w),
+      false,
+    );
+    camera.left = -w / h;
+    camera.right = w / h;
+    camera.updateProjectionMatrix();
+  }
+  const resize = new ResizeObserver(size);
   resize.observe(node);
-  const pool = new Map<string, T.Group>();
-  let last = 0,
-    frame = 0,
-    rot = 0,
-    prev = "",
-    start = 0;
-  function render(t: number) {
+  size();
+  function pointer(e: PointerEvent) {
+    dx = e.clientX / innerWidth - 0.5;
+    dy = e.clientY / innerHeight - 0.5;
+  }
+  window.addEventListener("pointermove", pointer, { passive: true });
+
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  function render(now: number) {
     frame = requestAnimationFrame(render);
-    if (document.hidden || t - last < 31) return;
-    let dt = Math.min(60, t - last);
-    last = t;
-    const { list, i } = state.current;
-    const key = list[i].id;
-    if (key !== prev) {
-      start = t;
-      prev = key;
-    }
-    rot += (angle.current - rot) * 0.24 + dt * 0.00032;
-    angle.current += dt * 0.00032;
-    for (const g of pool.values()) g.visible = false;
-    for (const j of list.length >= 3 ? [-1, 1, 0] : [0]) {
-      const p = list[(i + j + list.length) % list.length],
-        id = p.t + p.s + j;
-      let g = pool.get(id);
-      if (!g) {
-        g = sculpture(p);
-        pool.set(id, g);
-        scene.add(g);
-      }
-      g.visible = true;
-      let a = Math.max(0, 1 - (t - start) / 520) ** 3;
+    if (document.hidden || now - last < (software ? 120 : 40) || !w || !h)
+      return;
+    if (reduced.matches && last > 0) return;
+    last = now;
+    const t = reduced.matches ? 0 : now * 0.001;
+    x += (dx - x) * 0.11;
+    y += (dy - y) * 0.11;
+    const aspect = w / h;
+    models.forEach((g, i) => {
+      const scale = [0.38, 0.165, 0.29][i] * Math.min(1, aspect / 1.65);
+      g.scale.setScalar(scale);
       g.position.set(
-        j ? j * 0.34 + 0.04 : a * 1.2,
-        j * 1.545 + Math.sin(t * 0.0015 + j) * 0.028 + a * 0.6,
+        [-0.756, 0.874, -0.96][i] * aspect + x * 0.07 * (i + 1),
+        [0.09, 0.73, -0.69][i] + 0.037 * Math.sin(t * 0.65 + i) - y * 0.08,
         0,
       );
-      g.scale.setScalar(j ? (j < 0 ? 0.365 : 0.306) : 0.944 - 0.45 * a);
       g.rotation.set(
-        -0.04,
-        rot + j * 2 + a,
-        (j < 0 ? 0.505 : -0.245) + 0.045 * Math.sin(t * 0.001),
+        -0.18 + 0.075 * Math.sin(t * 0.4 + i) + y * 0.26,
+        t * (0.24 + i * 0.04) + x * 1.25 + i,
+        [-0.29, 0.43, 0.57][i] + 0.08 * Math.sin(t * 0.55 + i),
+        "ZXY",
       );
-    }
+    });
     renderer.render(scene, camera);
   }
   frame = requestAnimationFrame(render);
   return () => {
     cancelAnimationFrame(frame);
+    window.removeEventListener("pointermove", pointer);
     resize.disconnect();
     scene.traverse((o) => {
       if (o instanceof T.Mesh) {
@@ -392,6 +411,7 @@ export function mount(
         o.material.dispose();
       }
     });
+    maps.forEach((m) => m.dispose());
     renderer.dispose();
     renderer.domElement.remove();
   };

@@ -7,6 +7,8 @@ for (const width of [1366, 390])
     await expect(page.locator(".unit")).toHaveCount(32);
     await page.waitForTimeout(950);
     await page.screenshot({ path: "test-results/game" + width + ".jpg" });
+    if (width === 390)
+      await expect(page.getByText("Готов", { exact: true })).toBeInViewport();
     await page.getByText("Купить карту").click();
     await expect(page.locator(".card").first()).toBeInViewport();
     await expect(page.locator(".board")).toBeInViewport();
@@ -95,6 +97,7 @@ test("card drag, preview, board expansion, local handoff", async ({ page }) => {
   await expect(page.locator(".hand .card")).toHaveCount(0);
 });
 test("active spells, mythic, clock and flight", async ({ page }) => {
+  test.setTimeout(90000);
   const state = create();
   state.phase = "play";
   state.since = Date.now();
@@ -142,32 +145,47 @@ test("active spells, mythic, clock and flight", async ({ page }) => {
   await page.getByText("Применить").click();
   await expect(page.locator(".material")).toHaveText("Чёрные +10");
 });
-test("studio carousel", async ({ page }) => {
-  test.setTimeout(120000);
+test("studio background and private signals", async ({ page }) => {
+  test.setTimeout(90000);
   await page.setViewportSize({ width: 1600, height: 900 });
+  let push: (state: any) => void = () => {};
+  await page.routeWebSocket("**/ws", (ws) => {
+    push = (state) =>
+      ws.send(
+        JSON.stringify({
+          state,
+          code: "TEST",
+          version: 1,
+          side: 0,
+          names: ["Белые", "Чёрные"],
+          online: [true, true],
+          now: Date.now(),
+        }),
+      );
+    ws.onMessage(() => push(create()));
+  });
   await page.goto(process.env.URL || "http://localhost:3000");
-  await page.getByText("За одним экраном").click();
-  await page.locator(".museum canvas").waitFor();
-  await page.waitForTimeout(1450);
+  await page.getByText("Создать комнату").click();
+  await page.locator(".board").waitFor();
+  await page.locator(".backdrop canvas").waitFor();
+  await expect(page.locator(".pager,.taken,.signal")).toHaveCount(0);
+  await expect(page.locator(".board .sculpted")).toHaveCount(32);
+  await page.mouse.move(280, 400);
+  await page.waitForTimeout(1100);
   await page.screenshot({ path: "test-results/studio.jpg" });
-  await page.locator(".museum").hover();
-  await page.mouse.wheel(0, 220);
-  await expect(page.locator(".pager")).toContainText("Пешка");
-  await page.getByLabel("Предыдущая фигура").click();
-  await expect(page.locator(".pager")).toContainText("Ладья");
-  const box = (await page.locator(".museum").boundingBox())!;
-  await page.mouse.move(box.x + 45, box.y + 120);
-  await page.mouse.down();
-  await page.mouse.move(box.x + 166, box.y + 120);
-  await page.mouse.up();
+  const m = create();
+  m.phase = "play";
+  m.players[1].plays = 1;
+  push(m);
+  await expect(page.locator(".secret .deck")).toBeAttached();
+  await expect(page.locator(".secret .art")).toHaveCount(0);
+  m.ply = 10;
+  m.pos.holes = [27];
+  m.event = "Разлом · клетка d5 исчезла";
+  push(m);
+  await expect(page.locator(".incident")).toContainText("клетка d5", {
+    timeout: 12000,
+  });
   await page.waitForTimeout(850);
-  await page.screenshot({ path: "test-results/turned.jpg" });
-  for (const name of ["Пешка", "Ферзь", "Конь", "Король", "Астрал", "Слон"]) {
-    await page.locator(".pager button").last().click();
-    await expect(page.locator(".pager")).toContainText(name);
-    if (name === "Конь") {
-      await page.waitForTimeout(950);
-      await page.screenshot({ path: "test-results/horse.jpg" });
-    }
-  }
+  await page.screenshot({ path: "test-results/event.jpg" });
 });

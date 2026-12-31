@@ -64,6 +64,7 @@ export function publicState(state: Match, side: number): Match {
   view.laws = view.laws?.filter((l) => l.s === side);
   for (const [i, p] of view.players.entries())
     if (i !== side) {
+      if (p.used.length) p.plays = p.used.length;
       p.hand.fill(-1);
       p.used = [];
     }

@@ -1,4 +1,4 @@
-import { Gallery } from "./Gallery";
+import { Signals } from "./Gallery";
 import { Time, Material } from "./Hud";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -233,8 +233,10 @@ export function Table({
   const end = !shop && !play;
   return (
     <div className={"table " + m.phase}>
+      <Signals m={m} foe={foe} />
       <aside>
-        <h1>CHESS II</h1><Gallery key={m.round} dead={m.dead}/>
+        <h1>CHESS II</h1>
+        <div className="air" />
         {profile(top)}
         <div className="score">
           {m.players[top].score}　·　{m.players[bottom].score}

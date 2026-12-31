@@ -1,3 +1,4 @@
+import { Backdrop } from "./Gallery";
 import { Setup } from "./Setup";
 import { Table } from "./Table";
 import { publicState } from "./validate";
@@ -118,6 +119,7 @@ function App() {
   }
   return (
     <main onPointerDown={unlock}>
+      <Backdrop/>
       <div className="tools">
         <button title="Звук" onClick={() => change(vol ? 0 : 0.45)}>
           {vol ? "◖))" : "×"}

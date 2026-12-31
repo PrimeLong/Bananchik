@@ -15,6 +15,7 @@ test("secret laws, rejection and cancellation", () => {
   let m = card(card(play(), 24), 26);
   assert.deepEqual(publicState(m, 1).laws, []);
   assert.deepEqual(publicState(m, 1).players[0].used, []);
+  assert.equal(publicState(m,1).players[0].plays,2);
   m = move(move(m, "0p0", 0, 5), "1p0", 0, 2);
   assert.throws(() => move(m, "0p0", 0, 4));
   m = card(m, 28, 1);

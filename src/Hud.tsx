@@ -51,11 +51,13 @@ export function Time({ m, k, offset }: { m: Match; k: Side; offset: number }) {
         {String(Math.floor(remaining / 60)).padStart(2, "0")}:
         {String(remaining % 60).padStart(2, "0")}
       </time>
-      <div className="taken" title="Взятые и заражённые фигуры">
-        {lost.map((f) => (
-          <Unit p={f} key={f.id} />
-        ))}
-      </div>
+      {!!lost.length && (
+        <div className="taken" title="Взятые и заражённые фигуры">
+          {lost.map((f) => (
+            <Unit p={f} key={f.id} />
+          ))}
+        </div>
+      )}
     </>
   );
 }

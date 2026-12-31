@@ -25,6 +25,7 @@ export type Player = {
   points: number;
   hand: number[];
   used: number[];
+  plays?: number;
   score: number;
   ready: boolean;
   bonus: number;
