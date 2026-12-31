@@ -1,3 +1,4 @@
+import { rank, metal } from "./rank";
 import type { Action } from "./types.ts";
 import type { Snapshot } from "./network.ts";
 export function poll(
@@ -39,8 +40,7 @@ export function poll(
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          level:
-            1 + Math.floor(Number(globalThis.localStorage?.chessXP || 0) / 100),
+          level: rank().level,
           name,
           code,
           token,

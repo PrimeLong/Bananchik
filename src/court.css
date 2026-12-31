@@ -1548,11 +1548,390 @@ main .board .bout .backs {
     padding: 60px 8px 16dvh;
     box-sizing: border-box;
   }
-  main .table:has(.bout) > :is(aside,.right,.arena .plane:not(:has(.bout)),.arena .planeTitle) {display:none}
-  main .table:has(.bout) .arena.planes, main .table:has(.bout) .arena .plane:has(.bout) {
+  main
+    .table:has(.bout)
+    > :is(aside, .right, .arena .plane:not(:has(.bout)), .arena .planeTitle) {
+    display: none;
+  }
+  main .table:has(.bout) .arena.planes,
+  main .table:has(.bout) .arena .plane:has(.bout) {
     grid-area: 1/1;
     grid-template: 100% / 100%;
-    height:100%;
-    width:100%;
+    height: 100%;
+    width: 100%;
   }
+}
+main .jukebox .equalizer i {
+  animation: none !important;
+  transition: height 60ms linear;
+  min-height: 1px;
+}
+main [data-metal] {
+  --alloy: #eda477;
+  --tint: #713d27;
+}
+main [data-metal="Серебро"] {
+  --alloy: #d3ecff;
+  --tint: #40566e;
+}
+main [data-metal="Золото"] {
+  --alloy: #ffd369;
+  --tint: #915319;
+}
+main [data-metal="Платина"] {
+  --alloy: #8cffe9;
+  --tint: #167375;
+}
+main [data-metal="Аметист"] {
+  --alloy: #ebbcff;
+  --tint: #8433a1;
+}
+main .table .profile[data-metal] .rankSeal,
+main .level[data-metal] b,
+main .profile[data-metal] .face {
+  color: var(--alloy);
+  border: 1px solid var(--alloy);
+  outline: 1px solid var(--tint);
+  outline-offset: 2px;
+  box-shadow:
+    inset 0 0 10px var(--tint),
+    0 0 11px color-mix(in srgb, var(--alloy) 24%, transparent);
+}
+main .table .profile[data-metal] .rankSeal {
+  background: #121319;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+main .reward[data-metal] {
+  width: min(425px, 94vw);
+  padding: 24px 26px;
+  gap: 8px 17px;
+  top: 9vh;
+  z-index: 150;
+  color: var(--alloy);
+  border-radius: 18px;
+  border: 1px solid var(--alloy);
+  background:
+    radial-gradient(ellipse at 0 80%, var(--tint), transparent 65%),
+    linear-gradient(145deg, #252430, #090c14);
+  box-shadow:
+    0 26px 65px #000a,
+    inset 0 0 0 5px #ffffff08;
+  animation: claimXP 6.1s both !important;
+}
+main .reward[data-metal] .medal {
+  background: conic-gradient(var(--alloy) var(--fill), #ffffff18 0);
+  border: 1px solid var(--alloy);
+  box-shadow: 0 0 32px var(--tint);
+  outline: 1px solid var(--alloy);
+  outline-offset: 4px;
+}
+main .reward[data-metal] .medal b {
+  color: var(--alloy);
+  background: radial-gradient(circle at top, var(--tint), #10131c 75%);
+  font-size: 35px;
+}
+main .reward.up .medal {
+  animation: mint 0.92s both !important;
+}
+main .reward[data-metal] .xpLine i,
+main .level[data-metal] i {
+  background: linear-gradient(90deg, var(--tint), var(--alloy), #fff);
+  box-shadow: 0 0 12px var(--alloy);
+}
+main .reward[data-metal] .xpLine {
+  height: 7px;
+}
+.reward[data-metal] > span {
+  font-size: 12px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+@keyframes mint {
+  0% {
+    transform: rotateY(-110deg) scale(0.55);
+  }
+  55% {
+    transform: scale(1.23);
+    filter: brightness(2.2);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes claimXP {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(-36px) scale(0.91);
+    filter: blur(9px);
+  }
+  9%,
+  84% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  90% {
+    transform: translateY(5px);
+  }
+}
+.future {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.future .card {
+  width: 145px;
+  height: 208px;
+}
+.forecast {
+  color: #bfebff;
+  font-size: 13px;
+  line-height: 1.4;
+}
+main .board .tile.mist {
+  background: radial-gradient(ellipse at 20% 20%, #263548, #161f2c);
+  box-shadow: inset 0 0 18px #07101870;
+}
+main .board .tile.ice,
+main .card.glazed {
+  background: linear-gradient(
+    45deg,
+    #5499ba,
+    #d4faff 42%,
+    #88b6cd 43%,
+    #5288a7 73%,
+    #c4f5ff
+  );
+  box-shadow: inset 0 0 15px #fff;
+  border: 1px solid #ecffff88;
+}
+main .board .tile.nextIce {
+  box-shadow:
+    inset 0 0 0 2px #d9fcff,
+    inset 0 0 24px #71dcff;
+}
+main .board .tile.nextIce:before {
+  content: "❄";
+  position: absolute;
+  right: 3%;
+  top: 0;
+  color: #eaffff;
+  font-size: 2.6cqmin;
+  text-shadow: 0 1px 4px #145584;
+}
+main .glazed {
+  pointer-events: none !important;
+  filter: saturate(0.25) contrast(0.8);
+}
+main .glazed:after {
+  content: "❄";
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  padding: 4%;
+  color: white;
+  font-size: 19px;
+  background: linear-gradient(
+    123deg,
+    #9bdfff88 16%,
+    #ffffffc9 18%,
+    transparent 19% 51%,
+    #e9ffffad 52%,
+    #78d9ff45 55%
+  );
+  box-shadow: inset 0 0 16px 6px #acdeff;
+  clip-path: polygon(
+    8% 16%,
+    35% 3%,
+    85% 10%,
+    100% 65%,
+    84% 99%,
+    14% 95%,
+    0 61%
+  );
+}
+main .card.glazed:after {
+  clip-path: none;
+  background-color: #4a91beab;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 36px;
+}
+.heat,
+.flurry {
+  position: absolute;
+  pointer-events: none;
+}
+.heat {
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+  background: radial-gradient(
+    circle,
+    #ffac35b8 25%,
+    #ff902d48 58%,
+    transparent 72%
+  );
+  border: 1px solid #ffbc5d99;
+  box-shadow: inset 0 0 30px #ffa52650;
+}
+.reactor {
+  width: 50%;
+  height: 50%;
+  background: url(/winter.webp) 0 0/200% 200%;
+  box-shadow: 0 0 24px #ff8d34;
+  border: 2px solid #e8ad6c;
+  animation: coal 2.2s ease-in-out infinite alternate;
+}
+.flurry {
+  inset: 0;
+  z-index: 9;
+  overflow: hidden;
+  background-image:
+    radial-gradient(ellipse, #fff 1px, transparent 2px),
+    radial-gradient(ellipse, #d1faff 1.3px, transparent 2px),
+    radial-gradient(ellipse, #fff 1px, transparent 1.5px);
+  background-size:
+    33px 53px,
+    86px 87px,
+    53px 61px;
+  box-shadow: inset 0 0 70px #ace8ff;
+  transition: opacity 1s;
+  animation: drift 7s linear infinite;
+}
+@keyframes drift {
+  to {
+    background-position:
+      -330px 530px,
+      -516px 783px,
+      -212px 366px;
+  }
+}
+@keyframes coal {
+  to {
+    filter: brightness(1.24);
+    box-shadow: 0 0 38px #ffae41;
+  }
+}
+main .board .unit.glazed {
+  filter: drop-shadow(0 0 6px #b8f6ff);
+}
+main .board .unit.glazed:after {
+  color: #fff;
+  box-shadow: inset 0 0 14px #d6fdff;
+  background:
+    linear-gradient(
+      58deg,
+      #66caff87 23%,
+      #e8ffffb0 24%,
+      transparent 25% 67%,
+      #e9ffffaa 68%,
+      #b6eeff88 69%
+    ),
+    linear-gradient(
+      136deg,
+      #c7f4ff 12%,
+      #3ab4ff69 32%,
+      transparent 33% 73%,
+      #b5e9ffff 74%,
+      #53a7d6ab 80%
+    );
+  animation: frostIn 0.7s both;
+}
+@keyframes frostIn {
+  from {
+    opacity: 0;
+    transform: translateY(20%) scale(0.78);
+  }
+}
+main .board .tile.ice {
+  background: linear-gradient(
+    123deg,
+    #71a5be,
+    #ceeeff 39%,
+    #81b3d0 41%,
+    #5495b7 82%,
+    #94dbef
+  ) !important;
+  box-shadow: inset 0 0 18px #d2ffff !important;
+}
+main .board .heat {
+  background: radial-gradient(
+    ellipse,
+    #191820 17%,
+    #442922 28%,
+    #ef742958 48%,
+    #ff9f2122 68%,
+    transparent 76%
+  );
+}
+.heat:before {
+  content: "";
+  position: absolute;
+  width: 54%;
+  height: 22%;
+  bottom: 23%;
+  border-radius: 50%;
+  box-shadow:
+    0 0 21px #f57932,
+    inset 0 0 12px #ffb95a;
+  border: 1px solid #ffd490;
+  background: #251415;
+}
+.heat .reactor {
+  position: relative;
+  clip-path: polygon(
+    4% 89%,
+    15% 78%,
+    14% 54%,
+    25% 48%,
+    26% 28%,
+    38% 23%,
+    42% 1%,
+    57% 1%,
+    61% 22%,
+    74% 28%,
+    76% 46%,
+    89% 55%,
+    88% 75%,
+    96% 89%,
+    68% 96%,
+    38% 97%
+  );
+  border: none;
+  width: 54%;
+  height: 56%;
+  margin-top: -4%;
+}
+.heat:after {
+  content: "";
+  position: absolute;
+  width: 17%;
+  height: 25%;
+  top: 1%;
+  background: radial-gradient(ellipse, #e0edf5aa, transparent 70%);
+  animation: steam 2.7s ease-out infinite;
+}
+@keyframes steam {
+  0% {
+    opacity: 0;
+    transform: translateY(36%) scale(0.5);
+  }
+  35% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(85%, -50%) scale(1.8);
+  }
+}
+main .board .flurry {
+  mask-image: radial-gradient(ellipse, transparent 5%, #0007 50%, black 74%);
+  box-shadow: inset 0 0 100px #87dfff;
 }

@@ -15,7 +15,11 @@ function value(p: Piece) {
   return p.mods.includes("super") ? 12 : (points[p.t] ?? 0);
 }
 export function Material({ m }: { m: Match }) {
-  const delta = m.pos.pieces.reduce((v, p) => v + value(p) * (p.s ? -1 : 1), 0);
+  if (m.pos.fog) return <div className="material">Материал скрыт</div>;
+  const delta = [...m.pos.pieces, ...(m.other?.pieces ?? [])].reduce(
+    (v, p) => v + value(p) * (p.s ? -1 : 1),
+    0,
+  );
   return (
     <div
       className="material"

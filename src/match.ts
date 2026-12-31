@@ -8,6 +8,7 @@ import {
   split,
   transfer,
 } from "./laws.ts";
+import { skip, settle, ice, locked, core, snow } from "./winter.ts";
 import { advance } from "./events.ts";
 import {
   applyMove,
@@ -72,6 +73,7 @@ const other = (s: Side): Side => (s === 0 ? 1 : 0);
 const reserved = (p: Position, x: number, y: number) =>
   p.ep?.x === x && p.ep.rows.includes(y);
 const occupied = (p: Position, x: number, y: number) =>
+  ice(p, x, y) ||
   p.holes?.includes(y * p.w + x) ||
   p.pieces.some((f) => f.x === x && f.y === y);
 function home(p: Position, s: Side, x: number, y: number, t: string) {
@@ -210,11 +212,19 @@ function use(m: Match, s: Side, a: Action) {
     "Выберите карту в руке",
   );
   const c = u.hand[i];
+  requireRule(!locked(p, c, i), "Карта скована льдом");
+  const sealed = p.pieces
+    .filter((f) => ice(p, f.x, f.y))
+    .map((f) => JSON.stringify(f));
+
   const live = m.phase === "play";
   const wasChecked = [check(p, 0), check(p, 1)];
   function own(id?: string, t?: string) {
     const f = p.pieces.find((f) => f.id === id && f.s === s && f.t !== "z");
-    requireRule(f && (!t || f.t === t), "Выберите подходящую свою фигуру");
+    requireRule(
+      f && !ice(p, f.x, f.y) && (!t || f.t === t),
+      "Выберите подходящую свою фигуру",
+    );
     return f;
   }
   function add(t: string, x: number, y: number) {
@@ -358,6 +368,55 @@ function use(m: Match, s: Side, a: Action) {
     case 18:
       upgrade(add("q", x, y), "super");
       break;
+    case 31: {
+      requireRule(p.winter === undefined, "Метель уже началась");
+      for (const board of [p, m.other])
+        if (board) {
+          requireRule(
+            !board.pieces.some((f) => core(board, f.x, f.y)) &&
+              ![
+                ...(board.portals ?? []),
+                ...(board.holes ?? []),
+                board.anomaly ?? -1,
+              ].some((i) => core(board, i % board.w, Math.floor(i / board.w))),
+            "Освободите четыре центральные клетки",
+          );
+          board.winter = 0;
+          board.ice = [];
+        }
+      break;
+    }
+    case 32: {
+      requireRule(!live, "Наследника выбирают при подготовке");
+      const f = own(a.id);
+      requireRule(
+        f.t !== "k" &&
+          !p.pieces.some((v) => v.s === s && v.mods.includes("heir")),
+        "Выберите одного наследника",
+      );
+      upgrade(f, "heir");
+      break;
+    }
+    case 34: {
+      requireRule(
+        live && !m.skips && m.request === undefined,
+        "Дождитесь партии и завершения пропусков",
+      );
+      const pool = [13, 18, 19, 30, 31].filter(
+        (id) => !m.config?.disabled.includes(id),
+      );
+      requireRule(pool.length, "Нет доступных трофеев");
+      m.auction = {
+        bids: [null, null],
+        until: Date.now() + 15000,
+        card: pool[Math.floor(Math.random() * pool.length)],
+      };
+      delete m.since;
+      u.used.push(c);
+      u.hand.splice(i, 1);
+      clearUndo(m);
+      return;
+    }
     case 30:
       requireRule(!p.red, "Красная угроза уже действует");
       p.red = { side: s, left: 10, ids: [] };
@@ -383,14 +442,20 @@ function use(m: Match, s: Side, a: Action) {
       clearUndo(m);
       return;
     default:
-      requireRule(c >= 20 && c <= 28);
+      requireRule(c === 33 || (c >= 20 && c <= 28));
       activate(m, c, s);
       u.used.push(c);
       u.hand.splice(i, 1);
       clearUndo(m);
       return;
   }
+  requireRule(
+    sealed.every((str) => p.pieces.some((f) => JSON.stringify(f) === str)),
+    "Фигура скована льдом",
+  );
   for (const side of [0, 1] as const) {
+    if (p.parallel && !p.pieces.some((f) => f.s === side && f.t === "k"))
+      continue;
     requireRule(
       (live && wasChecked[side]) || !check(p, side),
       "Картой нельзя поставить шах",
@@ -584,7 +649,7 @@ function turn(m: Match, s: Side, a: Action) {
         );
       if ([7, 4, 1].includes(red.left)) {
         const targets = pos.pieces
-          .filter((v) => v.s !== s && v.t === "p")
+          .filter((v) => v.s !== s && v.t === "p" && !ice(pos, v.x, v.y))
           .sort(
             (a, b) =>
               Math.abs(a.x - (pos.w - 1) / 2) - Math.abs(b.x - (pos.w - 1) / 2),
@@ -598,7 +663,7 @@ function turn(m: Match, s: Side, a: Action) {
       const victim = pos.pieces.find(
         (v) => v.t === "p" && v.s === s && v.y * pos.w + v.x === cell,
       );
-      if (victim) {
+      if (victim && !ice(pos, victim.x, victim.y)) {
         const candidate = {
           ...pos,
           pieces: pos.pieces.filter((v) => v !== victim),
@@ -636,6 +701,20 @@ function turn(m: Match, s: Side, a: Action) {
     }
   }
   echo(m, other(s));
+  const cold = new Set<Side>();
+  for (const p of [m.pos, m.other])
+    if (p) {
+      snow(p);
+      for (const f of p.pieces)
+        if (f.t === "k" && ice(p, f.x, f.y)) cold.add(f.s);
+    }
+  if (cold.size)
+    return finish(
+      m,
+      cold.size === 2 ? null : cold.has(0) ? 1 : 0,
+      "Король замёрз",
+    );
+
   const won = goal(m, s, a, capture);
   if (won) {
     finish(
@@ -649,28 +728,83 @@ function turn(m: Match, s: Side, a: Action) {
     if (m.results && m.results[i] !== -1) continue;
     if (i) swap(m);
     if (i === b && m.history.at(-1) !== key(m.pos)) m.history.push(key(m.pos));
-    const end = outcome(
+    let end = outcome(
       m.pos,
       m.history,
       m.dead.some((f) => f.mods.includes("revive")),
     );
+    if (
+      end?.reason === "Мат" &&
+      m.other &&
+      m.pos.pieces.some((f) => {
+        if (f.s !== m.pos.turn || f.t === "z" || f.frozen) return false;
+        const from = structuredClone(m.pos);
+        try {
+          transfer(
+            from,
+            structuredClone(m.other!),
+            from.pieces.find((v) => v.id === f.id)!,
+          );
+          return true;
+        } catch {
+          return false;
+        }
+      })
+    )
+      end = null;
+    if (end?.reason === "Мат" && !canRecall(m)) {
+      const loser = m.pos.turn;
+      for (const board of [m.pos, m.other])
+        if (board) {
+          const heir = board.pieces.find(
+            (f) =>
+              f.s === loser && f.mods.includes("heir") && !ice(board, f.x, f.y),
+          );
+          if (!heir) continue;
+          m.pos.pieces = m.pos.pieces.filter(
+            (f) => f.s !== loser || f.t !== "k",
+          );
+          heir.t = "k";
+          heir.mods = [];
+          heir.moved = true;
+          delete heir.frozen;
+          m.event = "Наследник · новый король";
+          m.history = [];
+          m.history2 = [];
+          end = outcome(board, [], true);
+          break;
+        }
+    }
     const rescued =
       end && (end.reason === "Мат" || end.reason === "Пат") && canRecall(m);
     if (i) swap(m);
     if (!end || rescued) continue;
-    if (!m.results) {
-      finish(m, end.winner, end.reason);
-      return;
+    if (m.other && end.reason === "Пат") {
+      const side = m.pos.turn;
+      if (
+        [m.pos, m.other].some((p, i) =>
+          p.pieces.some((f) => {
+            if (f.s !== side || f.t === "z" || f.frozen) return false;
+            if (legalMoves(p, f.id).length) return true;
+            try {
+              const from = structuredClone(p);
+              transfer(
+                from,
+                structuredClone(i ? m.pos : m.other!),
+                from.pieces.find((v) => v.id === f.id)!,
+              );
+              return true;
+            } catch {
+              return false;
+            }
+          }),
+        )
+      )
+        continue;
     }
-    m.results[i] = end.winner;
-    if (!m.results.includes(-1)) {
-      const score =
-        m.results.filter((v) => v === 0).length -
-        m.results.filter((v) => v === 1).length;
-      finish(m, score === 0 ? null : score > 0 ? 0 : 1, "Итог двух досок");
-      return;
-    }
+    return finish(m, end.winner, end.reason);
   }
+  skip(m);
 }
 
 function clearUndo(m: Match) {
@@ -690,6 +824,12 @@ function charge(m: Match, now: number) {
 }
 
 export function expire(state: Match, now = Date.now()): Match {
+  if (state.auction) {
+    if (now < state.auction.until) return state;
+    const m = structuredClone(state);
+    settle(m, now);
+    return m;
+  }
   if (state.phase === "play" && state.duel) {
     const d = state.duel;
     if (now < (d.deadline ?? d.started + decisionMs)) return state;
@@ -775,6 +915,19 @@ export function act(state: Match, s: Side, a: Action): Match {
       }
     }
   } else if (m.phase === "play") {
+    if (m.auction) {
+      requireRule(
+        a.type === "bid" &&
+          m.auction.bids[s] === null &&
+          Number.isInteger(a.index) &&
+          a.index! >= 0 &&
+          a.index! <= 3,
+        "Выберите от 0 до 3 ходов",
+      );
+      m.auction.bids[s] = a.index!;
+      if (!m.auction.bids.includes(null)) settle(m, now);
+      return m;
+    }
     if (m.prize) {
       const { side, choices, started } = m.prize;
       requireRule(
@@ -844,6 +997,8 @@ export function act(state: Match, s: Side, a: Action): Match {
     m.start = structuredClone(m.pos);
     m.dead = [];
     m.history = [];
+    delete m.skips;
+    delete m.auction;
     delete m.started;
     delete m.laws;
     delete m.hiddenLaws;

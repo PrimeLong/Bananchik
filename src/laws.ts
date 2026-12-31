@@ -1,18 +1,18 @@
 import type { Action, Match, Piece, Side, Position } from "./types.ts";
 import { applyMove, legalMoves, key, check, gate } from "./engine.ts";
 
+import { ice } from "./winter.ts";
 export function split(m: Match) {
   const p = structuredClone(m.pos);
-  const busy = new Set([...m.dead, ...m.pos.pieces].map((f) => f.id));
-  for (const f of p.pieces) {
-    const original = f.id;
-    do {
-      f.id = "w2-" + f.id;
-    } while (busy.has(f.id));
-    busy.add(f.id);
-    if (p.red) p.red.ids = p.red.ids.map((id) => (id === original ? f.id : id));
-    if (m.pos.ep?.id === original) p.ep.id = f.id;
-  }
+  m.pos.parallel = p.parallel = true;
+  p.pieces = [];
+  delete p.ep;
+  delete p.red;
+  delete p.impact;
+  delete p.order;
+  delete p.anomaly;
+  delete p.portals;
+  p.holes = [];
   m.other = p;
   m.results = [-1, -1];
   m.history2 = [key(p)];
@@ -30,6 +30,9 @@ export function activate(m: Match, id: number, s: Side) {
     const last = m.laws?.pop();
     if (!last) throw Error("Нет действующих законов");
     if (last.id === 27 && m.other) {
+      if (m.other.pieces.some((f) => f.t === "k"))
+        throw Error("Сначала верните королей в первый мир");
+      delete m.pos.parallel;
       if (m.results?.[0] !== -1) {
         m.pos = m.other;
         m.history = m.history2 ?? [];
@@ -207,7 +210,8 @@ export function goal(m: Match, s: Side, a: Action, capture: boolean) {
 export function transfer(p: Position, q: Position, f: Piece) {
   if (
     !q ||
-    f.t === "k" ||
+    ice(p, f.x, f.y) ||
+    ice(q, f.x, f.y) ||
     f.x >= q.w ||
     f.y >= q.h ||
     q.holes?.includes(f.x + q.w * f.y) ||

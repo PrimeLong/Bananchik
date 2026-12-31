@@ -31,6 +31,19 @@ import {
   restoreTracks,
 } from "./audio";
 import "./style.css";
+import { rank } from "./rank";
+import { spectrum } from "./audio";
+function Spectrum() {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => spectrum(ref.current!), []);
+  return (
+    <span className="equalizer" ref={ref} aria-hidden>
+      {Array.from({ length: 32 }, (_, i) => (
+        <i key={i} />
+      ))}
+    </span>
+  );
+}
 const room = new URLSearchParams(location.search).get("room") || "";
 const local = (state = create(), side: Side = 0): Snapshot => ({
   state,
@@ -66,9 +79,16 @@ function App() {
     if (!game || game.code) return;
     const d = game.state.duel,
       prize = game.state.prize;
+    if (game.state.auction) {
+      const t = setTimeout(
+        () => send({ type: "tick" }),
+        Math.max(0, game.state.auction.until - Date.now()) + 20,
+      );
+      return () => clearTimeout(t);
+    }
     if (d || prize) {
       const until = d
-        ? (d.deadline ?? d.started + 3000)
+        ? (d.deadline ?? d.started + 10000)
         : prize!.started + 15000;
       const t = setTimeout(
         () => send({ type: "tick" }),
@@ -285,8 +305,8 @@ function App() {
                     <h2>Прогресс</h2>
                     <Level xp={xp} />
                     <p>
-                      Всего {xp} XP · до уровня {2 + Math.floor(xp / 100)} ещё{" "}
-                      {100 - (xp % 100)} XP
+                      Всего {xp} XP · до уровня {1 + rank(xp).level} ещё{" "}
+                      {rank(xp).need - rank(xp).xp} XP
                     </p>
                     <p>
                       За победу в раунде по сети — 16 XP. Против бота — от 5 до
@@ -405,20 +425,7 @@ function App() {
               <i className="record" aria-hidden="true">
                 <Icon n={5} />
               </i>
-              <span className="equalizer" aria-hidden="true">
-                {Array.from({ length: 32 }, (_, i) => (
-                  <i
-                    key={i}
-                    style={{
-                      height:
-                        18 +
-                        Math.abs(Math.cos(i * 14) * Math.sin(i * 0.17)) * 82 +
-                        "%",
-                      animationDelay: -i * 0.14 + "s",
-                    }}
-                  />
-                ))}
-              </span>
+              <Spectrum />
               <small aria-live="polite">
                 {paused
                   ? "На паузе"

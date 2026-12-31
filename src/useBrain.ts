@@ -28,6 +28,24 @@ export function useBrain(
     if (!w || !game?.state.config) return;
     const m = game.state,
       s = (1 - game.side) as Side;
+    if (m.auction) {
+      if (m.auction.bids[s] !== null) return;
+      const timer = setTimeout(
+        () =>
+          save({
+            ...game,
+            state: act(m, s, {
+              type: "bid",
+              index:
+                m.config!.level <= 2
+                  ? 1
+                  : Math.min(2, Math.floor(Math.random() * 3)),
+            }),
+          }),
+        1100,
+      );
+      return () => clearTimeout(timer);
+    }
     if (m.prize) {
       if (m.prize.side !== s) return;
       set(true);
@@ -83,6 +101,8 @@ export function useBrain(
             if (f.s === s && f.t !== "z") {
               for (const move of legalMoves(pos, f.id))
                 if (attempt({ ...move, board, type: "move" })) return;
+              if (view.other && attempt({ type: "transfer", board, id: f.id }))
+                return;
             }
       for (const f of view.dead)
         if (f.s === s && f.mods.includes("revive"))

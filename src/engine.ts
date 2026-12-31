@@ -35,10 +35,16 @@ export function initial(): Position {
 }
 
 type Candidate = Move & { rook?: Piece; capture?: Piece };
+import { ice } from "./winter.ts";
 function board(p: Position) {
   const cells = new Map(p.pieces.map((a) => [a.y * p.w + a.x, a]));
   const valid = (x: number, y: number) =>
-    x >= 0 && y >= 0 && x < p.w && y < p.h && !p.holes?.includes(y * p.w + x);
+    x >= 0 &&
+    y >= 0 &&
+    x < p.w &&
+    y < p.h &&
+    !ice(p, x, y) &&
+    !p.holes?.includes(y * p.w + x);
   const at = (x: number, y: number) => cells.get(y * p.w + x);
   return { valid, at };
 }
@@ -74,7 +80,7 @@ function generate(
       }
     }
   }
-  if (a.t === "z") return found;
+  if (a.t === "z" || ice(p, a.x, a.y)) return found;
   if (a.t === "a") {
     // Both levels share a footprint. Change altitude in place for one turn.
     if (!attacks) found.set(a.y * p.w + a.x, { id: a.id, x: a.x, y: a.y });
@@ -117,7 +123,7 @@ function generate(
         const victim = p.pieces.find(
           (v) => v.id === p.ep.id && v.s !== a.s && v.t === "p",
         );
-        if (victim) add(x, y, victim);
+        if (victim && !ice(p, victim.x, victim.y)) add(x, y, victim);
       }
     }
   }
@@ -126,7 +132,7 @@ function generate(
 
 export function check(p: Position, s: Side): boolean {
   const king = p.pieces.find((a) => a.s === s && a.t === "k");
-  if (!king) return true;
+  if (!king) return !p.parallel && !p.fog;
   const b = board(p);
   return p.pieces.some((a) => {
     if (a.s === s || a.t === "z") return false;
@@ -228,7 +234,7 @@ function resolve(p: Position, a: Piece, m: Candidate): Position {
 
 function candidates(p: Position, id: string): Candidate[] {
   const a = p.pieces.find((v) => v.id === id && v.s === p.turn && v.t !== "z");
-  if (!a || a.frozen) return [];
+  if (!a || a.frozen || ice(p, a.x, a.y)) return [];
   const b = board(p);
   const options = generate(p, b, a);
   if (a.t === "k" && !a.moved && !check(p, a.s)) {
@@ -252,6 +258,7 @@ function candidates(p: Position, id: string): Candidate[] {
   for (const m of options.values()) {
     const exit = gate(p, m.x, m.y);
     if (exit !== undefined && (a.x !== m.x || a.y !== m.y)) {
+      if (ice(p, exit % p.w, Math.floor(exit / p.w))) continue;
       const at = b.at(exit % p.w, Math.floor(exit / p.w));
       if (at && (m.capture || at.t === "k" || (at.t !== "z" && at.s === a.s)))
         continue;
@@ -370,7 +377,7 @@ export function outcome(
       ? { winner: enemy(p.turn), reason: "Мат" }
       : { winner: null, reason: "Пат" };
   }
-  if (!pendingRevive && insufficient(p))
+  if (!p.parallel && !pendingRevive && insufficient(p))
     return { winner: null, reason: "Недостаточно материала" };
   if ((p.half ?? 0) >= 100) return { winner: null, reason: "Правило 50 ходов" };
   const current = key(p);

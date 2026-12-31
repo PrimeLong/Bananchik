@@ -10,6 +10,7 @@ function free(p: Position, { x, y }: Cell) {
     x < p.w &&
     y >= 0 &&
     y < p.h &&
+    !ice(p, x, y) &&
     !p.holes?.includes(y * p.w + x) &&
     !p.pieces.some((a) => a.x === x && a.y === y) &&
     !(p.ep?.x === x && p.ep.rows.includes(y))
@@ -44,6 +45,7 @@ function hunt(m: Match, z: Piece) {
   if (!target) return;
   if (distance(target, z) === 1) {
     for (const v of victims) {
+      if (ice(m.pos, v.x, v.y)) continue;
       if (distance(z, v) > 1) break;
       const infected: Piece = {
         frozen: 2,
@@ -87,6 +89,7 @@ function hunt(m: Match, z: Piece) {
   }
 }
 
+import { ice } from "./winter.ts";
 function occurrence(m: Match, random: () => number) {
   const p = m.pos;
   const disabled = m.config?.disabled ?? [];
@@ -189,6 +192,7 @@ export function advance(
   let lost: Piece["s"] | undefined;
   const infected = zombies
     .map((z) => {
+      if (ice(m.pos, z.x, z.y)) return;
       if (z.frozen) {
         z.frozen--;
         return;

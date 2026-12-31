@@ -188,8 +188,8 @@ export function sculpture(p: Pick<Piece, "t" | "s">, matcap?: T.Texture) {
       ...base,
       ...stem,
       [0.33, 0.47],
-      [0.417, 0.65],
-      [0.39, 0.83],
+      [0.382, 0.65],
+      [0.37, 0.83],
       [0.29, 0.96],
       [0.163, 1.035],
       [0, 1.07],
@@ -299,21 +299,22 @@ export function sculpture(p: Pick<Piece, "t" | "s">, matcap?: T.Texture) {
       const a = (j * 2 * Math.PI) / 7;
       const root = new T.Group();
       root.rotation.y = a;
-      const tooth = new T.Mesh(new T.ConeGeometry(0.153, 0.49, 12), mat);
+      const tooth = new T.Mesh(new T.ConeGeometry(0.174, 0.66, 48), mat);
       tooth.rotation.x = 0.37;
-      tooth.position.set(0, 0.802, 0.393);
+      tooth.position.set(0, 0.82, 0.365);
       root.add(tooth);
       group.add(root);
       add(
-        new T.SphereGeometry(0.058, 20, 16),
-        1.033,
+        new T.SphereGeometry(0.081, 28, 20),
+        1.13,
         0.48 * Math.sin(a),
         0.48 * Math.cos(a),
         trim,
       );
     }
-    band(0.364, 0.657);
-    ball(0.17, 0.82);
+    band(0.361, 0.54);
+    band(0.39, 0.65, 0.014);
+    ball(0.269, 0.76);
   } else if (p.t === "a") {
     add(new T.OctahedronGeometry(0.44), 0.78).scale.y = 1.35;
   }

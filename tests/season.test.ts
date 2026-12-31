@@ -64,6 +64,7 @@ test("extra cards on pickup and valid defence", () => {
   m = act(m, 1, { type: "duel", index: 0 });
   assert.deepEqual(moves(m.duel!), [1, 4, 33]);
   m = act(m, 0, { type: "pass" });
+  assert.ok(m.duel!.hands[1].includes(35));
   assert.deepEqual(moves(m.duel!), [9]);
   m = act(m, 1, { type: "duel", index: 9 });
   m = act(m, 1, { type: "pass" });
@@ -112,8 +113,8 @@ test("short duel expires on server even without a chess clock", () => {
   assert.equal(expire(m, t - 1), m);
   m = expire(m, t);
   assert.equal(m.duel?.turn, 0);
-  assert.equal(m.duel?.deadline, t + 3000);
-  for (let i = 1; i < 40 && m.duel; i++) m = expire(m, t + i * 3000);
+  assert.equal(m.duel?.deadline, t + 10000);
+  for (let i = 1; i < 40 && m.duel; i++) m = expire(m, t + i * 10000);
   assert.ok(!m.duel);
   assert.ok(m.prize);
   assert.ok(!expire(m, m.prize!.started + 15000).prize);

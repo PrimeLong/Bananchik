@@ -31,7 +31,8 @@ test("echo moves one reply later and survives undo deterministically", () => {
 });
 test("two worlds, transfer and cancellation", () => {
   let m = move(card(play(), 27), "0p0", 0, 4);
-  m = move(m, "w2-1p1", 1, 2, 1);
+  assert.equal(m.other!.pieces.length, 0);
+  m = move(m, "1p1", 1, 2);
   m = act(m, 0, parseAction({ type: "transfer", id: "0p0", board: 0 }));
   assert.ok(m.other?.pieces.some((f) => f.id === "0p0"));
   assert.equal(m.other?.turn, 1);
@@ -63,20 +64,13 @@ test("a forced quiet move and third turn alternation", () => {
   assert.throws(() => move(m, "0p4", 2, 2));
   assert.equal(move(m, "0p0", 0, 5).pos.turn, 1);
 });
-test("winning first board leaves second playable, undo across boards", () => {
+test("empty world accepts king, undo and merge guard", () => {
   let m = card(play(), 27);
-  m = move(m, "0p5", 5, 5);
-  m = move(m, "1p4", 4, 3);
-  m = move(m, "0p6", 6, 4);
-  m = move(m, "1q3", 7, 4);
-  assert.deepEqual(m.results, [1, -1]);
-  assert.equal(m.phase, "play");
-  assert.throws(() => move(m, "0p0", 0, 5));
-  const n = move(m, "w2-0p0", 0, 5, 1);
+  const n = act(m, 0, { type: "transfer", id: "0k4" });
+  assert.equal(n.other!.pieces[0].t, "k");
+  assert.throws(() => card(n, 28));
   const back = act(act(n, 0, { type: "request" }), 1, { type: "accept" });
   assert.deepEqual(back.other, m.other);
-  const merged = card(m, 28);
-  assert.equal(move(merged, "w2-0p0", 0, 5).pos.turn, 1);
 });
 test("goals require a fresh capture or breakthrough", () => {
   const state = play();

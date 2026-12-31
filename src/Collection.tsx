@@ -130,15 +130,18 @@ export function Collection({ back }: { back: () => void }) {
   );
 }
 
-const level = (xp: number) => 1 + Math.floor(xp / 100);
+import { rank, metal } from "./rank";
+const level = (xp: number) => rank(xp).level;
 export function Level({ xp }: { xp: number }) {
   return (
-    <div className="level">
+    <div className="level" data-metal={metal(level(xp))}>
       <b>{level(xp)}</b>
       <span>Уровень {level(xp)}</span>
-      <span>{xp % 100} / 100 XP</span>
+      <span>
+        {rank(xp).xp} / {rank(xp).need} XP
+      </span>
       <div>
-        <i style={{ width: (xp % 100) + "%" }} />
+        <i style={{ width: rank(xp).percent + "%" }} />
       </div>
     </div>
   );
@@ -168,7 +171,7 @@ export function useXP(m?: Match, s?: Side) {
   }, [m, s]);
   useEffect(() => {
     if (gain) {
-      const timer = setTimeout(() => set(undefined), 4900);
+      const timer = setTimeout(() => set(undefined), 6200);
       return () => clearTimeout(timer);
     }
   }, [gain]);
@@ -189,7 +192,11 @@ export function Reward({ gain }: { gain: Gain }) {
   }, [gain]);
   const up = level(v) > level(gain.from);
   return (
-    <div role="status" className={"reward" + (up ? " up" : "")}>
+    <div
+      role="status"
+      data-metal={metal(level(v))}
+      className={"reward" + (up ? " up" : "")}
+    >
       <div key={String(up)} className="burst">
         {Array.from({ length: 32 }, (_, i) => (
           <i
@@ -207,16 +214,20 @@ export function Reward({ gain }: { gain: Gain }) {
       <div
         className="medal"
         key={level(v)}
-        style={{ "--fill": (v % 100) * 3.6 + "deg" } as any}
+        style={{ "--fill": rank(v).percent * 3.6 + "deg" } as any}
       >
         <b>{level(v)}</b>
       </div>
-      <span>{up ? "Новый уровень" : "Победа в раунде"}</span>
+      <span>
+        {up ? "Новый уровень" : "Победа в раунде"} · {metal(level(v))}
+      </span>
       <strong>+{v - gain.from} XP</strong>
       <div className="xpLine">
-        <i style={{ width: (v % 100) + "%" }} />
+        <i style={{ width: rank(v).percent + "%" }} />
       </div>
-      <small>{v % 100} / 100 XP</small>
+      <small>
+        {rank(v).xp} / {rank(v).need} XP
+      </small>
     </div>
   );
 }

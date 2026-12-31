@@ -1,5 +1,5 @@
 import type { Side, Match, Action } from "./types.ts";
-export const decisionMs = 3000;
+export const decisionMs = 10000;
 export type Duel = {
   deadline: number;
   hands: number[][];
@@ -104,7 +104,13 @@ export function playDuel(m: Match, s: Side, a: Action, now: number) {
       return;
     }
   } else if (!t.length) throw Error("Выберите карту для атаки");
-  else if (s === defender) d.taking = true;
+  else if (s === defender) {
+    d.taking = true;
+    if (d.deck.length) {
+      d.hands[attacker].push(d.trump);
+      d.deck = [];
+    }
+  }
   d.turn = attacker;
   // A defender who takes may still receive matching ranks up to the attack limit.
   const attacks = t.length - d.covered;
@@ -116,10 +122,6 @@ export function playDuel(m: Match, s: Side, a: Action, now: number) {
     return;
   if (d.taking) {
     d.hands[defender].push(...t);
-    if (d.deck.length) {
-      d.hands[attacker].push(d.trump);
-      d.deck = [];
-    }
   }
   if (!d.hands[0].length || !d.hands[1].length)
     return finish(

@@ -1,3 +1,5 @@
+import { locked } from "./winter";
+import { rank, metal } from "./rank";
 import { moves as playable, suit } from "./duel";
 import { DuelBoard } from "./Collection";
 import { Signals } from "./Gallery";
@@ -199,6 +201,7 @@ export function Table({
   function pick(i: number, x?: number, y?: number, dropped = false, b = world) {
     if (shop) b = 0;
     const n = u.hand[i];
+    if (locked(pos(b), n, i)) return warn("Карта скована льдом");
     select(i);
     rev("");
     show(undefined);
@@ -226,7 +229,9 @@ export function Table({
       warn("Дуэль можно начать после подготовки");
       return;
     }
-    if (n >= 20) return dropped ? run(a) : show(a);
+    if (n === 32 && shop === false)
+      return warn("Наследника выбирают при подготовке");
+    if (n >= 20 && n !== 32) return dropped ? run(a) : show(a);
     if ([2, 9, 10, 11, 16, 19].includes(n)) return dropped ? run(a) : test(a);
     if (n === 14 || x === undefined) return;
     const target = pos(b).pieces.find((f) => f.x === x && f.y === y);
@@ -289,16 +294,16 @@ export function Table({
   const throwCard = (i: number) => run({ type: "duel", index: playing[i] });
   function profile(k: Side) {
     return (
-      <div className={"profile " + (play && p.turn === k ? "active" : "")}>
+      <div
+        data-metal={metal(k === s ? rank().level : levels?.[k] || 1)}
+        className={"profile " + (play && p.turn === k ? "active" : "")}
+      >
         <div className={"face f" + k} />
         <div className="name">
           <span>{names[k] || "Ожидание"}</span>
           {(roomCode || k === s) && names[k] && (
             <b className="rankSeal">
-              Ур.{" "}
-              {k === s
-                ? 1 + Math.floor(Number(localStorage.chessXP || 0) / 100)
-                : levels?.[k] || 1}
+              Ур. {k === s ? rank().level : levels?.[k] || 1}
             </b>
           )}
         </div>
@@ -345,6 +350,32 @@ export function Table({
         (past ? " replay" : "")
       }
     >
+      {m.auction && (
+        <div className="shade">
+          <div className="panel future">
+            <h2>Аукцион будущего</h2>
+            <Card id={m.auction.card} />
+            <p>{cards[m.auction.card].name} · 15 секунд на выбор</p>
+            {m.auction.bids[s] === null ? (
+              <>
+                <p>Сколько ходов пропустите за карту?</p>
+                <div className="row">
+                  {[0, 1, 2, 3].map((index) => (
+                    <button
+                      key={index}
+                      onClick={() => run({ type: "bid", index })}
+                    >
+                      {index || "Отказ"}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p>Ваш выбор · {m.auction.bids[s]}. Ждём соперника…</p>
+            )}
+          </div>
+        </div>
+      )}
       <Signals m={m} foe={foe} />
       {d && (
         <Hand
@@ -365,6 +396,7 @@ export function Table({
           <Hand
             key={m.round + "-" + s + "-" + m.phase}
             hand={hand}
+            winter={p.winter}
             chosen={idx}
             start={page}
             scroll={go}
@@ -505,7 +537,7 @@ export function Table({
             <h2>Дурак</h2>
             <p>Шахматные часы на паузе</p>
             <p>
-              На решение 3 секунды. Отбейте старшей картой той же масти или
+              На решение 10 секунд. Отбейте старшей картой той же масти или
               козырем. При первом взятии козырь получает атакующий.
             </p>
           </>
@@ -588,7 +620,7 @@ export function Table({
               id &&
               !c &&
               myTurn &&
-              p.pieces.some((f) => f.id === id && f.t !== "k") &&
+              p.pieces.some((f) => f.id === id) &&
               m.results?.every((r) => r === -1) && (
                 <button
                   className="teal"
@@ -597,6 +629,17 @@ export function Table({
                   Перебросить в мир {world ? "I" : "II"}
                 </button>
               )}
+            {p.winter !== undefined && (
+              <div className="forecast">
+                ❄{" "}
+                {p.winter < 4
+                  ? "Снег · до льда " + (5 - p.winter)
+                  : "Метель · замёрзло " + p.ice?.length}{" "}
+                · тепло у реактора
+              </div>
+            )}
+            {p.fog && <div>Туман войны</div>}
+            {m.skips && <div>Пропуски · {m.skips.join(" / ")}</div>}
             <div className="worldStats">
               {ids.map((id) => (
                 <div key={id} className="objective">

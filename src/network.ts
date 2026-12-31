@@ -1,3 +1,4 @@
+import { rank, metal } from "./rank";
 import { poll } from "./poll.ts";
 import type { Match, Side, Action } from "./types.ts";
 
@@ -68,9 +69,7 @@ export function connect(
             name,
             code,
             token,
-            level:
-              1 +
-              Math.floor(Number(globalThis.localStorage?.chessXP || 0) / 100),
+            level: rank().level,
           }),
         );
     };
@@ -125,9 +124,7 @@ export function connect(
           JSON.stringify({
             version,
             action,
-            level:
-              1 +
-              Math.floor(Number(globalThis.localStorage?.chessXP || 0) / 100),
+            level: rank().level,
           }),
         );
     },

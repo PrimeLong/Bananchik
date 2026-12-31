@@ -6,6 +6,7 @@ export function parseAction(data: Record<string, unknown>): Action {
   if (
     typeof data.type !== "string" ||
     ![
+      "bid",
       "claim",
       "duel",
       "pass",
@@ -73,6 +74,22 @@ export function parseAction(data: Record<string, unknown>): Action {
 export function publicState(state: Match, side: number): Match {
   const { undo, seed, memory, history2, ...rest } = state;
   const view = structuredClone({ ...rest, history: [] as string[] });
+  if (view.auction) view.auction.bids[1 - side] = null;
+  if (state.laws?.some((l) => l.id === 33)) {
+    delete view.last;
+    for (const p of [view.pos, view.other, view.start])
+      if (p) {
+        p.fog = true;
+        delete p.order;
+        delete p.ep;
+        const own = p.pieces.filter((f) => f.s === side && f.t !== "z");
+        p.pieces = p.pieces.filter((f) =>
+          own.some(
+            (a) => Math.max(Math.abs(a.x - f.x), Math.abs(a.y - f.y)) <= 1,
+          ),
+        );
+      }
+  }
   if (view.prize && view.prize.side !== side) view.prize.choices = [];
   if (view.duel) {
     view.duel.deck.fill(-1);

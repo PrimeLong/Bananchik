@@ -1,4 +1,5 @@
 import { useRef, useEffect, useState, type PointerEvent } from "react";
+import { locked } from "./winter";
 import { motion } from "motion/react";
 import { cards } from "./cards";
 import { ranks, suits, suit } from "./duel";
@@ -20,12 +21,14 @@ export const hues = [
   "#6af7ee",
 ];
 export function Card({
+  icy = false,
   id,
   i = 0,
   count = 1,
   chosen = false,
   index,
 }: {
+  icy?: boolean;
   id: number;
   i?: number;
   count?: number;
@@ -37,18 +40,23 @@ export function Card({
   return (
     <motion.div
       className={
+        (icy ? "glazed " : "") +
         "card rank" +
         c.rarity +
         " " +
-        (id === 30
-          ? "redCard "
-          : id === 29
-            ? "trick "
-            : id >= 23
-              ? "law "
-              : id >= 20
-                ? "victory "
-                : "") +
+        (id >= 31
+          ? id === 33
+            ? "law "
+            : ""
+          : id === 30
+            ? "redCard "
+            : id === 29
+              ? "trick "
+              : id >= 23
+                ? "law "
+                : id >= 20
+                  ? "victory "
+                  : "") +
         (c.rarity === 5 ? "myth " : "") +
         (chosen ? "chosen" : "")
       }
@@ -73,7 +81,17 @@ export function Card({
       draggable={false}
       title={c.desc}
     >
-      {id === 30 ? (
+      {id >= 31 ? (
+        <div
+          className="art"
+          style={{
+            backgroundImage: "url(/winter.webp)",
+            backgroundSize: "200% 200%",
+            backgroundPosition:
+              ((id - 31) % 2) * 100 + "% " + (id >= 33 ? 100 : 0) + "%",
+          }}
+        />
+      ) : id === 30 ? (
         <div className="redArt" />
       ) : id === 29 ? (
         <div className="jesterArt" />
@@ -150,6 +168,7 @@ export function Dust({ r = 3 }: { r?: number }) {
 type Grab = {
   pointer: number;
   index: number;
+  icy?: boolean;
   id: number;
   x: number;
   y: number;
@@ -157,6 +176,7 @@ type Grab = {
   swipe: boolean;
 };
 export function Hand({
+  winter,
   legal,
   hand,
   chosen,
@@ -165,6 +185,7 @@ export function Hand({
   pick,
   drop,
 }: {
+  winter?: number;
   legal?: number[];
   hand: number[];
   chosen: number;
@@ -360,6 +381,7 @@ export function Hand({
               </button>
             ) : (
               <Card
+                icy={locked({ winter }, id, first + j)}
                 key={first + j + ":" + id}
                 id={id}
                 index={first + j}

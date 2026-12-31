@@ -1,3 +1,4 @@
+import { front, ice } from "./winter";
 import { Bombardment, flightMs } from "./Bombardment";
 import { AnimatePresence, motion } from "motion/react";
 import { createPortal } from "react-dom";
@@ -37,6 +38,7 @@ const abilities: Record<string, string> = {
   step: "Первый ход до трёх клеток",
   king: "Шаг короля",
   knight: "Прыжок коня",
+  heir: "Тайный наследник",
   side: "Шаг вбок без взятия",
   super: "Ходы ферзя и коня",
   revive: "Возвращение после взятия",
@@ -133,6 +135,10 @@ export function Board({
     stroke(undefined);
   }
 
+  const upcoming =
+    pos.winter === undefined
+      ? undefined
+      : front(pos)[Math.max(0, pos.winter - 4)];
   const col = (x: number) => (side ? w - 1 - x : x);
   const row = (y: number) => (side ? h - 1 - y : y);
   const [curtain, setCurtain] = useState(!!pos.red);
@@ -279,6 +285,23 @@ export function Board({
         onPointerCancel={cancel}
         onPointerLeave={() => setHover(undefined)}
       >
+        {pos.winter !== undefined && (
+          <>
+            <div
+              className="heat"
+              style={{ width: 400 / w + "%", height: 400 / h + "%" }}
+            >
+              <div className="reactor" />
+            </div>
+            <div
+              className="flurry"
+              style={{
+                opacity: Math.min(0.84, 0.19 + pos.winter * 0.07),
+                animationDuration: Math.max(2, 9 - pos.winter * 0.8) + "s",
+              }}
+            />
+          </>
+        )}
         {(pos.red || curtain) && (
           <>
             <i className="silk west" />
@@ -422,6 +445,20 @@ export function Board({
                 aria-label={file(x) + (h - y) + " " + text}
                 className={[
                   "tile",
+                  pos.fog &&
+                  !pieces.some(
+                    (a) =>
+                      a.s === draggableSide &&
+                      a.t !== "z" &&
+                      Math.max(Math.abs(a.x - x), Math.abs(a.y - y)) <= 1,
+                  )
+                    ? "mist"
+                    : "",
+                  ice(pos, x, y)
+                    ? "ice"
+                    : upcoming === Math.min(y * w + x, w * h - 1 - y * w - x)
+                      ? "nextIce"
+                      : "",
                   hole ? "void" : (x + y) % 2 ? "dark" : "light",
                   last?.x === x && last.y === y ? "recent" : "",
                   v && v.id === selected ? "chosen" : "",
@@ -434,7 +471,7 @@ export function Board({
                       : "available"
                     : "",
                 ].join(" ")}
-                onPointerDown={(e) => !hole && down(e, x, y)}
+                onPointerDown={(e) => !ice(pos, x, y) && !hole && down(e, x, y)}
                 onPointerEnter={() => setHover(v?.id)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -569,7 +606,7 @@ export function Board({
             return (
               <motion.div
                 key={p.id}
-                className="unit"
+                className={ice(pos, p.x, p.y) ? "unit glazed" : "unit"}
                 style={{
                   width: unitW,
                   height: unitH,

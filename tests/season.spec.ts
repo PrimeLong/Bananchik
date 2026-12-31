@@ -98,7 +98,7 @@ test("Phone collection and trophy on the board", async ({ page }) => {
   await page.getByLabel("Следующая карта").click();
   await expect(page.locator("article h3")).toHaveText("Красная угроза");
   await page.getByLabel("Следующая карта").click();
-  await expect(page.locator("article h3")).toHaveText("Подкрепление");
+  await expect(page.locator("article h3")).toHaveText("Город должен жить");
   await page.waitForTimeout(600);
   await page.screenshot({ path: "test-results/album390.jpg" });
   const rect = (await page
@@ -173,8 +173,10 @@ test("idle short duel and settings on phone", async ({ page }) => {
   await expect(page.locator(".backs b")).toHaveCount(6);
   await page.waitForTimeout(550);
   await page.screenshot({ path: "test-results/mobileDuel.jpg" });
-  expect((await page.locator(".bout").boundingBox())!.width).toBeGreaterThan(300);
+  expect((await page.locator(".bout").boundingBox())!.width).toBeGreaterThan(
+    300,
+  );
   await expect(page.locator(".myCards button")).toHaveCount(5, {
-    timeout: 5200,
+    timeout: 12500,
   });
 });

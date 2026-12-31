@@ -104,7 +104,7 @@ function targets(m: Match, p: Position, s: Side, c: number): Partial<Action>[] {
         .filter((g) => g.t !== f.t && g.t !== "k" && f.t !== "k" && g.y === f.y)
         .map((g) => ({ id: f.id, id2: g.id })),
     );
-  if ([1, 3, 6, 7, 8, 13].includes(c))
+  if ([1, 3, 6, 7, 8, 13, 32].includes(c))
     return army
       .filter(
         (f) =>
@@ -288,7 +288,7 @@ function moves(m: Match, s: Side, rejected: Action[]) {
             suspect,
         );
       }
-      if (q && f.t !== "k" && !q.pieces.some((v) => v.x === f.x && v.y === f.y))
+      if (q && !q.pieces.some((v) => v.x === f.x && v.y === f.y))
         add({ type: "transfer", id: f.id, board }, 15);
     }
     for (const f of m.dead)

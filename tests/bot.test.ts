@@ -43,6 +43,7 @@ for (let level = 1; level <= 5; level++)
 test("Bot uses second world and respects completed boards", () => {
   const m = play(3);
   split(m);
+  m.other!.pieces.push(...m.pos.pieces.splice(0));
   m.results = [null, -1];
   const a = decide(publicState(m, 0), 0, [])!;
   assert.equal(a.board, 1);

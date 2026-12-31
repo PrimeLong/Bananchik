@@ -13,6 +13,10 @@ export type Piece = {
   high?: boolean;
 };
 export type Position = {
+  winter?: number;
+  ice?: number[];
+  parallel?: boolean;
+  fog?: boolean;
   red?: { side: Side; left: number; ids: string[]; target?: number };
   order?: { from: number; to: number; ply: number };
   impact?: { origin?: number; cell: number; ply: number; hit: boolean };
@@ -48,6 +52,8 @@ export type GameConfig = {
   disabled: number[];
 };
 export type Match = {
+  auction?: { card: number; bids: (number | null)[]; until: number };
+  skips?: number[];
   prize?: { side: Side; choices: number[]; started: number };
   duel?: import("./duel.ts").Duel;
   started?: number;
@@ -96,6 +102,7 @@ export type Action = {
   board?: number;
   type:
     | "claim"
+    | "bid"
     | "duel"
     | "pass"
     | "yield"

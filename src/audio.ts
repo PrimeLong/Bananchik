@@ -61,6 +61,7 @@ export const tracks = [
   ["После полуночи", "Тёмный синтвейв"],
   ["На пределе", "Драм-н-бейс"],
   ["Стальной дебют", "Симфонический метал"],
+  ["Последнее тепло", "Оркестровая сюита"],
 ];
 const ids = tracks.map((_, i) => i);
 function shuffle(values: number[]) {
@@ -133,6 +134,7 @@ function soundtrack() {
     ),
   );
   if (special) {
+    attach(special);
     special.volume = volume;
     if (!volume || paused) special.pause();
     else if (special.paused) void special.play().catch(() => {});
@@ -169,6 +171,7 @@ function soundtrack() {
       playMusic(order.find((n) => !bad.has(n))!);
     };
   }
+  attach(current);
   current.volume = volume;
   if (current.paused) void current.play().catch(() => {});
 }
@@ -273,4 +276,37 @@ export function artillerySound(impact: boolean) {
     layer(false, 1460, 380, 0.58, 0.066, 0.13);
     layer(true, 4900, 520, 0.45, 0.18, 0.31);
   }
+}
+let meter: AnalyserNode | undefined;
+const wired = new WeakSet<HTMLAudioElement>();
+function attach(el: HTMLAudioElement) {
+  if (!ctx || wired.has(el)) return;
+  if (!meter) {
+    meter = ctx.createAnalyser();
+    meter.fftSize = 2048;
+    meter.smoothingTimeConstant = 0.68;
+    meter.minDecibels = -88;
+    meter.maxDecibels = -22;
+    meter.connect(ctx.destination);
+  }
+  ctx.createMediaElementSource(el).connect(meter);
+  wired.add(el);
+}
+export function spectrum(node: HTMLElement) {
+  const bars = Array.from(node.children) as HTMLElement[],
+    bins = new Uint8Array(1024);
+  const timer = setInterval(() => {
+    if (document.hidden) return;
+    bins.fill(0);
+    meter?.getByteFrequencyData(bins);
+    let start = 1;
+    bars.forEach((bar, i) => {
+      const end = Math.max(start + 1, Math.floor(Math.pow(750, (i + 1) / 32)));
+      let peak = 0;
+      for (let j = start; j < end; j++) peak = Math.max(peak, bins[j]);
+      bar.style.height = 7 + 93 * (peak / 255) ** 1.6 + "%";
+      start = end;
+    });
+  }, 40);
+  return () => clearInterval(timer);
 }
