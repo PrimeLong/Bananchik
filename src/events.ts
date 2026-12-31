@@ -38,7 +38,7 @@ function safe(p: Position, next: Position) {
 function hunt(m: Match, z: Piece) {
   const p = m.pos;
   const victims = p.pieces
-    .filter((a) => a.t !== "z" && a.t !== "k")
+    .filter((a) => a.t !== "z")
     .sort((a, b) => nearest(z, a) - nearest(z, b));
   const target = victims[0];
   if (!target) return;
@@ -60,7 +60,7 @@ function hunt(m: Match, z: Piece) {
         half: 0,
         ep: p.ep?.id === v.id ? undefined : p.ep,
       };
-      if (!safe(p, next)) continue;
+      if (v.t !== "k" && !safe(p, next)) continue;
       m.dead.push({ ...v, infected: true });
       m.pos = next;
       return label(p, v);
@@ -170,7 +170,7 @@ export function advance(
     m.seed = (Math.imul(m.seed ?? 1, 1664525) + 1013904223) >>> 0;
     return m.seed / 4294967296;
   },
-): void {
+) {
   delete m.event;
   const zombies = m.pos.pieces.filter((a) => a.t === "z");
   const frequency = m.config?.frequency ?? 10;
@@ -186,16 +186,21 @@ export function advance(
     return;
   const events: string[] = [];
   // Each newborn waits for one move from both sides before hunting.
+  let lost: Piece["s"] | undefined;
   const infected = zombies
     .map((z) => {
       if (z.frozen) {
         z.frozen--;
         return;
       }
-      return hunt(m, z);
+      if (lost !== undefined) return;
+      const hit = hunt(m, z);
+      if (hit && m.dead.at(-1)?.t === "k") lost = m.dead.at(-1)!.s;
+      return hit;
     })
     .filter(Boolean);
   if (infected.length) events.push("Заражение · " + infected.join(", "));
-  if (scheduled) events.push(occurrence(m, random));
+  if (scheduled && lost === undefined) events.push(occurrence(m, random));
   if (events.length) m.event = events.join(" • ");
+  return lost;
 }

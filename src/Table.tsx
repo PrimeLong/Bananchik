@@ -52,6 +52,24 @@ export function Table({
   const prev = useRef(m);
   const [focus, setFocus] = useState(0);
   const [botBuy, setBotBuy] = useState(0);
+  const [frames, record] = useState<Match[]>([]);
+  const [cursor, seek] = useState<number>();
+  useEffect(() => {
+    if (m.phase === "shop") {
+      record([]);
+      seek(undefined);
+      return;
+    }
+    record((old) => [
+      ...old.filter((f) => f.round === m.round && (f.ply ?? 0) < (m.ply ?? 0)),
+      m,
+    ]);
+  }, [m]);
+  const past =
+    cursor !== undefined && cursor < frames.length - 1
+      ? frames[cursor]
+      : undefined;
+  const shown = past ?? m;
   const code = roomCode || m.config;
   const frequency = m.config?.frequency ?? 10;
   const world =
@@ -60,7 +78,7 @@ export function Table({
         ? focus
         : 1 - focus
       : 0;
-  const dual = !!m.other;
+  const dual = !!shown.other;
   const pos = (b: number) => (b && m.other ? m.other : m.pos);
   const [trail, setTrail] = useState(0);
 
@@ -87,7 +105,7 @@ export function Table({
     if (m.config && shop && old.players[foe].points > m.players[foe].points)
       setBotBuy((t) => t + 1);
     if (
-      dual &&
+      m.other &&
       old.other &&
       old.ply !== m.ply &&
       m.last &&
@@ -143,6 +161,7 @@ export function Table({
       fx(m.dead.length > old.dead.length ? "capture" : "move");
   }, [m]);
   function run(a: Action) {
+    if (past) return;
     try {
       send(a);
       reset();
@@ -170,6 +189,16 @@ export function Table({
     choose("");
     const a: Action = { type: "card", index: i, x, y, board: b };
     if (n === 4) {
+      if (dropped && x !== undefined && y !== undefined) {
+        const { w, h } = pos(b);
+        return run({
+          ...a,
+          axis:
+            Math.min(y, h - 1 - y) < Math.min(x, w - 1 - x)
+              ? "height"
+              : "width",
+        });
+      }
       test({ ...a, axis: pos(b).w < 16 ? "width" : "height" });
       return;
     }
@@ -191,7 +220,7 @@ export function Table({
   const squares = p.recallSquares?.[revive] ?? [];
   const moves = myTurn && !c && id ? legalMoves(p, id) : [];
   function cell(x: number, y: number, b: number) {
-    if (!shop && !play) return;
+    if (past || (!shop && !play)) return;
     if (m.results && m.results[b] !== -1 && play) return;
     if (shop) b = 0;
     if (b !== world) {
@@ -210,7 +239,8 @@ export function Table({
     const f = pos(b).pieces.find((v) => v.x === x && v.y === y);
 
     const move = b === world && moves.find((v) => v.x === x && v.y === y);
-    if (!move && f?.s === s && f.t !== "z") return choose(f.id);
+    if (!move && f?.s === s && f.t !== "z")
+      return choose(id === f.id ? "" : f.id);
     if (move) {
       if (move.promotion) promo({ type: "move", id, x, y, board: b });
       else run({ type: "move", id, x, y, board: b });
@@ -254,7 +284,14 @@ export function Table({
     bottom = code ? s : 0;
   const end = !shop && !play;
   return (
-    <div className={"table " + m.phase}>
+    <div
+      className={
+        "table " +
+        m.phase +
+        (shown.pos.w > 8 && shown.pos.w > shown.pos.h ? " wide" : "") +
+        (past ? " replay" : "")
+      }
+    >
       <Signals m={m} foe={foe} />
       <aside>
         <h1>CHESS II</h1>
@@ -265,7 +302,7 @@ export function Table({
         </div>
         {profile(bottom)}
         {!shop ? (
-          <Material m={m} />
+          <Material m={shown} />
         ) : (
           <div className="points" key={u.points}>
             ✦ {u.points} очк.
@@ -277,7 +314,13 @@ export function Table({
           const result = play ? m.results?.[b] : undefined;
           const done = result !== undefined && result !== -1;
           const active = b === world;
-          const board = active ? view : pos(b);
+          const board = past
+            ? b
+              ? past.other!
+              : past.pos
+            : active
+              ? view
+              : pos(b);
           return (
             <div
               key={b}
@@ -310,7 +353,7 @@ export function Table({
                 </button>
               )}
               <Board
-                key={m.round + "-" + board.w + "-" + board.h}
+                key={m.round}
                 draggableSide={s}
                 pos={board}
                 side={code ? s : 0}
@@ -326,7 +369,7 @@ export function Table({
                     : []
                 }
                 onCell={(x, y) => cell(x, y, b)}
-                last={(m.lastBoard ?? 0) === b ? m.last : undefined}
+                last={(shown.lastBoard ?? 0) === b ? shown.last : undefined}
               />
             </div>
           );
@@ -346,7 +389,40 @@ export function Table({
       </div>
       <section className="right">
         <div className="round">Раунд {m.round}</div>
-        {!end && (
+        {frames.length > 1 && (
+          <nav className="replayBar">
+            <button
+              title="Предыдущий ход"
+              disabled={cursor === 0}
+              onClick={() => {
+                reset();
+                seek((past ? cursor! : frames.length - 1) - 1);
+              }}
+            >
+              ‹
+            </button>
+            <button
+              title="К текущей позиции"
+              onClick={() => {
+                reset();
+                seek(past ? undefined : frames.length - 2);
+              }}
+            >
+              {past ? "К игре" : "История"} · {shown.ply ?? 0}
+            </button>
+            <button
+              title="Следующий ход"
+              disabled={!past}
+              onClick={() =>
+                seek(cursor! + 1 >= frames.length - 1 ? undefined : cursor! + 1)
+              }
+            >
+              ›
+            </button>
+          </nav>
+        )}
+        {past && <small>Просмотр позиции {play ? "· время идёт" : ""}</small>}
+        {!end && !past && (
           <h2 key={m.phase}>
             {shop
               ? "Улучшения"
@@ -395,10 +471,15 @@ export function Table({
         <div className="worldStats">
           {m.goals?.map((g) => (
             <div key={g.s + "-" + g.id} title={cards[g.id]?.desc}>
-              🏆 {names[g.s]} · {cards[g.id]?.name}{" "}
+              🏆 Цель · {names[g.s]} · {cards[g.id]?.name}{" "}
               {g.id === 22
                 ? Math.round(g.progress * 100) + "%"
                 : g.progress + "/" + g.target}
+              {g.id === 22 && (
+                <small>
+                  Дойти до крайнего ряда любой фигурой, кроме короля
+                </small>
+              )}
               {g.id === 21 && (
                 <small>Взятие с перевесом 4 фигуры = победа</small>
               )}

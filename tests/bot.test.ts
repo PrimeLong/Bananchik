@@ -80,3 +80,36 @@ test("Bot uses portal to reach far rank", () => {
   assert.equal(a.x, 2);
   assert.equal(act(m, 0, a).winner, 0);
 });
+test("Hard holds a tower, then blocks an immediate breakthrough on a wide board", () => {
+  const setupState = setup(4);
+  setupState.players[1].hand = [17];
+  assert.equal(decide(publicState(setupState, 1), 1, [])?.type, "ready");
+  const m = play(4);
+  m.players[1].hand = [17];
+  m.pos.w = 10;
+  m.pos.turn = 1;
+  m.pos.pieces = m.pos.pieces.filter(
+    (f) => f.t === "k" || f.id === "0p0" || f.id === "1p7",
+  );
+  const pawn = m.pos.pieces.find((f) => f.id === "0p0")!;
+  pawn.y = 1;
+  pawn.moved = true;
+  m.goals = [{ s: 0, id: 22, target: 1, progress: 0 }];
+  const choice = decide(publicState(m, 1), 1, [])!;
+  assert.deepEqual([choice.type, choice.x, choice.y], ["card", 0, 0]);
+  assert.equal(act(m, 1, choice).pos.pieces.at(-1)?.frozen, 1);
+});
+test("Hard captures a queen threatening the far rank on the expanded board", () => {
+  const m = play(4);
+  m.pos.w = 10;
+  m.pos.turn = 1;
+  m.goals = [{ s: 0, id: 22, target: 1, progress: 0 }];
+  m.pos.pieces = m.pos.pieces.filter(
+    (f) => f.t === "k" || (f.t === "q" && f.s === 0) || f.id === "1r0",
+  );
+  const queen = m.pos.pieces.find((f) => f.t === "q")!;
+  queen.x = 0;
+  queen.y = 2;
+  const result = act(m, 1, decide(publicState(m, 1), 1, [])!);
+  assert.ok(result.dead.some((f) => f.id === queen.id));
+});

@@ -51,6 +51,7 @@ function App() {
     [vol, volume] = useState(Number(localStorage.volume ?? 0.45)),
     [settings, toggle] = useState(false),
     [veil, cover] = useState(false);
+  const [menu, openMenu] = useState(room ? "net" : "home");
   const [setup, configure] = useState(false);
   function saveSolo(next: Snapshot) {
     set(next);
@@ -91,6 +92,8 @@ function App() {
     );
   }
   function leave() {
+    edit("");
+    openMenu("home");
     if (game?.state.phase === "over" && game.code) delete localStorage.lastRoom;
     conn.current?.close();
     conn.current = null;
@@ -194,75 +197,125 @@ function App() {
         />
       ) : !game ? (
         <section className="menu panel">
-          <div className="sigil">✧</div>
           <h1>CHESS II</h1>
-          <small>Ш А Х М А Т Ы　 2</small>
-          <input
-            placeholder="Ваше имя"
-            maxLength={24}
-            value={name}
-            onChange={(e) => rename(e.target.value)}
-          />
-          <button
-            className="solo"
-            onClick={() => {
-              conn.current?.close();
-              note("");
-              configure(true);
-            }}
-          >
-            Против бота
-          </button>
-          {localStorage.arcaneSolo && (
-            <button
-              onClick={() => {
-                conn.current?.close();
-                note("");
-                set(JSON.parse(localStorage.arcaneSolo));
-              }}
-            >
-              Продолжить с ботом
-            </button>
+          {menu === "home" ? (
+            <>
+              <small>Выберите режим игры</small>
+              <button
+                className="mode"
+                onClick={() => {
+                  conn.current?.close();
+                  note("");
+                  configure(true);
+                }}
+              >
+                <i>♞</i>
+                <span>Против бота</span>
+                <em>5 уровней сложности</em>
+              </button>
+              <button className="mode" onClick={() => openMenu("net")}>
+                <i>◎</i>
+                <span>По сети</span>
+                <em>Создать комнату или войти по коду</em>
+              </button>
+              <button
+                className="mode"
+                onClick={() => {
+                  conn.current?.close();
+                  note("");
+                  set(local());
+                }}
+              >
+                <i>♙</i>
+                <span>За одним экраном</span>
+                <em>Вдвоём на одном устройстве</em>
+              </button>
+              {(stored() ||
+                localStorage.arcaneSolo ||
+                localStorage.lastRoom) && (
+                <button className="resume" onClick={() => openMenu("saved")}>
+                  Продолжить игру ›
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <small>
+                {menu === "net" ? "Игра по сети" : "Сохранённые партии"}
+              </small>
+              {menu === "net" ? (
+                <>
+                  <input
+                    placeholder="Ваше имя"
+                    maxLength={24}
+                    value={name}
+                    onChange={(e) => rename(e.target.value)}
+                  />
+                  {localStorage.lastRoom === code && code ? (
+                    <button onClick={() => join(code)}>
+                      Вернуться · {code}
+                    </button>
+                  ) : (
+                    <div className="row">
+                      <input
+                        placeholder="Код"
+                        maxLength={6}
+                        value={code}
+                        onChange={(e) =>
+                          edit(e.target.value.toUpperCase().trim())
+                        }
+                      />
+                      <button
+                        disabled={code.length !== 6}
+                        onClick={() => join(code)}
+                      >
+                        Войти
+                      </button>
+                    </div>
+                  )}
+                  <button className="solo" onClick={() => join("")}>
+                    Создать комнату
+                  </button>
+                </>
+              ) : (
+                <>
+                  {localStorage.arcaneSolo && (
+                    <button
+                      onClick={() => set(JSON.parse(localStorage.arcaneSolo))}
+                    >
+                      Против бота
+                    </button>
+                  )}
+                  {stored() && (
+                    <button
+                      onClick={() => {
+                        set(JSON.parse(stored()!));
+                        cover(true);
+                      }}
+                    >
+                      За одним экраном
+                    </button>
+                  )}
+                  {localStorage.lastRoom && (
+                    <button onClick={() => join(localStorage.lastRoom)}>
+                      По сети · {localStorage.lastRoom}
+                    </button>
+                  )}
+                </>
+              )}
+              <button
+                className="resume"
+                onClick={() => {
+                  note("");
+                  edit("");
+                  openMenu("home");
+                  edit("");
+                }}
+              >
+                ‹ Назад
+              </button>
+            </>
           )}
-          {localStorage.lastRoom && (
-            <button onClick={() => join(localStorage.lastRoom)}>
-              Вернуться · {localStorage.lastRoom}
-            </button>
-          )}
-          <button className="teal" onClick={() => join("")}>
-            Создать комнату
-          </button>
-          <div className="row">
-            <input
-              placeholder="Код"
-              maxLength={6}
-              value={code}
-              onChange={(e) => edit(e.target.value.toUpperCase().trim())}
-            />
-            <button disabled={code.length !== 6} onClick={() => join(code)}>
-              Войти
-            </button>
-          </div>
-          <div className="rule">✦</div>
-          {stored() && (
-            <button
-              onClick={() => {
-                set(JSON.parse(stored()!));
-                cover(true);
-              }}
-            >
-              Продолжить партию
-            </button>
-          )}
-          <button
-            onClick={() => {
-              conn.current?.close();
-              note("");
-              set(local());
-            }}
-          >
-            За одним экраном
-          </button>
         </section>
       ) : veil ? (
         <div className="panel">

@@ -99,3 +99,14 @@ test("gift respects enabled cards and hides draw", () => {
   assert.deepEqual(publicState(m, 0).players[1].hand, [-1]);
   assert.match(m.event!, /Подарок/);
 });
+test("Summoned tower waits for its owner's next turn", () => {
+  let m = create();
+  m.phase = "play";
+  m.players[0].hand = [17];
+  m = act(m, 0, { type: "card", index: 0, x: 2, y: 5 });
+  const id = m.pos.pieces.at(-1)!.id;
+  assert.throws(() => act(m, 0, { type: "move", id, x: 2, y: 4 }));
+  m = act(m, 0, { type: "move", id: "0p4", x: 4, y: 4 });
+  m = act(m, 1, { type: "move", id: "1p4", x: 4, y: 3 });
+  assert.doesNotThrow(() => act(m, 0, { type: "move", id, x: 2, y: 4 }));
+});

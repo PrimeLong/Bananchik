@@ -172,6 +172,7 @@ function use(m: Match, s: Side, a: Action) {
     )
       n++;
     const f: Piece = { id: "extra" + n, s, t, x, y, mods: [] };
+    if (live && p.turn === s) f.frozen = 1;
     if (t === "r" || (live && t === "p")) f.moved = true;
     p.pieces.push(f);
     return f;
@@ -398,6 +399,7 @@ function turn(m: Match, s: Side, a: Action) {
   const f = (a.type === "revive" ? m.dead : m.pos.pieces).find(
     (f) => f.id === a.id,
   )!;
+  requireRule(!f?.frozen, "Новая фигура сможет ходить со следующего хода");
   const oldDead = m.dead.length;
   const previousCount = m.pos.pieces.length;
   const move: Move = { id: a.id!, x: a.x ?? f.x, y: a.y ?? f.y };
@@ -434,10 +436,18 @@ function turn(m: Match, s: Side, a: Action) {
   m.last = landed ? { ...move, x: landed.x, y: landed.y } : move;
   m.lastBoard = b;
   m.ply = (m.ply ?? 0) + 1;
-  advance(m, () => {
+  for (const pos of [m.pos, m.other])
+    for (const unit of pos?.pieces ?? [])
+      if (unit.t !== "z" && unit.s === s) delete unit.frozen;
+  const lost = advance(m, () => {
     m.seed = (Math.imul(m.seed ?? 1, 1664525) + 1013904223) >>> 0;
     return m.seed / 4294967296;
   });
+  if (lost !== undefined) {
+    if (b) swap(m);
+    finish(m, other(lost), "Зомби заразил короля");
+    return;
+  }
   if (m.pos.pieces.length !== previousCount) m.history = [];
   if (m.other) {
     m.other.turn = m.pos.turn;

@@ -372,6 +372,17 @@ export function mount(node: HTMLElement, pieces: { current: Piece[] }) {
   camera.position.z = 9;
   const models = new Map<string, T.Group>();
   const templates = new Map<string, T.Group>();
+  const shade = document.createElement("canvas");
+  shade.width = shade.height = 128;
+  const ctx = shade.getContext("2d")!;
+  const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, "#12131c");
+  grad.addColorStop(0.45, "#12131c80");
+  grad.addColorStop(1, "#12131c00");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 128);
+  const texture = new T.CanvasTexture(shade);
+  const shadows: T.Sprite[] = [];
   let signature = "";
   function sync() {
     const list = pieces.current;
@@ -380,6 +391,11 @@ export function mount(node: HTMLElement, pieces: { current: Piece[] }) {
     signature = next;
     for (const g of models.values()) scene.remove(g);
     models.clear();
+    for (const shadow of shadows) {
+      scene.remove(shadow);
+      shadow.material.dispose();
+    }
+    shadows.length = 0;
     list.forEach((f, i) => {
       const key = f.t + f.s;
       let template = templates.get(key);
@@ -397,6 +413,15 @@ export function mount(node: HTMLElement, pieces: { current: Piece[] }) {
       const g = template.clone();
       models.set(f.id, g);
       scene.add(g);
+      const shadow = new T.Sprite(
+        new T.SpriteMaterial({
+          map: texture,
+          transparent: true,
+          depthWrite: false,
+        }),
+      );
+      shadows.push(shadow);
+      scene.add(shadow);
     });
   }
   node.append(renderer.domElement);
@@ -445,38 +470,45 @@ export function mount(node: HTMLElement, pieces: { current: Piece[] }) {
     x += (dx - x) * 0.11;
     y += (dy - y) * 0.11;
     const aspect = w / h;
-    const columns = Math.min(4, Math.ceil(models.size / 4));
-    Array.from(models.values())
-      .reverse()
-      .forEach((g, i) => {
-        const column = Math.floor(i / 4) % columns;
-        const side = column % 2 ? 1 : -1;
-        const lane = Math.floor(column / 2);
-        const row = (i % 4) + 4 * Math.floor(i / (columns * 4));
-        const rows = Math.max(4, 4 * Math.ceil(models.size / (columns * 4)));
-        const scale = Math.min(
-          0.175,
-          aspect * (columns > 2 ? 0.065 : 0.102),
-          0.71 / rows,
-        );
-        g.scale.setScalar(scale);
-        g.position.set(
-          side * (0.8 + lane * 0.13) * aspect +
-            x * 0.079 +
-            Math.sin(i * 3 + t * 0.41) * 0.044,
-          0.64 -
-            (row * 1.39) / rows +
-            Math.sin(i + t * 0.69) * 0.05 -
-            y * 0.085,
-          0,
-        );
-        g.rotation.set(
-          -0.22 + y * 0.25,
-          t * 0.36 + i * 1.73 + x * 1.45,
-          Math.sin(i * 4 + t * 0.39) * 0.34,
-          "ZXY",
-        );
-      });
+    // Keep each model in a stable orbit when another piece arrives.
+    const anchors = [
+      [-0.78, 0.36, 0.207],
+      [0.81, -0.7, 0.192],
+      [-0.61, 0.74, 0.112],
+      [0.87, 0.76, 0.139],
+      [-0.93, -0.19, 0.124],
+      [0.57, -0.84, 0.107],
+      [-0.58, -0.05, 0.092],
+      [0.96, -0.32, 0.093],
+    ];
+    Array.from(models.values()).forEach((g, i) => {
+      const [cx, cy, r] = anchors[i] ?? [
+        (i % 2 ? 1 : -1) * (0.59 + 0.38 * ((i * 0.618) % 1)),
+        0.88 - 1.7 * ((i * 0.382) % 1),
+        0.072,
+      ];
+      const scale = r * Math.min(1, aspect * 0.73);
+      const floating = i % 3 !== 1;
+      const phase = t * 0.38 + i * 2.39;
+      const lift = floating ? scale * (0.56 + 0.32 * Math.sin(phase)) : 0;
+      const px =
+        cx * aspect +
+        x * 0.09 +
+        (floating ? 0.035 * Math.cos(phase * 0.78) : 0);
+      const py = cy - y * 0.06;
+      g.scale.setScalar(scale);
+      g.position.set(px, py + lift, scale * 3);
+      g.rotation.set(
+        0.13 + y * 0.19,
+        (i % 2 ? -1 : 1) * t * 0.24 + i * 1.7 + x * 0.92,
+        floating ? 0.26 * Math.sin(phase * 0.72) : 0,
+        "ZXY",
+      );
+      const shadow = shadows[i];
+      shadow.position.set(px + 0.12 * scale, py - scale * 0.98, -1);
+      shadow.scale.set(scale * 2.5 + lift, scale * 0.45 + lift * 0.32, 1);
+      shadow.material.opacity = floating ? 0.42 - lift * 0.18 : 0.74;
+    });
     renderer.render(scene, camera);
   }
   frame = requestAnimationFrame(render);
@@ -493,6 +525,8 @@ export function mount(node: HTMLElement, pieces: { current: Piece[] }) {
       }),
     );
     maps.forEach((m) => m.dispose());
+    texture.dispose();
+    shadows.forEach((s) => s.material.dispose());
     renderer.dispose();
     renderer.domElement.remove();
   };

@@ -21,6 +21,7 @@ test("three online rounds and reopening the browser tab", async ({
     ctx = await browser.newContext();
   let b = await ctx.newPage();
   await a.goto(process.env.URL || "http://localhost:3000");
+  await a.getByText("По сети").click();
   await a.getByText("Создать комнату").click();
   await a.locator(".link").first().waitFor();
   await b.goto(a.url());
@@ -78,7 +79,8 @@ test("card drag, preview, board expansion, local handoff", async ({ page }) => {
     state,
   );
   await page.reload();
-  await page.getByText("Продолжить партию").click();
+  await page.getByText("Продолжить игру").click();
+  await page.getByText("За одним экраном").click();
   await page.getByText("Открыть доску").click();
   await page.waitForTimeout(1300);
   await page.screenshot({ path: "test-results/hand.jpg" });
@@ -118,7 +120,8 @@ test("active spells, mythic, clock and flight", async ({ page }) => {
     state,
   );
   await page.reload();
-  await page.getByText("Продолжить партию").click();
+  await page.getByText("Продолжить игру").click();
+  await page.getByText("За одним экраном").click();
   await page.getByText("Открыть доску").click();
   await expect(page.locator("time")).toHaveCount(2);
   await page.getByText("Карты · Чёрные").click();
@@ -127,7 +130,8 @@ test("active spells, mythic, clock and flight", async ({ page }) => {
   await expect(page.locator(".material")).toHaveText("Чёрные +5");
   await expect(page.getByText("Ход · Белые")).toBeVisible();
   await page.reload();
-  await page.getByText("Продолжить партию").click();
+  await page.getByText("Продолжить игру").click();
+  await page.getByText("За одним экраном").click();
   await page.getByText("Открыть доску").click();
   await page.waitForTimeout(1300);
   await page.screenshot({ path: "test-results/spells.jpg" });
@@ -135,8 +139,9 @@ test("active spells, mythic, clock and flight", async ({ page }) => {
   await page.getByText("Астрал", { exact: true }).click();
   await tile.click();
   await expect(page.locator(".material")).toHaveText("Материал равен");
-  await tile.click();
-  await tile.click();
+  await expect(page.locator(".ice")).toHaveCount(1);
+  await page.locator('[data-x="4"][data-y="6"]').click();
+  await page.locator('[data-x="4"][data-y="4"]').click();
   await expect(
     page.getByText("Чёрные · Перетащите", { exact: false }),
   ).toBeVisible();
@@ -165,6 +170,7 @@ test("studio background and private signals", async ({ page }) => {
     ws.onMessage(() => push(create()));
   });
   await page.goto(process.env.URL || "http://localhost:3000");
+  await page.getByText("По сети").click();
   await page.getByText("Создать комнату").click();
   await page.locator(".board").waitFor();
   await page.locator(".backdrop canvas").waitFor();

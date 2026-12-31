@@ -97,9 +97,9 @@ test("events protect en passant and defer newborn pursuit until the next turn", 
   assert.ok(!m.pos.pieces.some((a) => a.x === 4 && a.y === 5));
   assert.ok(m.pos.ep);
 });
-test("both kings alone cannot mate using the remaining neutral zombies", () => {
+test("zombies remain lethal even when only the kings remain", () => {
   const m = game(piece("z", 3, 3));
-  assert.equal(outcome(m.pos, [])?.reason, "Недостаточно материала");
+  assert.equal(outcome(m.pos, []), null);
 });
 test("a zombie advances one diagonal step towards its nearest victim", () => {
   const m = game(piece("z", 3, 3), piece("p", 5, 5, 1), piece("p", 0, 1));
@@ -141,4 +141,11 @@ test("frequency, seeded replay and disabled events", () => {
   m.ply = 10;
   advance(m);
   assert.equal(m.event, undefined);
+});
+test("Zombie approaches without biting and can infect the king on its next action", () => {
+  const m = game(piece("z", 2, 5), piece("r", 6, 2));
+  assert.equal(advance(m), undefined);
+  assert.equal(m.dead.length, 0);
+  assert.equal(advance(m), 0);
+  assert.equal(m.dead[0].t, "k");
 });

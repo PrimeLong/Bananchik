@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
-import { useRef, useState, type PointerEvent } from "react";
+import { createPortal } from "react-dom";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Unit } from "./Piece.tsx";
 import { check } from "./engine.ts";
 import type { Move, Position, Side } from "./types.ts";
@@ -15,7 +16,7 @@ const abilities: Record<string, string> = {
 };
 const names: Record<string, string> = {
   a: "Астрал",
-  z: "Зомби · заражает соседнюю фигуру после хода. Его могут взять обе стороны",
+  z: "Зомби · за ход шагает или заражает соседа. Потеря короля завершает раунд",
   k: "Король",
   q: "Ферзь",
   b: "Слон",
@@ -40,7 +41,8 @@ type Gesture = {
   startX: number;
   startY: number;
   pointer: number;
-  vertical: boolean;
+
+  repeat: boolean;
 };
 export function Board({
   pos,
@@ -58,6 +60,22 @@ export function Board({
   const checked = pos.inCheck || check(pos, pos.turn);
   type Mark = { from: number; to: number };
   const [marks, mark] = useState<Mark[]>([]);
+  const [wheel, open] = useState<{ id: string; x: number; y: number }>();
+  const [tags, tag] = useState<Record<string, string>>({});
+  const dims = useRef([w, h]);
+  useEffect(() => {
+    const [a, b] = dims.current;
+    dims.current = [w, h];
+    const shift = (v: number) =>
+      (Math.floor(v / a) + (h - b) / 2) * w + (v % a) + (w - a) / 2;
+    mark((list) =>
+      list
+        .map(({ from, to }) => ({ from: shift(from), to: shift(to) }))
+        .filter(
+          (v) => v.from >= 0 && v.to >= 0 && v.to < w * h && v.from < w * h,
+        ),
+    );
+  }, [w, h]);
   const [draw, stroke] = useState<Mark>();
   const pen = useRef<{ from: number; pointer: number } | undefined>(undefined);
   function point(e: PointerEvent) {
@@ -66,9 +84,17 @@ export function Board({
       y = Math.floor(((e.clientY - rect.top) * h) / rect.height);
     return x < 0 || x >= w || y < 0 || y >= h ? -1 : y * w + x;
   }
-  function toggle(to: number) {
+  function toggle(to: number, e: PointerEvent) {
     const from = pen.current!.from;
-    if (to >= 0)
+    const foe = pieces.find(
+      (p) =>
+        p.x === col(to % w) &&
+        p.y === row(Math.floor(to / w)) &&
+        p.s !== draggableSide &&
+        p.t !== "z",
+    );
+    if (from === to && foe) open({ id: foe.id, x: e.clientX, y: e.clientY });
+    else if (to >= 0)
       mark((list) =>
         list.some((v) => v.from === from && v.to === to)
           ? list.filter((v) => v.from !== from || v.to !== to)
@@ -91,7 +117,7 @@ export function Board({
       return;
     }
     if (!e.isPrimary || e.button !== 0) return;
-    mark([]);
+
     const piece = pieces.find((p) => p.x === x && p.y === y);
     if (piece && piece.t !== "z" && piece.s === draggableSide) {
       gesture.current = {
@@ -101,10 +127,7 @@ export function Board({
         startX: e.clientX,
         startY: e.clientY,
         pointer: e.pointerId,
-        vertical:
-          piece.t === "a" &&
-          piece.id === selected &&
-          targets.some((t) => t.x === x && t.y === y),
+        repeat: piece.id === selected,
       };
       e.currentTarget.setPointerCapture(e.pointerId);
     }
@@ -131,7 +154,7 @@ export function Board({
   }
   function up(e: PointerEvent) {
     if (pen.current?.pointer === e.pointerId) {
-      toggle(point(e));
+      toggle(point(e), e);
       return;
     }
     const g = gesture.current;
@@ -142,13 +165,67 @@ export function Board({
       HTMLElement | undefined;
     const x = Number(dest?.dataset.x),
       y = Number(dest?.dataset.y);
-    if (dest && (g.x !== x || g.y !== y || (g.vertical && !drag))) onCell(x, y);
+    if (dest && (g.x !== x || g.y !== y || (g.repeat && !drag))) onCell(x, y);
     cancel();
   }
   const unitW = 100 / w + "%",
     unitH = 100 / h + "%";
   return (
     <div className="board-holder">
+      {wheel &&
+        createPortal(
+          <div
+            className="wheelMask"
+            onClick={() => open(undefined)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              open(undefined);
+            }}
+          >
+            <div
+              className="wheel"
+              role="menu"
+              style={{
+                left: Math.max(99, Math.min(innerWidth - 99, wheel.x)),
+                top: Math.max(99, Math.min(innerHeight - 99, wheel.y)),
+              }}
+            >
+              {[
+                "♞ Прыжок",
+                "♛ Сила",
+                "↻ Возвращение",
+                "⚡ Угроза",
+                "★ Важно",
+                "? Неизвестно",
+                "× Снять",
+              ].map((label, i) => (
+                <button
+                  key={label}
+                  title={label.slice(2)}
+                  aria-label={label.slice(2)}
+                  style={{
+                    left: 82 + (i === 6 ? 0 : 64 * Math.sin((i * Math.PI) / 3)),
+                    top: 82 - (i === 6 ? 0 : 64 * Math.cos((i * Math.PI) / 3)),
+                  }}
+                  onClick={() =>
+                    tag((old) => ({
+                      ...old,
+                      [wheel.id]: i === 6 ? "" : label[0],
+                    }))
+                  }
+                >
+                  {label[0]}
+                </button>
+              ))}
+            </div>
+          </div>,
+          document.body,
+        )}
+      {marks.length > 0 && (
+        <button className="erasePlan" onClick={() => mark([])}>
+          Стереть стрелки
+        </button>
+      )}
       <div
         className="board"
         style={{
@@ -161,6 +238,7 @@ export function Board({
         onPointerCancel={cancel}
         onPointerLeave={() => setHover(undefined)}
       >
+        <i className="expandFlash" key={w + "x" + h} />
         <div className="board-rail">
           {[0, 90, 180, 270].map((d) => (
             <svg
@@ -202,7 +280,9 @@ export function Board({
             const text = v
               ? [
                   v.frozen
-                    ? "Зомби спит · осталось ходов " + v.frozen
+                    ? v.t === "z"
+                      ? "Зомби спит · осталось ходов " + v.frozen
+                      : names[v.t] + " · ходит со следующего хода"
                     : names[v.t],
                   ...(v.t === "a"
                     ? [
@@ -436,6 +516,7 @@ export function Board({
                     }
                   >
                     <Unit p={p} />
+                    {tags[p.id] && <b className="pieceNote">{tags[p.id]}</b>}
                     {chosen &&
                       p.t === "a" &&
                       targets.some((t) => t.x === p.x && t.y === p.y) && (

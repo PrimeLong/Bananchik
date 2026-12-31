@@ -228,7 +228,7 @@ function resolve(p: Position, a: Piece, m: Candidate): Position {
 
 function candidates(p: Position, id: string): Candidate[] {
   const a = p.pieces.find((v) => v.id === id && v.s === p.turn && v.t !== "z");
-  if (!a) return [];
+  if (!a || a.frozen) return [];
   const b = board(p);
   const options = generate(p, b, a);
   if (a.t === "k" && !a.moved && !check(p, a.s)) {
@@ -346,7 +346,8 @@ export function key(p: Position): string {
 
 function insufficient(p: Position) {
   const material = p.pieces.filter((a) => a.t !== "k" && a.t !== "z");
-  if (!material.length) return !p.pieces.some((a) => a.mods.includes("revive"));
+  if (!material.length)
+    return !p.pieces.some((a) => a.t === "z" || a.mods.includes("revive"));
   if (
     p.anomaly !== undefined ||
     p.portals?.length ||

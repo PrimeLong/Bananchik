@@ -14,7 +14,7 @@ export function Unit({ p }: { p: Piece }) {
     return (
       <span
         aria-hidden="true"
-        className={"sprite sculpted side" + p.s}
+        className={"sprite sculpted side" + p.s + (p.t === "p" ? " pawn" : "")}
         style={{ backgroundPosition: index * 20 + "% " + p.s * 100 + "%" }}
       />
     );

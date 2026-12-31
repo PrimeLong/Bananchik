@@ -65,7 +65,7 @@ function evaluate(m: Match, s: Side) {
             Math.max(Math.abs(z.x - f.x), Math.abs(z.y - f.y)) <= 1,
         )
       )
-        value -= worth(f) * 0.65;
+        value -= f.t === "k" ? 20000 : worth(f) * 0.65;
       score += f.s === s ? value : -value;
     }
     if (check(p, p.turn)) score += p.turn === s ? -45 : 45;
@@ -173,6 +173,16 @@ function card(
       continue;
     if (c === 28 && !m.laws?.length && !rejected.length) continue;
     if (level >= 3) {
+      if (
+        [0, 10, 15, 17, 19].includes(c) &&
+        (shop ||
+          (strength > -130 &&
+            !check(m.pos, s) &&
+            !m.pos.inCheck &&
+            !m.pos.pieces.some((f) => f.t === "z" && !f.frozen) &&
+            m.pos.pieces.filter((f) => f.s === s && f.t !== "z").length > 7))
+      )
+        continue;
       if (c === 27 && (strength < 150 || m.other)) continue;
       if (c === 21 && strength < 0) continue;
       if (c === 5 || c === 12 || (c === 28 && m.laws?.at(-1)?.s === s))
@@ -207,6 +217,27 @@ function card(
   return null;
 }
 
+// Never consult hidden abilities. Test the opponent's visible routes to the final rank.
+function breaches(m: Match, enemy: Side) {
+  if (
+    m.phase !== "play" ||
+    !m.goals?.some((g) => g.s === enemy && g.id === 22) ||
+    (m.results && m.results[0] !== -1)
+  )
+    return 0;
+  const p = { ...m.pos, turn: enemy };
+  let count = 0;
+  for (const f of p.pieces) {
+    if (f.s !== enemy || f.t === "k" || f.t === "z") continue;
+    for (const move of legalMoves(p, f.id)) {
+      const y = Math.floor(
+        (gate(p, move.x, move.y) ?? move.y * p.w + move.x) / p.w,
+      );
+      if (y === (enemy ? p.h - 1 : 0)) count++;
+    }
+  }
+  return count;
+}
 function moves(m: Match, s: Side, rejected: Action[]) {
   const list: { a: Action; rank: number }[] = [];
   for (const [board, p] of [m.pos, m.other].entries()) {
@@ -347,7 +378,42 @@ export function decide(m: Match, s: Side, rejected: Action[]): Action | null {
   const until =
     performance.now() +
     Math.max(5, Math.min([0, 35, 75, 180, 380, 750][level], left / 20));
-  if (left > 1500 && u.hand.length) {
+  const enemy = (1 - s) as Side;
+  const pressure = level >= 3 ? breaches(m, enemy) : 0;
+  if (pressure) {
+    // Prefer a winning move or a defence that costs no card.
+    let guard: Action | undefined,
+      score = -Infinity;
+    for (const { a } of moves(m, s, rejected)) {
+      const next = simulate(m, s, a);
+      if (!next) continue;
+      if (next.winner === s) return a;
+      if (!breaches(next, enemy) && evaluate(next, s) > score) {
+        guard = a;
+        score = evaluate(next, s);
+      }
+    }
+    if (guard && score > -90000) return guard;
+    let best = pressure,
+      block: Action | undefined;
+    for (const [index, c] of u.hand.entries()) {
+      if (![0, 4, 10, 15, 17, 18, 19].includes(c)) continue;
+      for (const args of targets(m, m.pos, s, c)) {
+        const a: Action = { type: "card", index, ...args };
+        if (rejected.some((r) => same(a, r))) continue;
+        const next = simulate(m, s, a);
+        if (!next) continue;
+        const risk = breaches(next, enemy);
+        if (risk < best) {
+          best = risk;
+          block = a;
+          if (!best) return block;
+        }
+      }
+    }
+    if (block) return block;
+  }
+  if (!pressure && left > 1500 && u.hand.length) {
     const use = card(
       m,
       s,
@@ -373,7 +439,11 @@ export function decide(m: Match, s: Side, rejected: Action[]): Action | null {
           if (f.s !== s && mod && !f.mods.includes(mod)) f.mods.push(mod);
         }
     const noise = [0, 450, 120, 30, 5, 0][level] * Math.random();
-    const value = evaluate(child, s) + noise + Math.min(0, rank);
+    const value =
+      evaluate(child, s) -
+      (level >= 3 && breaches(child, enemy) ? 50000 : 0) +
+      noise +
+      Math.min(0, rank);
     if (value >= 90000) return a;
     roots.push({ a, child, value });
   }
