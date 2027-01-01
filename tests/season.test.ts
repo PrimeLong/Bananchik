@@ -74,7 +74,7 @@ test("extra cards on pickup and valid defence", () => {
   assert.equal(m.duel!.deck.length, 0);
   assert.equal(m.duel!.attack, 1);
 });
-test("XP only for wins, time and level affect award", () => {
+test("XP for winning, time and level affect award", () => {
   const m = start();
   assert.equal(act(m, 1, { type: "resign" }).awards![0].amount, 18);
   m.config = {
@@ -90,6 +90,32 @@ test("XP only for wins, time and level affect award", () => {
   assert.equal(act(m, 1, { type: "resign" }).awards![0].amount, 7);
   m.config.level = 5;
   assert.equal(act(m, 1, { type: "resign" }).awards![0].amount, 25);
+});
+test("losing XP in solo and online", () => {
+  const m = start();
+  m.ply = 2;
+  const both = act(m, 0, { type: "resign" }).awards!;
+  assert.deepEqual(
+    both.map((a) => [a.side, a.amount, a.loss]),
+    [
+      [1, 18, false],
+      [0, 5, true],
+    ],
+  );
+  m.config = {
+    color: 0,
+    level: 3,
+    wins: 2,
+    points: 6,
+    minutes: 10,
+    frequency: 0,
+    disabled: [],
+  };
+  const solo = act(m, 0, { type: "resign" }).awards!;
+  assert.deepEqual(
+    solo.map((a) => [a.side, a.amount, a.loss]),
+    [[0, 4, true]],
+  );
 });
 test("exchange can roll all rarities", () => {
   const m = create();

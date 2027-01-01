@@ -146,7 +146,7 @@ export function Level({ xp }: { xp: number }) {
     </div>
   );
 }
-type Gain = { from: number; to: number };
+type Gain = { from: number; to: number; loss: boolean };
 export function useXP(m?: Match, s?: Side) {
   const [xp, setXP] = useState(() => Number(localStorage.chessXP || 0)),
     [gain, set] = useState<Gain>();
@@ -157,15 +157,17 @@ export function useXP(m?: Match, s?: Side) {
     }
     let total = Number(localStorage.chessXP || 0);
     const from = total;
+    let loss = false;
     for (const a of m.awards ?? []) {
       if (a.side !== s || localStorage.getItem("award:" + a.id)) continue;
+      loss = !!a.loss;
       total += a.amount;
       localStorage.chessXP = String(total);
       localStorage.setItem("award:" + a.id, "1");
     }
     setXP(total);
     if (total > from) {
-      set({ from, to: total });
+      set({ from, to: total, loss });
       fx("rare");
     }
   }, [m, s]);
@@ -219,7 +221,12 @@ export function Reward({ gain }: { gain: Gain }) {
         <b>{level(v)}</b>
       </div>
       <span>
-        {up ? "Новый уровень" : "Победа в раунде"} · {metal(level(v))}
+        {up
+          ? "Новый уровень"
+          : gain.loss
+            ? "Опыт за поражение"
+            : "Победа в раунде"}{" "}
+        · {metal(level(v))}
       </span>
       <strong>+{v - gain.from} XP</strong>
       <div className="xpLine">

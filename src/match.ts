@@ -506,7 +506,7 @@ function finish(m: Match, winner: Side | null, reason: string) {
   delete m.since;
   m.reason = reason;
   m.winner = winner;
-  if (winner !== null && (!m.config || m.config.color === winner)) {
+  if (winner !== null) {
     const time = Math.max(0, Date.now() - (m.started ?? Date.now()));
     const base = m.config ? ([0, 5, 8, 12, 17, 23][m.config.level] ?? 12) : 16;
     const rules = m.config;
@@ -524,12 +524,18 @@ function finish(m: Match, winner: Side | null, reason: string) {
       1,
       Math.round((base + Math.min(12, Math.floor(time / 60000))) * factor),
     );
-    (m.awards ??= []).push({
-      id: crypto.randomUUID(),
-      round: m.round,
-      side: winner,
-      amount,
-    });
+    for (const side of [winner, other(winner)]) {
+      if (rules && rules.color !== side) continue;
+      const loss = side !== winner;
+      if (loss && reason === "Сдача" && !m.ply) continue;
+      (m.awards ??= []).push({
+        id: crypto.randomUUID(),
+        round: m.round,
+        side,
+        loss,
+        amount: loss ? Math.max(1, Math.round(amount / 4)) : amount,
+      });
+    }
   }
   m.phase =
     winner !== null && ++m.players[winner].score >= (m.config?.wins ?? wins)

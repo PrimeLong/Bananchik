@@ -215,9 +215,10 @@ export function Hand({
   const target = useRef<HTMLElement | null>(null);
   const ghost = useRef<HTMLDivElement>(null);
   const wheel = useRef(-Infinity);
-  const [width, resize] = useState(() => (innerWidth >= 980 ? 4 : 3));
+  const capacity = () => (innerWidth >= 1280 ? 5 : innerWidth >= 980 ? 4 : 3);
+  const [width, resize] = useState(capacity);
   useEffect(() => {
-    const fit = () => resize(innerWidth >= 980 ? 4 : 3);
+    const fit = () => resize(capacity());
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
   }, []);
@@ -407,6 +408,22 @@ export function Hand({
                 chosen={chosen === first + j}
               />
             ),
+          )}
+          {!legal && open && (
+            <span className="handCount" aria-label="Всего карт в руке">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.4"
+              >
+                <rect x="8" y="3" width="9" height="13" rx="2" />
+                <path d="M6 5 3 6Q2 6 2 8L5 17Q5 19 8 18L10 17" />
+              </svg>
+              {hand.length}
+            </span>
           )}
           {last > 0 && (
             <div className="fanTrack" aria-hidden="true">

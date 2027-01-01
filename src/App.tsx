@@ -169,13 +169,7 @@ function App() {
       {gain && <Reward key={gain.to} gain={gain} />}
       <Backdrop
         motionOn={motionOn}
-        dead={
-          game && !setup
-            ? game.state.dead.filter(
-                (f) => f.s !== game.side && f.t !== "z" && !f.infected,
-              )
-            : []
-        }
+        dead={game && !setup ? game.state.dead.filter((f) => !f.infected) : []}
       />
       <div className="tools">
         <button

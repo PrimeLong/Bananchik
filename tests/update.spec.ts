@@ -218,7 +218,8 @@ test("Wide board keeps square sprites, shared goal leader, moving background and
   await page.emulateMedia({ reducedMotion: "reduce" });
   const m = create();
   m.phase = "play";
-  m.players[0].hand = [4, 13, 6, 7, 8];
+  m.players[0].hand = [4, 13, 6, 7, 8, 36];
+  m.dead.push({ id: "astral", t: "a", s: 1, x: 0, y: 3, mods: [] });
   m.pos.w = 10;
   for (const f of m.pos.pieces) f.x++;
   m.dead.push(
@@ -269,6 +270,10 @@ test("Wide board keeps square sprites, shared goal leader, moving background and
     page.viewportSize()!.height - 4,
   );
   await page.waitForTimeout(750);
+  await expect(page.locator(".backdrop")).toHaveAttribute("data-captures", "4");
+  await expect(page.locator(".fanDock .card")).toHaveCount(5);
+  await expect(page.locator(".handCount")).toHaveText("6");
+  await page.screenshot({ path: "test-results/five.jpg" });
   await page.mouse.wheel(0, 400);
   await expect(page.locator(".fanDock .card").first()).toHaveAttribute(
     "data-index",

@@ -351,7 +351,23 @@ export function sculpture(p: Pick<Piece, "t" | "s">, matcap?: T.Texture) {
     band(0.125, 1.028, 0.016);
     add(new T.SphereGeometry(0.09, 32, 20), 1.113, 0, 0, trim);
   } else if (p.t === "a") {
-    add(new T.OctahedronGeometry(0.44), 0.78).scale.y = 1.35;
+    const crystal = new T.MeshMatcapMaterial({
+      matcap: matcap ?? null,
+      color: p.s ? 0x9453ed : 0xdab4ff,
+      flatShading: true,
+    });
+    add(new T.OctahedronGeometry(0.345), 0.84, 0, 0, crystal).scale.y = 1.36;
+    for (const sign of [-1, 1]) {
+      const orbit = add(
+        new T.TorusGeometry(0.42, 0.022, 8, 48),
+        0.82,
+        0,
+        0,
+        trim,
+      );
+      orbit.rotation.set(0.55, sign * 0.84, 0);
+    }
+    band(0.24, 0.42, 0.026);
   }
   return group;
 }
@@ -531,26 +547,23 @@ export function mount(node: HTMLElement, pieces: { current: Piece[] }) {
         0.072,
       ];
       const scale = r * Math.min(1, aspect * 0.43);
-      const floating = i % 4 !== 3;
+
       const phase = t * 0.43 + i * 2.39;
-      const lift = floating ? scale * (0.58 + 0.47 * Math.sin(phase)) : 0;
-      const px =
-        cx * aspect +
-        x * 0.09 +
-        (floating ? 0.069 * Math.cos(phase * 0.78) : 0);
+      const lift = scale * (0.58 + 0.47 * Math.sin(phase));
+      const px = cx * aspect + x * 0.09 + 0.069 * Math.cos(phase * 0.78);
       const py = cy - y * 0.06;
       g.scale.setScalar(scale);
       g.position.set(px, py + lift, scale * 3);
       g.rotation.set(
-        0.13 + y * 0.19 + (floating ? 0.25 * Math.cos(phase) : 0),
+        0.13 + y * 0.19 + 0.25 * Math.cos(phase),
         (i % 2 ? -1 : 1) * t * 0.31 + i * 1.7 + x * 0.92,
-        floating ? 0.43 * Math.sin(phase * 0.72) : 0,
+        0.43 * Math.sin(phase * 0.72),
         "ZXY",
       );
       const shadow = shadows[i];
       shadow.position.set(px + 0.12 * scale, py - scale * 0.98, -1);
       shadow.scale.set(scale * 2.5 + lift, scale * 0.45 + lift * 0.32, 1);
-      shadow.material.opacity = floating ? 0.42 - lift * 0.18 : 0.74;
+      shadow.material.opacity = 0.42 - lift * 0.18;
     });
     renderer.render(scene, camera);
   }

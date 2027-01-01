@@ -68,7 +68,13 @@ export type Match = {
   prize?: { side: Side; choices: number[]; started: number };
   duel?: import("./duel.ts").Duel;
   started?: number;
-  awards?: { id: string; side: Side; amount: number; round: number }[];
+  awards?: {
+    id: string;
+    side: Side;
+    amount: number;
+    loss?: boolean;
+    round: number;
+  }[];
   other?: Position;
   results?: (Side | null | -1)[];
   hiddenLaws?: number;

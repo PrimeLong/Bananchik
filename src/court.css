@@ -2494,3 +2494,26 @@ main .archive .banShelf .card strong {
 main .banShelf .card b {
   display: none;
 }
+@media (min-width: 1280px) {
+  main .fanDock:not(.myCards):has([data-index]:nth-child(5)) {
+    width: min(92vw, calc(5 * var(--cw)));
+  }
+}
+.handCount {
+  position: absolute;
+  bottom: -34px;
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 13px/1 var(--body);
+  font-variant-numeric: tabular-nums;
+  color: #f5d8a1;
+  background: #13151df5;
+  border: 1px solid #d5ac6866;
+  border-radius: 18px;
+  padding: 4px 11px;
+  box-shadow: 0 3px 12px #0006;
+  pointer-events: none;
+}
