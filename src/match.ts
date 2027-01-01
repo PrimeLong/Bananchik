@@ -1,3 +1,5 @@
+import { toss } from "./lottery.ts";
+import { gemSquare } from "./engine.ts";
 import { excluded } from "./cards.ts";
 import {
   syncGoals,
@@ -250,6 +252,28 @@ function use(m: Match, s: Side, a: Action) {
     return f;
   }
   switch (c) {
+    case 39: {
+      const hand = m.players[other(s)].hand;
+      requireRule(hand.length, "У соперника пока нет карт");
+      (m.recon ??= {})[s] = { id: crypto.randomUUID(), cards: [...hand] };
+      break;
+    }
+    case 40: {
+      const pawns = p.pieces.filter((f) => f.t === "p" && f.x === x);
+      requireRule(pawns.length, "На этой вертикали нет пешек");
+      for (const f of pawns) {
+        f.t = "d";
+        f.moved = true;
+        if (p.ep?.id === f.id) delete p.ep;
+      }
+      break;
+    }
+    case 41: {
+      const f = own(a.id);
+      requireRule(f.xp === undefined, "Фигура уже набирает опыт");
+      f.xp = 0;
+      break;
+    }
     case 35: {
       const target = a.copy!;
       requireRule(
@@ -640,6 +664,12 @@ function turn(m: Match, s: Side, a: Action) {
   const capture = m.dead.length > oldDead;
   remember(m, f, a, capture);
   const landed = m.pos.pieces.find((t) => t.id === move.id);
+  if (a.type === "move" && f.xp !== undefined && landed) {
+    const prev = b ? m.undo?.other : m.undo?.pos;
+    const gem = prev && gemSquare(prev, f);
+    landed.xp =
+      f.xp + 1 + (capture ? 2 : 0) + (gem?.x === a.x && gem?.y === a.y ? 3 : 0);
+  }
   m.last = landed ? { ...move, x: landed.x, y: landed.y } : move;
   m.lastBoard = b;
   m.ply = (m.ply ?? 0) + 1;
@@ -992,6 +1022,22 @@ export function act(state: Match, s: Side, a: Action): Match {
     );
     charge(m, now);
     switch (a.type) {
+      case "draw":
+        requireRule(
+          !m.config && m.drawOffer === undefined && m.request === undefined,
+          "Предложение уже отправлено",
+        );
+        m.drawOffer = s;
+        break;
+      case "agree":
+        requireRule(m.drawOffer === other(s), "Нет предложения ничьей");
+        delete m.drawOffer;
+        finish(m, null, "Ничья по соглашению");
+        break;
+      case "reject":
+        requireRule(m.drawOffer !== undefined, "Нет предложения ничьей");
+        delete m.drawOffer;
+        break;
       case "resign":
         finish(m, other(s), "Сдача");
         break;
@@ -1000,7 +1046,10 @@ export function act(state: Match, s: Side, a: Action): Match {
         break;
       case "request":
         requireRule(
-          m.undo && m.request === undefined && s === m.undo.pos.turn,
+          m.drawOffer === undefined &&
+            m.undo &&
+            m.request === undefined &&
+            s === m.undo.pos.turn,
           "Нельзя запросить отмену",
         );
         m.request = s;
@@ -1023,6 +1072,7 @@ export function act(state: Match, s: Side, a: Action): Match {
       case "move":
       case "revive": {
         clearUndo(m);
+        delete m.drawOffer;
         m.undo = structuredClone(m);
         m.canUndo = true;
         if (m.clock && (!m.config || m.config.color === s))
@@ -1035,6 +1085,9 @@ export function act(state: Match, s: Side, a: Action): Match {
     }
   } else {
     requireRule(m.phase === "end" && a.type === "next");
+    if (m.flip !== undefined) toss(m);
+    delete m.drawOffer;
+    delete m.recon;
     m.round++;
     m.phase = "shop";
     m.pos = initial();

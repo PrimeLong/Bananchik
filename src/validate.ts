@@ -1,11 +1,14 @@
 import { syncGoals } from "./laws.ts";
-import { check } from "./engine.ts";
+import { gemSquare, check } from "./engine.ts";
 import { recallSquares } from "./match.ts";
 import type { Action, Match } from "./types.ts";
 export function parseAction(data: Record<string, unknown>): Action {
   if (
     typeof data.type !== "string" ||
     ![
+      "draw",
+      "agree",
+      "reject",
       "bid",
       "claim",
       "duel",
@@ -95,6 +98,10 @@ export function publicState(state: Match, side: number): Match {
     view.duel.deck.fill(-1);
     view.duel.hands[1 - side].fill(-1);
   }
+  if (view.recon) {
+    delete view.recon[1 - side];
+    if (!view.recon[side]) delete view.recon;
+  }
   syncGoals(view);
   view.hiddenLaws = view.laws?.filter((l) => l.s !== side).length ?? 0;
   view.canUndo = !!undo;
@@ -108,6 +115,10 @@ export function publicState(state: Match, side: number): Match {
   for (const [i, p] of [view.pos, view.other].entries()) {
     if (!p) continue;
     const full = i ? state.other! : state.pos;
+    if (state.phase === "play")
+      for (const f of p.pieces)
+        if (f.s === side && f.xp !== undefined)
+          f.gem = gemSquare(full, f) ?? null;
     if (check(full, full.turn)) p.inCheck = true;
     if (state.phase === "play" && full.turn === side)
       for (const f of state.dead) {
@@ -122,7 +133,9 @@ export function publicState(state: Match, side: number): Match {
     ...(view.other?.pieces ?? []),
   ])
     if (f.s !== side) {
-      if (f.mods.length) f.enhanced = true;
+      if (f.mods.length || f.xp !== undefined) f.enhanced = true;
+      delete f.xp;
+      delete f.gem;
       f.mods = [];
     }
   return view;

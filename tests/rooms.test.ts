@@ -15,8 +15,9 @@ test("Vercel rooms: two seats, private hand, contested writes, legal moves and r
     version = -1,
     action?: object,
   ) => exchange(store, { name: "Test", code, token, version, action });
-  const a = await request("", ""),
-    b = await request(a.code, "");
+  const first = await request("", ""),
+    second = await request(first.code, "");
+  const [a, b] = first.side ? [second, first] : [first, second];
   assert.equal(b.side, 1);
   assert.ok((await request(a.code, "")).fatal);
   const call = (side: number, v: number, type: string, extra = {}) =>
@@ -95,7 +96,7 @@ test("stale head must not roll back a newer purchase", async () => {
   assert.ok(duplicate.error);
   const next = await exchange(store, { ...buy, version: 1 });
   assert.equal(next.version, 2);
-  assert.equal(next.state.players[0].hand.length, 2);
+  assert.equal(next.state.players[first.side].hand.length, 2);
 });
 test("Network duel hides faces and prizes, exposes levels and resumes play", async () => {
   const data = new Map();
@@ -114,16 +115,16 @@ test("Network duel hides faces and prizes, exposes levels and resumes play", asy
   ) => exchange(store, { name: "Player", code, token, version, action, level });
   const a = await call(),
     b = await call(a.code, "", -1, undefined, 12);
-  assert.deepEqual(b.levels, [7, 12]);
+  assert.deepEqual(b.levels, a.side ? [12, 7] : [7, 12]);
   const m = data.get("arcane3:" + a.code).state;
   m.phase = "play";
-  m.players[0].hand = [29];
+  m.players[a.side].hand = [29];
   m.since = Date.now();
   m.clock = [600000, 600000];
   const start = await call(a.code, a.token, 0, { type: "card", index: 0 });
   assert.ok(start.state.duel);
   const view = await call(a.code, b.token, -1, undefined, 12);
-  assert.deepEqual(view.state.duel.hands[0], Array(6).fill(-1));
+  assert.deepEqual(view.state.duel.hands[a.side], Array(6).fill(-1));
   assert.equal(view.state.duel.trump, start.state.duel.trump);
   const loss = await call(a.code, b.token, 1, { type: "yield" }, 12);
   assert.deepEqual(loss.state.prize.choices, []);
@@ -133,6 +134,6 @@ test("Network duel hides faces and prizes, exposes levels and resumes play", asy
     type: "claim",
     index: prize[1],
   });
-  assert.equal(win.state.players[0].hand.at(-1), prize[1]);
+  assert.equal(win.state.players[a.side].hand.at(-1), prize[1]);
   assert.ok(win.state.since);
 });

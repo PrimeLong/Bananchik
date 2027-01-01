@@ -9,6 +9,9 @@ export type Piece = {
   moved?: boolean;
   enhanced?: boolean;
   frozen?: number;
+  xp?: number;
+  gem?: { x: number; y: number } | null;
+  checker?: boolean;
   infected?: boolean;
   high?: boolean;
 };
@@ -53,6 +56,9 @@ export type GameConfig = {
   disabled: number[];
 };
 export type Match = {
+  flip?: Side;
+  drawOffer?: Side;
+  recon?: Record<number, { id: string; cards: number[] }>;
   roundId?: string;
   bans?: number[];
   auction?: {
@@ -118,6 +124,9 @@ export type Action = {
   axis?: "width" | "height";
   board?: number;
   type:
+    | "draw"
+    | "agree"
+    | "reject"
     | "claim"
     | "bid"
     | "duel"

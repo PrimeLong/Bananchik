@@ -1,3 +1,4 @@
+import { color, seats, toss } from "./src/lottery.ts";
 import { randomBytes, randomInt } from "node:crypto";
 import { act, create, expire } from "./src/match.ts";
 import { parseAction, publicState } from "./src/validate.ts";
@@ -96,7 +97,7 @@ export async function exchange(cache: Store, input: Request): Promise<any> {
     }
     if (!input.code) {
       if (r) return bad("Повторите создание комнаты");
-      r = { state: create(), version: 0, seats: [] };
+      r = { state: toss(create()), version: 0, seats: [] };
     }
     if (!r) return bad("Комната не найдена или срок хранения истёк");
     let i = r.seats.findIndex((s) => s.token === input.token);
@@ -147,7 +148,7 @@ export async function exchange(cache: Store, input: Request): Promise<any> {
       else
         try {
           const prev = r.state.phase;
-          r.state = act(r.state, i as Side, parseAction(a));
+          r.state = act(r.state, color(r.state, i), parseAction(a));
           seat.last = ++r.version;
           if (prev !== r.state.phase)
             for (const s of r.seats) s.last = r.version;
@@ -177,16 +178,16 @@ export async function exchange(cache: Store, input: Request): Promise<any> {
     const state =
       input.version === r.version && !conflict
         ? undefined
-        : publicState(r.state, i);
+        : publicState(r.state, color(r.state, i));
     return {
       code,
       now: Date.now(),
       revision: r.revision,
-      side: i,
+      side: color(r.state, i),
       token: seat.token,
-      levels: r.seats.map((s) => s.level || 1),
-      names: [r.seats[0].name, r.seats[1]?.name || ""],
-      online,
+      levels: seats(r.state, [r.seats[0].level || 1, r.seats[1]?.level || 1]),
+      names: seats(r.state, [r.seats[0].name, r.seats[1]?.name || ""]),
+      online: seats(r.state, online),
       version: r.version,
       state,
       error,

@@ -89,7 +89,16 @@ export function Card({
           Запрещено
         </span>
       )}
-      {id >= 31 ? (
+      {id >= 39 ? (
+        <div
+          className="art"
+          style={{
+            backgroundImage: "url(/ascend.webp)",
+            backgroundSize: "300% 100%",
+            backgroundPosition: (id - 39) * 50 + "% 0%",
+          }}
+        />
+      ) : id >= 31 ? (
         <div
           className="art"
           style={{
@@ -228,6 +237,10 @@ export function Hand({
   const visible = hand.slice(first, first + size);
   function clear() {
     grab.current = null;
+    target.current
+      ?.closest(".board")
+      ?.querySelectorAll(".fileDrop")
+      .forEach((t) => t.classList.remove("fileDrop"));
     target.current?.classList.remove("dropAim");
     target.current = null;
     hold(undefined);
@@ -240,6 +253,10 @@ export function Hand({
     window.addEventListener("blur", clear);
     window.addEventListener("keydown", escape);
     return () => {
+      target.current
+        ?.closest(".board")
+        ?.querySelectorAll(".fileDrop")
+        .forEach((t) => t.classList.remove("fileDrop"));
       target.current?.classList.remove("dropAim");
       window.removeEventListener("blur", clear);
       window.removeEventListener("keydown", escape);
@@ -300,8 +317,16 @@ export function Hand({
     if (g.swipe) return;
     const el = tile(x, y);
     if (target.current !== el) {
+      target.current
+        ?.closest(".board")
+        ?.querySelectorAll(".fileDrop")
+        .forEach((t) => t.classList.remove("fileDrop"));
       target.current?.classList.remove("dropAim");
       el?.classList.add("dropAim");
+      if (g.id === 40 && el)
+        el.closest(".board")
+          ?.querySelectorAll('[data-x="' + el.getAttribute("data-x") + '"]')
+          .forEach((t) => t.classList.add("fileDrop"));
       target.current = el;
     }
     if (ghost.current) {

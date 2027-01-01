@@ -131,6 +131,13 @@ export function sculpture(p: Pick<Piece, "t" | "s">, matcap?: T.Texture) {
     const ring = add(new T.TorusGeometry(r, d, 12, 72), y, 0, 0, trim);
     ring.rotation.x = Math.PI / 2;
   }
+  if (p.t === "d") {
+    add(new T.CylinderGeometry(0.69, 0.72, 0.38, 48));
+    band(0.693, 0.15);
+    band(0.715, -0.14);
+    band(0.51, 0.194);
+    return group;
+  }
   band(0.638, -0.95, 0.013);
   band(0.51, -0.62, 0.011);
   if (p.t !== "n") band(0.363, 0.305, 0.009);

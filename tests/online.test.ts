@@ -42,11 +42,12 @@ test(
         first: await send({ name: "Player", code, token }),
       };
     }
-    const a = await joinRoom();
-    const { code, token } = a.first;
-    assert.equal(a.first.side, 0);
-    const joined = a.read();
-    const b = await joinRoom(code);
+    const first = await joinRoom(),
+      { code } = first.first;
+    const joined = first.read();
+    const second = await joinRoom(code);
+    const [a, b] = first.first.side ? [second, first] : [first, second];
+    const token = a.first.token;
     assert.equal(b.first.side, 1);
     assert.deepEqual((await joined).online, [true, true]);
     assert.notEqual(b.first.token, token);
@@ -150,6 +151,6 @@ test(
     assert.deepEqual({ ...resume, offset: before.offset }, before);
     const bought = next();
     client.send({ type: "buy" });
-    assert.equal((await bought).state.players[0].hand.length, 1);
+    assert.equal((await bought).state.players[before.side].hand.length, 1);
   },
 );

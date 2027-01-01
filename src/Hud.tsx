@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Unit } from "./Piece";
 import type { Match, Side, Piece } from "./types";
 const points: Record<string, number> = {
+  d: 1,
   p: 1,
   n: 3,
   b: 3,

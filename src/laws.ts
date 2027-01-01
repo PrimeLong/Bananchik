@@ -79,7 +79,13 @@ export function allowed(m: Match, s: Side, a: Action): boolean {
         p!.pieces.some(
           (t) =>
             t !== v &&
-            ((t.x === x && t.y === y) || gate(p!, x, y) === t.x + p!.w * t.y),
+            ((v.t === "d" &&
+              Math.abs(v.x - x) === 2 &&
+              Math.abs(v.y - y) === 2 &&
+              2 * t.x === v.x + x &&
+              2 * t.y === v.y + y) ||
+              (t.x === x && t.y === y) ||
+              gate(p!, x, y) === t.x + p!.w * t.y),
         ) ||
         (v.t === "p" &&
           p!.ep?.x === x &&

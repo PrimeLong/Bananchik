@@ -7,6 +7,7 @@ import { price } from "./balance.ts";
 import { cards } from "./cards.ts";
 
 const weights: Record<string, number> = {
+  d: 150,
   p: 100,
   n: 315,
   b: 335,
@@ -185,6 +186,16 @@ function targets(m: Match, p: Position, s: Side, c: number): Partial<Action>[] {
       .filter((i) => !excluded(m).includes(i) && !m.players[s].hand.includes(i))
       .sort((a, b) => priority(b) - priority(a))
       .map((copy) => ({ copy }));
+  if (c === 39) return m.players[1 - s].hand.length ? [{}] : [];
+  if (c === 40)
+    return p.pieces
+      .filter((f) => f.t === "p" && f.s === s)
+      .map((f) => ({ x: f.x }));
+  if (c === 41)
+    return army
+      .filter((f) => f.xp === undefined)
+      .sort((a, b) => Number(b.t === "n") - Number(a.t === "n"))
+      .map((f) => ({ id: f.id }));
   if (c >= 36)
     return army.filter((f) => f.t === "pnb"[c - 36]).map((f) => ({ id: f.id }));
   if ([0, 12, 15, 17, 18].includes(c))
@@ -345,8 +356,21 @@ function moves(m: Match, s: Side, rejected: Action[]) {
     if (!p || p.turn !== s || (m.results && m.results[board] !== -1)) continue;
     const q = board ? m.pos : m.other;
     if (q && m.results?.[1 - board] === -1 && check(q, s)) continue;
-    const victim = (a: Action) =>
-      p.pieces.find((v) => v.x === a.x && v.y === a.y && v.s !== s);
+    const victim = (a: Action) => {
+      const f = p.pieces.find((t) => t.id === a.id);
+      return p.pieces.find(
+        (v) =>
+          v.s !== s &&
+          ((v.x === a.x && v.y === a.y) ||
+            (f?.t === "d" &&
+              a.x !== undefined &&
+              a.y !== undefined &&
+              Math.abs(f.x - a.x) === 2 &&
+              Math.abs(f.y - a.y) === 2 &&
+              2 * v.x === f.x + a.x &&
+              2 * v.y === f.y + a.y)),
+      );
+    };
     const failed = rejected.filter(
       (a) => a.type === "move" && (a.board ?? 0) === board,
     );
@@ -380,6 +404,7 @@ function moves(m: Match, s: Side, rejected: Action[]) {
         add(
           a,
           gain +
+            (f.gem?.x === move.x && f.gem.y === move.y ? 65 : 0) +
             goal +
             portal +
             threat +

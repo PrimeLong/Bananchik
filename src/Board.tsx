@@ -4,7 +4,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Unit } from "./Piece.tsx";
-import { check } from "./engine.ts";
+import { Talent, XPFlash } from "./Regalia";
+import { check, gemSquare } from "./engine.ts";
 import type { Move, Position, Side } from "./types.ts";
 import "./board.css";
 
@@ -54,6 +55,7 @@ const names: Record<string, string> = {
   b: "Слон",
   n: "Конь",
   r: "Ладья",
+  d: "Шашка",
   p: "Пешка",
 };
 const file = (x: number) => String.fromCharCode(x + 97);
@@ -61,6 +63,7 @@ type Props = {
   pos: Position;
   side: Side;
   draggableSide?: Side;
+  fileMode?: boolean;
   selected?: string;
   targets: { x: number; y: number }[];
   onCell: (x: number, y: number) => void;
@@ -80,6 +83,7 @@ export function Board({
   pos,
   side,
   draggableSide = side,
+  fileMode,
   selected,
   targets,
   onCell,
@@ -138,6 +142,20 @@ export function Board({
     stroke(undefined);
   }
 
+  const [column, highlight] = useState<number>();
+  const chosenPiece = pieces.find(
+    (f) => f.id === selected && f.s === draggableSide,
+  );
+  const info =
+    pieces.find(
+      (f) => f.id === hover && f.s === draggableSide && f.xp !== undefined,
+    ) ?? chosenPiece;
+  const gem =
+    chosenPiece?.xp !== undefined && !replay
+      ? chosenPiece.gem === undefined
+        ? gemSquare(pos, chosenPiece)
+        : chosenPiece.gem
+      : undefined;
   const upcoming =
     pos.winter === undefined
       ? undefined
@@ -220,6 +238,12 @@ export function Board({
     unitH = 100 / h + "%";
   return (
     <div className="board-holder">
+      {info?.xp !== undefined &&
+        !drag &&
+        createPortal(
+          <Talent piece={info} name={names[info.t]} />,
+          document.body,
+        )}
       {wheel &&
         createPortal(
           <div
@@ -288,7 +312,10 @@ export function Board({
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={cancel}
-        onPointerLeave={() => setHover(undefined)}
+        onPointerLeave={() => {
+          setHover(undefined);
+          highlight(undefined);
+        }}
       >
         {pos.winter !== undefined && (
           <div
@@ -443,6 +470,7 @@ export function Board({
                 aria-label={file(x) + (h - y) + " " + text}
                 className={[
                   "tile",
+                  fileMode && column === x ? "fileGlow" : "",
                   pos.fog &&
                   !pieces.some(
                     (a) =>
@@ -470,7 +498,10 @@ export function Board({
                     : "",
                 ].join(" ")}
                 onPointerDown={(e) => !ice(pos, x, y) && !hole && down(e, x, y)}
-                onPointerEnter={() => setHover(v?.id)}
+                onPointerEnter={() => {
+                  setHover(v?.id);
+                  if (fileMode) highlight(x);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
@@ -478,6 +509,29 @@ export function Board({
                   }
                 }}
               >
+                {gem && gem.x === x && gem.y === y && (
+                  <svg
+                    className="xpGem"
+                    viewBox="0 0 60 80"
+                    aria-label="Кристалл +3 XP"
+                  >
+                    <path fill="#218d89" d="M30 3 55 39 30 77 5 39Z" />
+                    <path
+                      fill="#e2fff5"
+                      d="M30 3 22 35 5 39ZM22 35 40 35 30 77Z"
+                    />
+                    <path
+                      fill="#54ffcb"
+                      d="M30 3 40 35 22 35ZM40 35 55 39 30 77Z"
+                    />
+                    <path
+                      fill="none"
+                      stroke="white"
+                      strokeWidth="2"
+                      d="M30 3 55 39 30 77 5 39Z M5 39 22 35H40L55 39"
+                    />
+                  </svg>
+                )}
                 {pos.portals?.includes(y * w + x) && (
                   <i
                     className="gate"
@@ -494,6 +548,7 @@ export function Board({
                   <span className="file-label">{file(x)}</span>
                 )}
                 {v &&
+                v.xp === undefined &&
                 (v.mods.length > 0 || v.t === "a" || v.t === "z") &&
                 hover === v.id &&
                 !drag ? (
@@ -707,7 +762,10 @@ export function Board({
                           {p.high ? "Вниз" : "Вверх"}
                         </span>
                       )}
-                    {(p.mods.length > 0 || p.enhanced) && (
+                    {p.xp !== undefined && !replay && <XPFlash xp={p.xp} />}
+                    {(p.xp !== undefined ||
+                      p.mods.length > 0 ||
+                      p.enhanced) && (
                       <i className="sigil" aria-label="Улучшенная фигура" />
                     )}
                     {!!p.frozen && <span className="ice">{p.frozen}</span>}

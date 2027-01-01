@@ -81,6 +81,25 @@ function generate(
     }
   }
   if (a.t === "z" || ice(p, a.x, a.y)) return found;
+  if ((a.xp ?? 0) >= 4) rays(straight);
+  if ((a.xp ?? 0) >= 10) rays(straight.map(([x, y]) => [2 * x, 2 * y]));
+  if ((a.xp ?? 0) >= 18) rays(diagonal.map(([x, y]) => [2 * x, 2 * y]));
+  if (a.t === "d") {
+    for (const [dx, dy] of diagonal) {
+      const x = a.x + dx,
+        y = a.y + dy,
+        v = b.at(x, y);
+      if (!b.valid(x, y)) continue;
+      if (!v) {
+        if (!attacks && (a.checker || dy === forward(a.s))) add(x, y);
+        continue;
+      }
+      if (v.s === a.s && v.t !== "z") continue;
+      if (!b.valid(x + dx, y + dy) || b.at(x + dx, y + dy)) continue;
+      if (attacks) add(x, y);
+      else if (v.t !== "k") add(x + dx, y + dy, v);
+    }
+  }
   if (a.t === "a") {
     // Both levels share a footprint. Change altitude in place for one turn.
     if (!attacks) found.set(a.y * p.w + a.x, { id: a.id, x: a.x, y: a.y });
@@ -189,6 +208,7 @@ function resolve(p: Position, a: Piece, m: Candidate): Position {
           n: "b",
           b: "r",
           r: "q",
+          d: "b",
           q: "a",
           a: "n",
         };
@@ -201,6 +221,14 @@ function resolve(p: Position, a: Piece, m: Candidate): Position {
           moved: true,
         };
       }
+      if (v === a && v.t === "d")
+        return {
+          ...v,
+          x: m.x,
+          y: m.y,
+          moved: true,
+          checker: v.checker || m.y === home(p, enemy(v.s)),
+        };
       if (v === a && v.t === "a")
         return {
           ...v,
@@ -335,6 +363,8 @@ export function key(p: Position): string {
         a.s,
         Number(!!a.high),
         +rights,
+        ...(a.checker ? ["crown"] : []),
+        ...(a.xp !== undefined ? ["xp" + Math.min(a.xp, 18)] : []),
         ...(a.frozen ? [a.frozen] : []),
         ...[...a.mods].sort(),
       ].join(".");
@@ -373,6 +403,7 @@ function insufficient(p: Position) {
     p.pieces.some((a) => a.mods.length || a.t === "z")
   )
     return false;
+  if (p.pieces.some((f) => f.xp !== undefined)) return false;
   if (material.length === 1 && material[0].t === "n") return true;
   const color = (a: Piece) => (a.x + a.y) % 2;
   return material.every((a) => a.t === "b" && color(a) === color(material[0]));
@@ -395,4 +426,14 @@ export function outcome(
   if (history.filter((k) => k === current).length >= 3)
     return { winner: null, reason: "Троекратное повторение" };
   return null;
+}
+
+export function gemSquare(p: Position, f: Piece) {
+  if (f.xp === undefined || f.s !== p.turn) return;
+  const moves = legalMoves(p, f.id).filter(
+    (m) =>
+      (m.x !== f.x || m.y !== f.y) &&
+      !p.pieces.some((o) => o.x === m.x && o.y === m.y),
+  );
+  return moves[(f.xp * 7 + f.x * 3 + f.y) % moves.length];
 }

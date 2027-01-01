@@ -1,3 +1,4 @@
+import { color, seats, toss } from "./src/lottery.ts";
 import { createServer } from "node:http";
 import { readFile } from "node:fs";
 import { resolve, extname, sep } from "node:path";
@@ -103,14 +104,17 @@ export function start(
       }
       s.send(
         JSON.stringify({
-          side,
-          levels: room.seats.map((s) => s.level || 1),
-          names,
-          online,
+          side: color(room.state, side),
+          levels: seats(room.state, [
+            room.seats[0].level || 1,
+            room.seats[1]?.level || 1,
+          ]),
+          names: seats(room.state, names),
+          online: seats(room.state, online),
           code: room.code,
           version: room.version,
           now: Date.now(),
-          state: publicState(room.state, side),
+          state: publicState(room.state, color(room.state, side)),
           token: room.seats[side].token,
         }),
       );
@@ -129,7 +133,7 @@ export function start(
             () => alphabet[randomInt(alphabet.length)],
           ).join("");
         } while (query.get(code));
-        room = { version: 0, code, seats: [], state: create() };
+        room = { version: 0, code, seats: [], state: toss(create()) };
       } else {
         const row = query.get(code);
         if (!row) return;
@@ -266,7 +270,11 @@ export function start(
         const room = {
           ...live.room,
           version: live.room.version + 1,
-          state: act(live.room.state, side, parseAction(msg.action)),
+          state: act(
+            live.room.state,
+            color(live.room.state, side),
+            parseAction(msg.action),
+          ),
         };
         save.run(room.code, JSON.stringify(room));
         live.room = room;

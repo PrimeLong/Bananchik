@@ -9,6 +9,12 @@ const paths: Record<string, string> = {
   k: "M21 76 Q36 65 34 52 C-7 23 35 14 47 31 L47 19 H39V13H47V5H53V13H61V19H53V31 C65 14 107 23 66 52 Q64 65 79 76Z M34 52H66 M33 59H67 M50 31Q39 42 50 52Q61 42 50 31Z",
 };
 export function Unit({ p }: { p: Piece }) {
+  if (p.t === "d")
+    return (
+      <span className={"sprite draught side" + p.s}>
+        {p.checker ? "♛" : "✦"}
+      </span>
+    );
   const index = "pnbrqk".indexOf(p.t);
   if (index >= 0)
     return (

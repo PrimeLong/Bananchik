@@ -1,3 +1,4 @@
+import { Coin } from "./Regalia";
 import { Storm } from "./Storm";
 import { locked, untilIce } from "./winter";
 import { rank, metal } from "./rank";
@@ -304,6 +305,7 @@ export function Table({
     }
     if (n === 32 && shop === false)
       return warn("Наследника выбирают при подготовке");
+    if (n === 39) return dropped ? run(a) : show(a);
     if (n === 35) {
       search("");
       modal("ban");
@@ -411,11 +413,19 @@ export function Table({
   const end = !shop && !play;
   useEffect(() => {
     function escape(e: KeyboardEvent) {
-      if (e.key === "Escape") reset();
+      if (e.key === "Escape") {
+        reset();
+        inspect(false);
+      }
     }
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
   }, []);
+  const report = m.recon?.[s];
+  const [scout, inspect] = useState(false);
+  useEffect(() => {
+    inspect(!!report);
+  }, [report?.id]);
   const goals = shown.goals ?? [];
   const ids = [...new Set(goals.map((g) => g.id))];
 
@@ -428,6 +438,36 @@ export function Table({
         (past ? " replay" : "")
       }
     >
+      {roomCode && shop && m.flip !== undefined && (
+        <Coin key={m.round} room={roomCode} round={m.round} side={s} />
+      )}
+      {report && scout && !m.duel && !m.auction && (
+        <div className="archiveShade" onClick={() => inspect(false)}>
+          <section
+            className="archive"
+            role="dialog"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <header>
+              <div>
+                <small>РАЗВЕДКА · РАУНД {m.round}</small>
+                <h2>Карты соперника</h2>
+              </div>
+              <button aria-label="Закрыть" onClick={() => inspect(false)}>
+                ×
+              </button>
+            </header>
+            <p>На момент разведки · {report.cards.length}</p>
+            <div className="banShelf">
+              {report.cards.map((n, i) => (
+                <div key={i}>
+                  <Card id={n} />
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
       {shown.pos.winter !== undefined && !m.duel && !m.prize && (
         <Storm age={shown.pos.winter} />
       )}
@@ -539,6 +579,7 @@ export function Table({
                 draggableSide={s}
                 pos={board}
                 side={code ? s : 0}
+                fileMode={card === 40}
                 selected={active ? id : undefined}
                 targets={
                   active
@@ -752,6 +793,9 @@ export function Table({
                   </small>
                 </div>
               ))}
+              {report && !past && (
+                <button onClick={() => inspect(true)}>Отчёт разведки</button>
+              )}
               {shown.bans?.map((n) => (
                 <div key={"ban" + n} className="edict">
                   Запрет · {cards[n].name}
@@ -955,6 +999,7 @@ export function Table({
               </button>
             )}
             {play &&
+              m.drawOffer === undefined &&
               m.canUndo &&
               m.request === undefined &&
               (!code || s !== p.turn) && (
@@ -965,6 +1010,36 @@ export function Table({
                   Попросить отмену хода
                 </button>
               )}
+            {play &&
+              roomCode &&
+              !revive &&
+              m.request === undefined &&
+              (m.drawOffer === undefined ? (
+                <button
+                  className="propose"
+                  onClick={() => run({ type: "draw" })}
+                >
+                  Предложить ничью
+                </button>
+              ) : (
+                <div className="peace">
+                  <span>
+                    {m.drawOffer === s
+                      ? "Ничья предложена"
+                      : "Соперник предлагает ничью"}
+                  </span>
+                  <div>
+                    {m.drawOffer !== s && (
+                      <button onClick={() => run({ type: "agree" })}>
+                        Принять ничью
+                      </button>
+                    )}
+                    <button onClick={() => run({ type: "reject" })}>
+                      {m.drawOffer === s ? "Отозвать" : "Отклонить"}
+                    </button>
+                  </div>
+                </div>
+              ))}
             {play && !revive && (
               <button className="link" onClick={() => ask(true)}>
                 Сдать раунд

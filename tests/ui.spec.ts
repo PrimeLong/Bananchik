@@ -21,7 +21,7 @@ test("three online rounds and reopening the browser tab", async ({
   const a = await browser.newPage(),
     ctx = await browser.newContext();
   let b = await ctx.newPage();
-  await a.addInitScript(() => (localStorage.chessXP = "1100"));
+  await a.addInitScript(() => (localStorage.chessXP = "2200"));
   await a.goto(process.env.URL || "http://localhost:3000");
   await a.getByText("По сети").click();
   await a.getByText("Создать комнату").click();
@@ -39,18 +39,25 @@ test("three online rounds and reopening the browser tab", async ({
     await a.getByText("Готов", { exact: true }).click();
     await b.locator("aside").getByText("Готов", { exact: true }).waitFor();
     await b.locator("button.teal").click();
-    await a.getByText("Ваш ход").waitFor();
-    await a.locator('[data-x="4"][data-y="6"]').click();
-    await a.locator('[data-x="4"][data-y="4"]').click();
-    await b.getByText("Ваш ход").waitFor();
+    await a.locator(".table.play").waitFor();
+    await b.locator(".table.play").waitFor();
+    const [white, black] = (await a
+      .getByText("Ваш ход", { exact: true })
+      .count())
+      ? [a, b]
+      : [b, a];
+    await white.getByText("Ваш ход").waitFor();
+    await white.locator('[data-x="4"][data-y="6"]').click();
+    await white.locator('[data-x="4"][data-y="4"]').click();
+    await black.getByText("Ваш ход").waitFor();
     if (i === 0) {
-      await expect(a.locator(".hand .card")).toHaveCount(3);
-      await a.getByText("Попросить отмену хода").click();
-      await b.getByText("Принять", { exact: true }).click();
-      await a.getByText("Ваш ход").waitFor();
-      await a.locator('[data-x="3"][data-y="6"]').click();
-      await a.locator('[data-x="3"][data-y="4"]').click();
-      await b.getByText("Ваш ход").waitFor();
+      await expect(white.locator(".hand .card")).toHaveCount(3);
+      await white.getByText("Попросить отмену хода").click();
+      await black.getByText("Принять", { exact: true }).click();
+      await white.getByText("Ваш ход").waitFor();
+      await white.locator('[data-x="3"][data-y="6"]').click();
+      await white.locator('[data-x="3"][data-y="4"]').click();
+      await black.getByText("Ваш ход").waitFor();
     }
     await b.getByText("Сдать раунд", { exact: true }).click();
     await b.getByText("Сдаться", { exact: true }).click();
