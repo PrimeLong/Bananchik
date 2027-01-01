@@ -194,7 +194,7 @@ test("catalog ban seals a card and a past objective is visible", async ({
     disabled: [],
   });
   state.phase = "play";
-  state.players[0].hand = [35, 36];
+  state.players[0].hand = [35, 36, 37, 38];
   state.roundId = "test-history";
   state.goals = [{ id: 21, s: 0, progress: 0, target: 4 }];
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -213,7 +213,23 @@ test("catalog ban seals a card and a past objective is visible", async ({
   await page.getByText("Против бота", { exact: true }).click();
   await page.mouse.move(720, 899);
   await page.waitForTimeout(800);
+  const art = page.locator(".fanDock .card .art");
+  await expect(art).toHaveCount(4);
+  await page.evaluate(async () => {
+    const image = new Image();
+    image.src = "/edicts.webp";
+    await image.decode();
+  });
+  for (let i = 0; i < 4; i++) {
+    await expect(art.nth(i)).toHaveCSS("background-image", /edicts.webp/);
+    await expect(art.nth(i)).toHaveCSS(
+      "background-position",
+      (i % 2) * 100 + "% " + Math.floor(i / 2) * 100 + "%",
+    );
+  }
+  await page.screenshot({ path: "test-results/illustrations.jpg" });
   await page.locator(".fanDock .card").first().click();
+  await expect(page.locator('.banShelf .art[style*="edicts"]')).toHaveCount(4);
   await page.getByPlaceholder("Поиск по каталогу").fill("Отступление");
   await page.waitForTimeout(500);
   await page.screenshot({ path: "test-results/ban.jpg" });

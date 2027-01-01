@@ -85,22 +85,22 @@ export function Card({
     >
       {banned && (
         <span className="ironSeal" aria-label="Запрещено до конца раунда">
-          <Insignia id={35} />
+          <BanLock />
           Запрещено
         </span>
       )}
-      {id >= 35 ? (
-        <div className="engraving">
-          <Insignia id={id} />
-        </div>
-      ) : id >= 31 ? (
+      {id >= 31 ? (
         <div
           className="art"
           style={{
-            backgroundImage: "url(/winter.webp)",
+            backgroundImage:
+              id >= 35 ? "url(/edicts.webp)" : "url(/winter.webp)",
             backgroundSize: "200% 200%",
             backgroundPosition:
-              ((id - 31) % 2) * 100 + "% " + (id >= 33 ? 100 : 0) + "%",
+              ((id - 31) % 2) * 100 +
+              "% " +
+              ((id - 31) % 4 >= 2 ? 100 : 0) +
+              "%",
           }}
         />
       ) : id === 30 ? (
@@ -427,7 +427,7 @@ export function Hand({
   );
 }
 
-function Insignia({ id }: { id: number }) {
+function BanLock() {
   return (
     <svg
       viewBox="0 0 120 100"
@@ -443,23 +443,14 @@ function Insignia({ id }: { id: number }) {
         strokeWidth="1"
       />
       <circle cx="60" cy="50" r="39" strokeDasharray="1 4" />
-      {id === 35 ? (
-        <>
-          <path
-            d="M43 45V32a17 17 0 0 1 34 0v13h-6V32a11 11 0 0 0-22 0v13Z"
-            fill="#392d24"
-          />
-          <path d="M35 42H85V70L60 84 35 70Z" fill="#271c19" />
-          <path d="M40 47H80V67L60 78 40 67Z" />
-          <path d="M58 62a5 5 0 1 1 4 0l2 8h-8Z" fill="currentColor" />
-        </>
-      ) : id === 36 ? (
-        <path d="M42 59Q50 54 51 41H46V36H52A12 12 0 1 1 68 36H74V41H69Q70 54 78 59ZM39 65H81M44 70 60 82 76 70M50 67 60 74 70 67" />
-      ) : id === 37 ? (
-        <path d="M60 14 86 24V46Q86 66 60 82Q34 66 34 46V24ZM43 47Q60 28 77 47Q60 66 43 47ZM65 47A5 5 0 1 1 55 47A5 5 0 1 1 65 47" />
-      ) : (
-        <path d="M21 68Q60 -28 99 68L85 59M99 68L101 50 M60 42L73 69H47ZM39 75H81 M27 57L34 61M90 46 82 51" />
-      )}
+
+      <path
+        d="M43 45V32a17 17 0 0 1 34 0v13h-6V32a11 11 0 0 0-22 0v13Z"
+        fill="#392d24"
+      />
+      <path d="M35 42H85V70L60 84 35 70Z" fill="#271c19" />
+      <path d="M40 47H80V67L60 78 40 67Z" />
+      <path d="M58 62a5 5 0 1 1 4 0l2 8h-8Z" fill="currentColor" />
     </svg>
   );
 }

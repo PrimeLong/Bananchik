@@ -2269,20 +2269,6 @@ main .banShelf button .card {
   pointer-events: none;
   transform: none !important;
 }
-main .card .engraving {
-  position: relative;
-  height: 63%;
-  overflow: hidden;
-  color: var(--hue);
-  background: radial-gradient(
-    ellipse,
-    color-mix(in srgb, var(--hue) 30%, #080d19),
-    #0d1119 72%
-  );
-  display: grid;
-  place-items: center;
-}
-.engraving svg,
 .ironSeal svg {
   width: 95%;
   filter: drop-shadow(0 2px 6px #0008);
@@ -2486,7 +2472,7 @@ main .reward .xpLine i {
 main .card .ironSeal svg {
   width: 64%;
 }
-main .card:has(.engraving) strong,
+main .card:has(.art[style*="edicts"]) strong,
 main .table .banShelf .card strong {
   font-size: 9.5cqw;
   white-space: normal;
