@@ -62,6 +62,11 @@ export const tracks = [
   ["На пределе", "Драм-н-бейс"],
   ["Стальной дебют", "Симфонический метал"],
   ["Последнее тепло", "Оркестровая сюита"],
+  ["Подними глаза", "Д. Нагиев и В. Сычев feat. SMART"],
+  ...Array.from({ length: 18 }, (_, i) => [
+    "Frostpunk · " + String(i + 1).padStart(2, "0"),
+    "Music & Ambience",
+  ]),
 ];
 const ids = tracks.map((_, i) => i);
 function shuffle(values: number[]) {
@@ -129,39 +134,50 @@ export function themeName() {
 }
 // Schedule on the audio clock so animation load and background tabs
 // cannot turn the fade into a sequence of audible volume steps.
-let transition: {enter:number;end:number;overlap:boolean}|undefined
-function resetGain(el?:HTMLAudioElement){
- const gain=el&&wired.get(el)?.gain
- if(!gain)return
- gain.cancelScheduledValues(ctx.currentTime)
- gain.setValueAtTime(1,ctx.currentTime)
+let transition: { enter: number; end: number; overlap: boolean } | undefined;
+function resetGain(el?: HTMLAudioElement) {
+  const gain = el && wired.get(el)?.gain;
+  if (!gain) return;
+  gain.cancelScheduledValues(ctx.currentTime);
+  gain.setValueAtTime(1, ctx.currentTime);
 }
-export function eventMusic(active: false | "city" | "shadow", tail=false) {
- if(!active&&tail&&special&&!special.paused&&ctx&&wired.has(special)){
-   if(transition)return
-   const gain=wired.get(special)!.gain,now=ctx.currentTime
-   gain.setValueAtTime(1,now+4)
-   gain.linearRampToValueAtTime(0,now+10)
-   const fade={enter:0,end:0,overlap:false}
-   transition=fade
-   fade.enter=window.setTimeout(()=>{
-     if(transition!==fade)return
-     fade.overlap=true
-     soundtrack()
-     const next=current&&wired.get(current)?.gain
-     if(next){
-       next.setValueAtTime(0,ctx.currentTime)
-       next.linearRampToValueAtTime(1,ctx.currentTime+3)
-     }
-   },7000)
-   fade.end=window.setTimeout(()=>{if(transition===fade)eventMusic(false)},10000)
-   return
- }
- if(transition){
-   clearTimeout(transition.enter);clearTimeout(transition.end)
-   transition=undefined
-   resetGain(current)
- }
+export function eventMusic(active: false | "city" | "shadow", tail = false) {
+  if (
+    !active &&
+    tail &&
+    special &&
+    !special.paused &&
+    ctx &&
+    wired.has(special)
+  ) {
+    if (transition) return;
+    const gain = wired.get(special)!.gain,
+      now = ctx.currentTime;
+    gain.setValueAtTime(1, now + 4);
+    gain.linearRampToValueAtTime(0, now + 10);
+    const fade = { enter: 0, end: 0, overlap: false };
+    transition = fade;
+    fade.enter = window.setTimeout(() => {
+      if (transition !== fade) return;
+      fade.overlap = true;
+      soundtrack();
+      const next = current && wired.get(current)?.gain;
+      if (next) {
+        next.setValueAtTime(0, ctx.currentTime);
+        next.linearRampToValueAtTime(1, ctx.currentTime + 3);
+      }
+    }, 7000);
+    fade.end = window.setTimeout(() => {
+      if (transition === fade) eventMusic(false);
+    }, 10000);
+    return;
+  }
+  if (transition) {
+    clearTimeout(transition.enter);
+    clearTimeout(transition.end);
+    transition = undefined;
+    resetGain(current);
+  }
   if (special) {
     special.onerror = null;
     special.pause();
@@ -197,7 +213,7 @@ function soundtrack() {
     special.volume = volume;
     if (!volume || paused) special.pause();
     else if (special.paused) void special.play().catch(() => {});
-    if(!transition?.overlap)return;
+    if (!transition?.overlap) return;
   }
   if (!volume || paused) {
     current?.pause();
@@ -341,7 +357,7 @@ export function artillerySound(impact: boolean) {
   }
 }
 let meter: AnalyserNode | undefined;
-const wired = new WeakMap<HTMLAudioElement,GainNode>();
+const wired = new WeakMap<HTMLAudioElement, GainNode>();
 function attach(el: HTMLAudioElement) {
   if (!ctx || wired.has(el)) return;
   if (!meter) {
@@ -352,7 +368,9 @@ function attach(el: HTMLAudioElement) {
     meter.maxDecibels = -22;
     meter.connect(ctx.destination);
   }
-  const gain=ctx.createGain();ctx.createMediaElementSource(el).connect(gain).connect(meter);wired.set(el,gain);
+  const gain = ctx.createGain();
+  ctx.createMediaElementSource(el).connect(gain).connect(meter);
+  wired.set(el, gain);
 }
 export function spectrum(node: HTMLElement) {
   const bars = Array.from(node.children) as HTMLElement[],

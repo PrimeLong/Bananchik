@@ -1343,7 +1343,9 @@ main .menu .resume {
   min-width: 30px;
   min-height: 30px;
 }
-.table.replay .right > :not(.round, .replayBar, small) {
+.table.replay
+  .right
+  > :not(.round, .replayBar, small, .worldStats, .logReturn) {
   display: none;
 }
 .table.replay .board {

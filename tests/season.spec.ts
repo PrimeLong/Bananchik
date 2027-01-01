@@ -180,3 +180,63 @@ test("idle short duel and settings on phone", async ({ page }) => {
     timeout: 12500,
   });
 });
+test("catalog ban seals a card and a past objective is visible", async ({
+  page,
+}) => {
+  test.setTimeout(80000);
+  const state = create({
+    minutes: 0,
+    points: 0,
+    frequency: 0,
+    level: 1,
+    color: 0,
+    wins: 2,
+    disabled: [],
+  });
+  state.phase = "play";
+  state.players[0].hand = [35, 36];
+  state.roundId = "test-history";
+  state.goals = [{ id: 21, s: 0, progress: 0, target: 4 }];
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(process.env.URL || "http://localhost:3102");
+  await page.evaluate((state) => {
+    localStorage.arcaneSolo = JSON.stringify({
+      state,
+      side: 0,
+      code: "",
+      names: ["Саша", "Оракул"],
+      online: [true, true],
+    });
+  }, state);
+  await page.reload();
+  await page.getByText("Продолжить игру").click();
+  await page.getByText("Против бота", { exact: true }).click();
+  await page.mouse.move(720, 899);
+  await page.waitForTimeout(800);
+  await page.locator(".fanDock .card").first().click();
+  await page.getByPlaceholder("Поиск по каталогу").fill("Отступление");
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "test-results/ban.jpg" });
+  await page.locator(".banShelf button").click();
+  await expect(page.locator(".fanDock .ironSeal")).toHaveCount(1);
+  await page.mouse.move(950, 350);
+  await page.waitForTimeout(500);
+  await page.locator('[data-x="4"][data-y="6"]').click();
+  await page.locator('[data-x="4"][data-y="4"]').click();
+  await expect(page.getByTitle("Все ходы раунда")).toContainText("2", {
+    timeout: 20000,
+  });
+  await page.reload();
+  await page.getByText("Продолжить игру").click();
+  await page.getByText("Против бота", { exact: true }).click();
+  await page.getByTitle("Все ходы раунда").click();
+  await expect(page.locator(".moveList button")).toHaveCount(3);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: "test-results/log.jpg" });
+  await page.locator(".moveList button").nth(1).click();
+  await expect(page.locator(".replay .objective")).toContainText(
+    "Превосходство",
+  );
+  await page.waitForTimeout(650);
+  await page.screenshot({ path: "test-results/ledger.jpg" });
+});

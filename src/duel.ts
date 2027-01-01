@@ -1,3 +1,4 @@
+import { excluded } from "./cards.ts";
 import type { Side, Match, Action } from "./types.ts";
 export const decisionMs = 10000;
 export type Duel = {
@@ -67,7 +68,7 @@ export function playDuel(m: Match, s: Side, a: Action, now: number) {
   function finish(winner?: Side) {
     if (winner !== undefined) {
       const pool = Array.from({ length: 29 }, (_, i) => i)
-        .filter((i) => !m.config?.disabled.includes(i))
+        .filter((i) => !excluded(m).includes(i))
         .map((i) => ({
           i,
           score:
@@ -80,7 +81,7 @@ export function playDuel(m: Match, s: Side, a: Action, now: number) {
           choices: pool.slice(0, 3).map((x) => x.i),
           started: now,
         };
-      else m.players[winner].hand.push(29);
+      else if (!excluded(m).includes(29)) m.players[winner].hand.push(29);
     }
     m.event =
       winner === undefined
@@ -106,10 +107,6 @@ export function playDuel(m: Match, s: Side, a: Action, now: number) {
   } else if (!t.length) throw Error("Выберите карту для атаки");
   else if (s === defender) {
     d.taking = true;
-    if (d.deck.length) {
-      d.hands[attacker].push(d.trump);
-      d.deck = [];
-    }
   }
   d.turn = attacker;
   // A defender who takes may still receive matching ranks up to the attack limit.
@@ -122,6 +119,10 @@ export function playDuel(m: Match, s: Side, a: Action, now: number) {
     return;
   if (d.taking) {
     d.hands[defender].push(...t);
+    if (d.deck.length) {
+      d.hands[attacker].push(d.trump);
+      d.deck = [];
+    }
   }
   if (!d.hands[0].length || !d.hands[1].length)
     return finish(

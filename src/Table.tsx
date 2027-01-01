@@ -1,5 +1,5 @@
 import { Storm } from "./Storm";
-import { locked,untilIce } from "./winter";
+import { locked, untilIce } from "./winter";
 import { rank, metal } from "./rank";
 import { moves as playable, suit } from "./duel";
 import { DuelBoard } from "./Collection";
@@ -57,7 +57,67 @@ export function Table({
   const prev = useRef(m);
   const [focus, setFocus] = useState(0);
   const [botBuy, setBotBuy] = useState(0);
-  const [frames, record] = useState<Match[]>([]);
+  // Cache only positions already visible to this seat, one per completed move.
+  const ledgerKey = "chess:ledger:" + (roomCode || "solo") + ":" + s;
+  const [frames, record] = useState<Match[]>(() => {
+    if (!m.roundId) return [];
+    try {
+      const saved = JSON.parse(
+        sessionStorage.getItem(ledgerKey) || "[]",
+      ) as Match[];
+      return saved.filter(
+        (f) => f.roundId === m.roundId && (f.ply ?? 0) < (m.ply ?? 0),
+      );
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    if (!m.roundId || !frames.length || frames.at(-1)?.roundId !== m.roundId)
+      return;
+    try {
+      sessionStorage.setItem(
+        ledgerKey,
+        JSON.stringify(
+          frames.map(
+            ({
+              pos,
+              other,
+              goals,
+              laws,
+              hiddenLaws,
+              bans,
+              roundId,
+              round,
+              ply,
+              event,
+              last,
+              lastBoard,
+              reason,
+            }) => ({
+              pos,
+              other,
+              goals,
+              laws,
+              hiddenLaws,
+              bans,
+              roundId,
+              round,
+              ply,
+              event,
+              last,
+              lastBoard,
+              reason,
+            }),
+          ),
+        ),
+      );
+    } catch {
+      /* Full storage should not interrupt the live game. */
+    }
+  }, [frames, ledgerKey, m.roundId]);
+  const [dialog, modal] = useState<"log" | "ban">(),
+    [query, search] = useState("");
   const [cursor, seek] = useState<number>();
   useEffect(() => {
     if (m.phase === "shop") {
@@ -90,7 +150,7 @@ export function Table({
   useLayoutEffect(() => {
     if (!anthem) return;
     eventMusic(anthem);
-    return () => eventMusic(false,true);
+    return () => eventMusic(false, true);
   }, [anthem]);
   const code = roomCode || m.config;
   const frequency = m.config?.frequency ?? 10;
@@ -113,6 +173,7 @@ export function Table({
     c = cards[card],
     foe = (1 - s) as Side;
   function reset() {
+    modal(undefined);
     select(-1);
     choose("");
     show(undefined);
@@ -212,6 +273,7 @@ export function Table({
   function pick(i: number, x?: number, y?: number, dropped = false, b = world) {
     if (shop) b = 0;
     const n = u.hand[i];
+    if (m.bans?.includes(n)) return warn("Карта запрещена до конца раунда");
     if (locked(pos(b), n, i)) return warn("Карта скована льдом");
     select(i);
     rev("");
@@ -242,7 +304,12 @@ export function Table({
     }
     if (n === 32 && shop === false)
       return warn("Наследника выбирают при подготовке");
-    if (n >= 20 && n !== 32) return dropped ? run(a) : show(a);
+    if (n === 35) {
+      search("");
+      modal("ban");
+      return;
+    }
+    if (n >= 20 && n < 35 && n !== 32) return dropped ? run(a) : show(a);
     if ([2, 9, 10, 11, 16, 19].includes(n)) return dropped ? run(a) : test(a);
     if (n === 14 || x === undefined) return;
     const target = pos(b).pieces.find((f) => f.x === x && f.y === y);
@@ -349,7 +416,7 @@ export function Table({
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
   }, []);
-  const goals = m.goals ?? [];
+  const goals = shown.goals ?? [];
   const ids = [...new Set(goals.map((g) => g.id))];
 
   return (
@@ -394,6 +461,7 @@ export function Table({
         hand.length > 0 && (
           <Hand
             key={m.round + "-" + s + "-" + m.phase}
+            bans={m.bans}
             hand={hand}
             winter={p.winter}
             chosen={idx}
@@ -556,10 +624,11 @@ export function Table({
                   ‹
                 </button>
                 <button
-                  title="К текущей позиции"
+                  title={past ? "К текущей позиции" : "Все ходы раунда"}
                   onClick={() => {
                     reset();
-                    seek(past ? undefined : frames.length - 2);
+                    if (past) seek(undefined);
+                    else modal("log");
                   }}
                 >
                   {past ? "К игре" : "История"} · {shown.ply ?? 0}
@@ -578,6 +647,11 @@ export function Table({
                   ›
                 </button>
               </nav>
+            )}
+            {past && (
+              <button className="logReturn" onClick={() => modal("log")}>
+                Все ходы
+              </button>
             )}
             {past && (
               <small>Просмотр позиции {play ? "· время идёт" : ""}</small>
@@ -635,8 +709,8 @@ export function Table({
                 <span>
                   ❄　
                   {p.winter < 5 ? "Снег" : p.winter < 12 ? "Метель" : "Буран"}
-                  　·　
-                  До льда {untilIce(p.winter)} {movesWord(untilIce(p.winter))}
+                  　·　 До льда {untilIce(p.winter)}{" "}
+                  {movesWord(untilIce(p.winter))}
                 </span>
                 <small>
                   Светящиеся клетки замёрзнут следующими. Центр замёрзнет
@@ -678,13 +752,18 @@ export function Table({
                   </small>
                 </div>
               ))}
-              {!!m.hiddenLaws && (
+              {shown.bans?.map((n) => (
+                <div key={"ban" + n} className="edict">
+                  Запрет · {cards[n].name}
+                </div>
+              ))}
+              {!!shown.hiddenLaws && (
                 <div className="veilLaw">
-                  ◆ Тайные законы соперника · {m.hiddenLaws}
+                  ◆ Тайные законы соперника · {shown.hiddenLaws}
                   <small>Могут ограничивать ходы</small>
                 </div>
               )}
-              {m.laws
+              {shown.laws
                 ?.filter((l) => l.s === s)
                 .map((l) => (
                   <details key={l.id}>
@@ -763,7 +842,11 @@ export function Table({
                 </p>
                 {card === 14 && (
                   <div className="copies">
-                    {[...new Set(u.used.filter((n) => n !== 14))].map((n) => (
+                    {[
+                      ...new Set(
+                        u.used.filter((n) => n !== 14 && !m.bans?.includes(n)),
+                      ),
+                    ].map((n) => (
                       <button
                         key={n}
                         onClick={() =>
@@ -888,10 +971,10 @@ export function Table({
               </button>
             )}
             {end && (
-              <div className="result">
+              <div className="result verdict" data-win={m.winner === s}>
                 <div className="panel">
                   <small>
-                    {m.phase === "over" ? "МАТЧ ЗАВЕРШЁН" : "РАУНД " + m.round}
+                    {m.phase === "over" ? "МАТЧ ЗАВЕРШЁН" : "ИТОГ РАУНДА"}
                   </small>
                   <h2>
                     {m.winner == null
@@ -903,9 +986,13 @@ export function Table({
                         : "Победа · " + names[m.winner]}
                   </h2>
                   <p>{m.reason}</p>
-                  <h2>
-                    {m.players[0].score} : {m.players[1].score}
-                  </h2>
+                  <div className="scoreRibbon">
+                    <span>{names[0]}</span>
+                    <b>
+                      {m.players[0].score} · {m.players[1].score}
+                    </b>
+                    <span>{names[1]}</span>
+                  </div>
                   <button
                     onClick={() =>
                       m.phase === "end" ? run({ type: "next" }) : leave()
@@ -919,6 +1006,100 @@ export function Table({
           </>
         )}
       </section>
+      {dialog && (
+        <div className="archiveShade" onClick={reset}>
+          <section
+            className="archive"
+            role="dialog"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <header>
+              <div>
+                <small>РАУНД {m.round}</small>
+                <h2>{dialog === "ban" ? "Запрет" : "История ходов"}</h2>
+              </div>
+              <button aria-label="Закрыть" onClick={reset}>
+                ×
+              </button>
+            </header>
+            {dialog === "ban" ? (
+              <>
+                <p>Запретите одну карту для обоих игроков до конца раунда.</p>
+                <input
+                  placeholder="Поиск по каталогу"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />
+                <div className="banShelf">
+                  {cards.map(
+                    (v, n) =>
+                      v.name
+                        .toLowerCase()
+                        .includes(query.trim().toLowerCase()) &&
+                      !m.config?.disabled.includes(n) && (
+                        <button
+                          key={n}
+                          disabled={m.bans?.includes(n)}
+                          title={v.desc}
+                          onClick={() => {
+                            modal(undefined);
+                            run({ type: "card", index: idx, copy: n });
+                          }}
+                        >
+                          <Card id={n} banned={m.bans?.includes(n)} />
+                        </button>
+                      ),
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                {play && <small>Время партии идёт</small>}
+                <div className="moveList">
+                  {frames.map((f, i) => {
+                    const move = f.last,
+                      b = f.lastBoard ?? 0,
+                      board = b ? f.other : f.pos;
+                    const prev = frames[i - 1],
+                      old = b ? prev?.other : prev?.pos;
+                    const origin = old?.pieces.find((p) => p.id === move?.id);
+                    const square = (v: { x: number; y: number }, h: number) =>
+                      String.fromCharCode(97 + v.x) + (h - v.y);
+                    return (
+                      <button
+                        key={i}
+                        aria-current={i === (cursor ?? frames.length - 1)}
+                        onClick={() => {
+                          seek(i === frames.length - 1 ? undefined : i);
+                          modal(undefined);
+                        }}
+                      >
+                        <small>{f.ply || 0}</small>
+                        <span>
+                          {!f.ply ? "Начало" : origin ? names[origin.s] : "Ход"}
+                          {f.other ? " · " + (b + 1) : ""}
+                        </span>
+                        <b>
+                          {move && board
+                            ? (origin && old
+                                ? square(origin, old.h) + " → "
+                                : "") + square(move, board.h)
+                            : f.ply
+                              ? "Скрыт"
+                              : "◆"}
+                        </b>
+                        {(f.reason || f.event) && (
+                          <em>{f.reason || f.event}</em>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </section>
+        </div>
+      )}
       {reveal !== undefined && (
         <div
           className={"shade " + (cards[reveal].rarity >= 5 ? "mythic" : "")}

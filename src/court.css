@@ -2066,29 +2066,445 @@ main .tundra .board-grid .tile.ice {
     opacity: 1;
   }
 }
-main .snowfall{
- overflow:hidden;contain:strict;transition:opacity 1.6s;
- mask-image:radial-gradient(ellipse at center,#0005 0%,#0007 37%,#000c 69%,black 90%)
+main .snowfall {
+  overflow: hidden;
+  contain: strict;
+  transition: opacity 1.6s;
+  mask-image: radial-gradient(
+    ellipse at center,
+    #0005 0%,
+    #0007 37%,
+    #000c 69%,
+    black 90%
+  );
 }
-.snowfall i,.snowfall b{
- position:absolute;inset:-320px 0 0 -640px;pointer-events:none;
- background-size:640px 320px;transition:opacity 1.5s;will-change:transform;
- animation:windSheet 5s linear infinite
+.snowfall i,
+.snowfall b {
+  position: absolute;
+  inset: -320px 0 0 -640px;
+  pointer-events: none;
+  background-size: 640px 320px;
+  transition: opacity 1.5s;
+  will-change: transform;
+  animation: windSheet 5s linear infinite;
 }
-.snowfall i:nth-child(2){animation:windGust 2.6s linear infinite}
-.snowfall i:nth-child(3){animation:windGust 1.22s linear infinite;animation-delay:-.35s}
-.snowfall b{
- inset:-30% -60%;background:
- radial-gradient(ellipse 31% 6% at 33% 43%,#b0dbff4a,transparent),
- radial-gradient(ellipse 40% 11% at 62% 68%,#b9dfff40,transparent),
- radial-gradient(ellipse 28% 8% at 60% 25%,#bbdeff59,transparent);
- animation:spindrift 6.5s ease-in-out infinite alternate
+.snowfall i:nth-child(2) {
+  animation: windGust 2.6s linear infinite;
 }
-@keyframes windSheet{from{transform:translate3d(0,0,0)}to{transform:translate3d(640px,320px,0)}}
-@keyframes windGust{0%{transform:translate3d(0,0,0)}32%{transform:translate3d(167px,98px,0)}75%{transform:translate3d(505px,252px,0)}100%{transform:translate3d(640px,320px,0)}}
-@keyframes spindrift{from{transform:translate3d(-16%,-10%,0) rotate(13deg)}to{transform:translate3d(18%,12%,0) rotate(19deg)}}
-@media(prefers-reduced-motion:reduce){
- .snowfall i:first-child{animation-duration:14s}
- .snowfall i:nth-child(2){animation-duration:8s}
- .snowfall i:nth-child(3),.snowfall b{animation:none}
+.snowfall i:nth-child(3) {
+  animation: windGust 1.22s linear infinite;
+  animation-delay: -0.35s;
+}
+.snowfall b {
+  inset: -30% -60%;
+  background:
+    radial-gradient(ellipse 31% 6% at 33% 43%, #b0dbff4a, transparent),
+    radial-gradient(ellipse 40% 11% at 62% 68%, #b9dfff40, transparent),
+    radial-gradient(ellipse 28% 8% at 60% 25%, #bbdeff59, transparent);
+  animation: spindrift 6.5s ease-in-out infinite alternate;
+}
+@keyframes windSheet {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(640px, 320px, 0);
+  }
+}
+@keyframes windGust {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  32% {
+    transform: translate3d(167px, 98px, 0);
+  }
+  75% {
+    transform: translate3d(505px, 252px, 0);
+  }
+  100% {
+    transform: translate3d(640px, 320px, 0);
+  }
+}
+@keyframes spindrift {
+  from {
+    transform: translate3d(-16%, -10%, 0) rotate(13deg);
+  }
+  to {
+    transform: translate3d(18%, 12%, 0) rotate(19deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snowfall i:first-child {
+    animation-duration: 14s;
+  }
+  .snowfall i:nth-child(2) {
+    animation-duration: 8s;
+  }
+  .snowfall i:nth-child(3),
+  .snowfall b {
+    animation: none;
+  }
+}
+
+/* Round ledger and edicts */
+main .archiveShade {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #05060ad6;
+  backdrop-filter: blur(9px);
+  z-index: 240;
+}
+main .archive {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(490px, 94vw);
+  max-height: 86dvh;
+  padding: clamp(16px, 3vw, 30px);
+  border: 1px solid #cda67169;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 10% 0%, #372925, transparent 52%), #111419;
+  box-shadow: 0 30px 100px #000a;
+  color: #f5efdf;
+  text-align: left;
+  animation: ledger 0.28s ease-out;
+}
+@keyframes ledger {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+main .archive:has(.banShelf) {
+  width: min(810px, 94vw);
+}
+.archive header,
+.archive .moveList button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+main .archive header button {
+  font-size: 23px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+}
+main .archive :is(h2, p) {
+  margin: 0;
+  color: inherit;
+}
+main .archive small {
+  color: #d8b781;
+  letter-spacing: 0.12em;
+}
+main .archive input {
+  width: 100%;
+  background: #090c1099;
+  color: #fafafa;
+  padding: 12px;
+  border: 1px solid #ffffff30;
+  border-radius: 9px;
+}
+.moveList,
+.banShelf {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #917755 transparent;
+}
+main .archive .moveList button {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  border-radius: 8px;
+  padding: 13px;
+  margin: 3px 0;
+  font: 500 14px var(--body);
+  background: #ffffff06;
+  color: #f2ebdf;
+  border: 1px solid transparent;
+}
+.moveList span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.moveList em {
+  grid-column: 2/-1;
+  font: 13px/1.45 var(--body);
+  color: #dfbf91;
+}
+main .archive .moveList button:is(:hover, [aria-current="true"]) {
+  background: #70413a55;
+  border-color: #bd7c58;
+}
+.banShelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 14px;
+  padding: 8px;
+}
+main .banShelf button {
+  background: none;
+  padding: 0;
+  border: none;
+  min-width: 0;
+  box-shadow: none;
+  transition: filter 0.2s;
+}
+main .banShelf button:hover {
+  filter: brightness(1.26);
+}
+main .banShelf button .card {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 0.72;
+  pointer-events: none;
+  transform: none !important;
+}
+main .card .engraving {
+  position: relative;
+  height: 63%;
+  overflow: hidden;
+  color: var(--hue);
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, var(--hue) 30%, #080d19),
+    #0d1119 72%
+  );
+  display: grid;
+  place-items: center;
+}
+.engraving svg,
+.ironSeal svg {
+  width: 95%;
+  filter: drop-shadow(0 2px 6px #0008);
+}
+main .card .ironSeal {
+  display: grid;
+  position: absolute;
+  inset: 0 0 37%;
+  z-index: 20;
+  place-items: center;
+  align-content: center;
+  background:
+    linear-gradient(32deg, transparent 49%, #caab7590 50%, transparent 51%),
+    linear-gradient(-32deg, transparent 49%, #caab7590 50%, transparent 51%),
+    #090910c9;
+  color: #efc584;
+  backdrop-filter: grayscale(1);
+  font: 600 12px var(--body);
+  text-shadow: 0 1px 4px black;
+  pointer-events: none;
+}
+.ironSeal svg {
+  width: 77%;
+}
+main .table .right .worldStats :is(.objective, .edict),
+main .table .right .verdict .panel {
+  color: #f7edda;
+  background: linear-gradient(125deg, #24252b, #14161b);
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid #d7b78350;
+  box-shadow: inset 0 1px #ffffff0a;
+  text-align: left;
+}
+main .table .right .worldStats .objective strong {
+  font: 600 17px/1.15 var(--title);
+  color: #ebc68a;
+}
+main .table .objective .standing {
+  font: 500 13px var(--body);
+  gap: 5px;
+  margin: 11px 0;
+}
+main .table .objective .standing b {
+  color: #efcf9c;
+}
+main .table .objective progress {
+  appearance: none;
+  height: 4px;
+  width: 100%;
+  background: #ffffff21;
+  border: none;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.objective progress::-webkit-progress-bar {
+  background: transparent;
+}
+.objective progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #b17343, #f1d396);
+}
+main .table .objective small {
+  font: 12px/1.45 var(--body);
+  color: #c9c6c1;
+}
+main .table .right .verdict .panel {
+  --accent: #e68179;
+  text-align: center;
+  background:
+    radial-gradient(
+      ellipse at top,
+      color-mix(in srgb, var(--accent) 17%, transparent),
+      transparent 68%
+    ),
+    #14161b;
+  display: grid;
+  gap: 12px;
+  justify-items: stretch;
+  animation: ledger 0.4s ease-out;
+}
+main .verdict[data-win="true"] .panel {
+  --accent: #edc58e !important;
+}
+main .table .right .verdict .panel :is(h2, p, small) {
+  margin: 0;
+  line-height: 1.35;
+  color: #ece6dc;
+}
+main .table .right .verdict .panel h2 {
+  font: 600 clamp(22px, 2vw, 33px) var(--title);
+  color: var(--accent);
+}
+main .table .right .verdict .panel small {
+  letter-spacing: 0.16em;
+  font-size: 10px;
+}
+main .table .right .verdict .panel p {
+  font-size: 13px;
+}
+.scoreRibbon {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  border-block: 1px solid #ffffff19;
+  padding: 12px 0;
+  font: 12px var(--body);
+}
+.scoreRibbon span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scoreRibbon b {
+  font: 600 21px var(--body);
+  color: #f0cd93;
+}
+main .table .right .verdict .panel button {
+  width: 100%;
+  font-size: 14px;
+  background: linear-gradient(125deg, #994340, #542627);
+  color: #fff;
+  border: 1px solid #c77865;
+  padding: 12px 4px;
+  border-radius: 9px;
+}
+main .panel.settings {
+  overflow-x: hidden;
+  overflow-y: auto;
+  max-width: 94vw;
+}
+main .panel.settings :is(select, input, .jukebox, details) {
+  min-width: 0;
+  max-width: 100%;
+}
+main .reward[data-metal] {
+  animation: awardReveal 6.1s both !important;
+  font-variant-numeric: tabular-nums;
+  grid-template-columns: 78px minmax(0, 1fr) auto;
+}
+main .reward[data-metal] .medal,
+main .level[data-metal] b {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  line-height: 1;
+  animation: none !important;
+  font-family: var(--body);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+main .reward[data-metal] .medal b {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  line-height: 1;
+  font-family: var(--body);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+main .reward.up .medal:after {
+  inset: -7px;
+  border-radius: 50%;
+  animation: haloOnce 1.4s ease-out both;
+}
+main .reward .burst {
+  display: none;
+}
+main .reward .xpLine {
+  overflow: hidden;
+}
+main .reward .xpLine i {
+  transition: none;
+}
+@keyframes haloOnce {
+  from {
+    opacity: 1;
+    box-shadow: 0 0 16px var(--alloy);
+  }
+  to {
+    opacity: 0;
+    scale: 1.65;
+  }
+}
+@keyframes awardReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+  10%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+main .card .ironSeal svg {
+  width: 64%;
+}
+main .card:has(.engraving) strong,
+main .table .banShelf .card strong {
+  font-size: 9.5cqw;
+  white-space: normal;
+  color: #fff;
+}
+main .table .banShelf .card small {
+  color: var(--hue);
+}
+main .archive .banShelf .card {
+  aspect-ratio: 0.63;
+  text-align: center;
+}
+main .archive .banShelf .card strong {
+  min-height: 22%;
+  padding: 3%;
+  display: grid;
+  place-items: center;
+}
+main .banShelf .card b {
+  display: none;
 }

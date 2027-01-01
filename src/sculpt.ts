@@ -9,7 +9,7 @@ export function sculpture(p: Pick<Piece, "t" | "s">, matcap?: T.Texture) {
     : new T.MeshStandardMaterial({
         color: p.s ? 0x232938 : 0xf3e3c9,
         metalness: p.s ? 0.46 : 0.12,
-        roughness: p.s ? 0.32 : 0.29,
+        roughness: p.s ? 0.26 : 0.24,
       });
   function add(g: T.BufferGeometry, y = 0, x = 0, z = 0, m = mat) {
     const mesh = new T.Mesh(g, m);
@@ -133,6 +133,7 @@ export function sculpture(p: Pick<Piece, "t" | "s">, matcap?: T.Texture) {
   }
   band(0.638, -0.95, 0.013);
   band(0.51, -0.62, 0.011);
+  if (p.t !== "n") band(0.363, 0.305, 0.009);
   band(0.633, -0.806, 0.027);
   band(0.506, -0.578, 0.024);
   if (p.t !== "n")
@@ -288,33 +289,67 @@ export function sculpture(p: Pick<Piece, "t" | "s">, matcap?: T.Texture) {
     add(new RoundedBoxGeometry(0.13, 0.5, 0.12, 4, 0.019), 1);
     add(new RoundedBoxGeometry(0.5, 0.13, 0.12, 4, 0.019), 1.06);
   } else if (p.t === "q") {
+    // Continuous scalloped diadem with a rolled lip and a hollow interior.
     turned([
       [0, 0.37],
-      [0.25, 0.37],
-      [0.36, 0.64],
-      [0.38, 0.7],
-      [0, 0.71],
+      [0.245, 0.37],
+      [0.267, 0.424],
+      [0.306, 0.467],
+      [0.323, 0.5],
+      [0.317, 0.54],
+      [0.3, 0.55],
+      [0, 0.55],
     ]);
-    for (let j = 0; j < 7; j++) {
-      const a = (j * 2 * Math.PI) / 7;
-      const root = new T.Group();
-      root.rotation.y = a;
-      const tooth = new T.Mesh(new T.ConeGeometry(0.174, 0.66, 48), mat);
-      tooth.rotation.x = 0.37;
-      tooth.position.set(0, 0.82, 0.365);
-      root.add(tooth);
-      group.add(root);
+    band(0.307, 0.483, 0.018);
+    band(0.322, 0.542, 0.012);
+    const segments = 192;
+    const profile = [
+      [0.305, 0.52, 0],
+      [0.328, 0.56, 0],
+      [0.345, 0.61, 0],
+      [0.37, 0.69, 0.028],
+      [0.39, 0.75, 0.11],
+      [0.417, 0.79, 0.21],
+      [0.425, 0.796, 0.22],
+      [0.416, 0.806, 0.22],
+      [0.39, 0.8, 0.21],
+      [0.366, 0.77, 0.16],
+      [0.335, 0.704, 0.038],
+      [0.305, 0.595, 0],
+      [0, 0.55, 0],
+    ];
+    const crown = new T.LatheGeometry(
+      profile.map(([r, y]) => new T.Vector2(r, y)),
+      segments,
+    );
+    const v = crown.attributes.position;
+    for (let i = 0; i < v.count; i++) {
+      const a = (Math.floor(i / profile.length) * Math.PI * 2) / segments;
+      const rise =
+        profile[i % profile.length][2] *
+        Math.pow(0.5 + 0.5 * Math.cos(8 * a), 2);
+      v.setXYZ(
+        i,
+        v.getX(i) * (1 + rise),
+        v.getY(i) + rise,
+        v.getZ(i) * (1 + rise),
+      );
+    }
+    crown.computeVertexNormals();
+    add(crown);
+    for (let j = 0; j < 8; j++) {
+      const a = (j * Math.PI) / 4;
       add(
-        new T.SphereGeometry(0.081, 28, 20),
-        1.13,
-        0.48 * Math.sin(a),
-        0.48 * Math.cos(a),
+        new T.SphereGeometry(0.049, 20, 14),
+        1.036,
+        0.509 * Math.sin(a),
+        0.509 * Math.cos(a),
         trim,
       );
     }
-    band(0.361, 0.54);
-    band(0.39, 0.65, 0.014);
-    ball(0.269, 0.76);
+    ball(0.291, 0.756).scale.y = 1.04;
+    band(0.125, 1.028, 0.016);
+    add(new T.SphereGeometry(0.09, 32, 20), 1.113, 0, 0, trim);
   } else if (p.t === "a") {
     add(new T.OctahedronGeometry(0.44), 0.78).scale.y = 1.35;
   }
@@ -410,7 +445,7 @@ export function mount(node: HTMLElement, pieces: { current: Piece[] }) {
           if (o instanceof T.Mesh && o.material.isMeshStandardMaterial)
             o.material = new T.MeshMatcapMaterial({
               matcap: maps[0],
-              color: 0xe6a458,
+              color: 0xe0ac68,
             });
         });
       }

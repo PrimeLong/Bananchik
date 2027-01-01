@@ -1,3 +1,4 @@
+import { cards } from "../src/cards.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { act, create } from "../src/match.ts";
@@ -110,7 +111,7 @@ test("disabled cards, round reset and odd point leftovers", () => {
     level: 1,
     frequency: 10,
     color: 0,
-    disabled: Array.from({ length: 30 }, (_, i) => i + 1),
+    disabled: Array.from({ length: cards.length - 1 }, (_, i) => i + 1),
   });
   m = act(act(m, 0, { type: "ready" }), 1, { type: "ready" });
   assert.deepEqual(m.players[0].hand, [0, 0]);

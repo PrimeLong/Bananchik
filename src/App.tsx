@@ -310,11 +310,6 @@ function App() {
                       Всего {xp} XP · до уровня {1 + rank(xp).level} ещё{" "}
                       {rank(xp).need - rank(xp).xp} XP
                     </p>
-                    <p>
-                      За победу в раунде по сети — 16 XP. Против бота — от 5 до
-                      23 XP в зависимости от сложности. Каждая полная минута
-                      добавляет 1 XP, максимум 12.
-                    </p>
                     <button onClick={() => stats(false)}>Закрыть</button>
                   </div>
                 </div>

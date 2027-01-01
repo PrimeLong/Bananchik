@@ -35,6 +35,9 @@ function Glyph({ symbol }: { symbol: string }) {
   );
 }
 const abilities: Record<string, string> = {
+  retreat: "Отступление без взятия",
+  watch: "Шаг по прямой без взятия",
+  vault: "Прыжок на две клетки по прямой",
   step: "Первый ход до трёх клеток",
   king: "Шаг короля",
   knight: "Прыжок коня",
@@ -138,7 +141,7 @@ export function Board({
   const upcoming =
     pos.winter === undefined
       ? undefined
-      : front(pos)[(pos.ice?.length??0)/2];
+      : front(pos)[(pos.ice?.length ?? 0) / 2];
   const col = (x: number) => (side ? w - 1 - x : x);
   const row = (y: number) => (side ? h - 1 - y : y);
   const [curtain, setCurtain] = useState(!!pos.red);

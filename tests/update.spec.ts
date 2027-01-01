@@ -11,6 +11,7 @@ test("marks, captured backdrop, hidden gem, final board and dislikes", async ({
   m.phase = "play";
   m.clock = [600000, 600000];
   m.players[0].hand = [21, 25, 27];
+  m.goals = [{ id: 21, s: 0, progress: 0, target: 4 }];
   m.pos.pieces[16].mods = ["super"];
   m.pos.portals = [25, 38];
   let push = () => {};
@@ -39,7 +40,7 @@ test("marks, captured backdrop, hidden gem, final board and dislikes", async ({
   await page.getByTitle("Настройки").click();
   await expect(sel.locator('option[value="' + before + '"]')).toHaveCount(0);
   await page.getByText(/Вернуть скрытые/).click();
-  await expect(sel.locator("option")).toHaveCount(26);
+  await expect(sel.locator("option")).toHaveCount(46);
   await page.getByText("Вернуться", { exact: true }).click();
   await page.screenshot({ path: "test-results/menu.jpg" });
   await page.getByText("По сети").click();
@@ -76,8 +77,12 @@ test("marks, captured backdrop, hidden gem, final board and dislikes", async ({
   m.ply = 1;
   m.pos.pieces[16].y = 2;
   push();
+  await page.getByTitle("Все ходы раунда").click();
+  await expect(page.locator(".moveList button")).toHaveCount(2);
+  await page.getByLabel("Закрыть", { exact: true }).click();
   await page.getByTitle("Предыдущий ход").click();
   await expect(page.locator(".replay")).toBeVisible();
+  await expect(page.locator(".objective").first()).toBeVisible();
   await page.getByTitle("Следующий ход", { exact: true }).click();
   await expect(page.locator(".pieceNote")).toHaveCount(1);
   m.phase = "end";
@@ -93,7 +98,7 @@ test("Expansion follows top and side drops without confirmation", async ({
 }) => {
   test.setTimeout(65000);
   const m = create();
-  m.players[1].points=0;
+  m.players[1].points = 0;
   m.players[0].hand = [4, 4];
   await page.goto(process.env.URL || "http://localhost:3102");
   await page.evaluate(

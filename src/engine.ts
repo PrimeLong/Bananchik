@@ -103,9 +103,20 @@ function generate(
   if (a.t === "b" || a.t === "q" || mod("super")) rays(diagonal, true);
   if (a.t === "n" || mod("knight") || mod("super")) rays(jumps);
   if (a.t === "k" || mod("king")) rays(adjacent);
+  if (mod("vault")) rays(straight.map(([x, y]) => [2 * x, 2 * y]));
+  if (!attacks && mod("watch"))
+    for (const [dx, dy] of straight)
+      if (!b.at(a.x + dx, a.y + dy)) add(a.x + dx, a.y + dy);
   if (a.t === "p") {
     const dy = forward(a.s);
     if (!attacks) {
+      if (
+        mod("retreat") &&
+        a.y - dy > 0 &&
+        a.y - dy < p.h - 1 &&
+        !b.at(a.x, a.y - dy)
+      )
+        add(a.x, a.y - dy);
       const limit = a.moved ? 1 : mod("step") ? 3 : 2;
       for (let i = 1; i <= limit; i++) {
         const y = a.y + i * dy;

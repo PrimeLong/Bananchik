@@ -6,8 +6,8 @@ import type { GameConfig } from "./types";
 import "./setup.css";
 
 const decks = [
-  { label: "Дуэли", ids: [29, 34] },
-  { label: "Усиления", ids: [1, 3, 6, 7, 8, 9, 13, 32] },
+  { label: "Дуэли", ids: [29, 34, 35] },
+  { label: "Усиления", ids: [1, 3, 6, 7, 8, 9, 13, 32, 36, 37, 38] },
   { label: "Подкрепления", ids: [0, 10, 15, 17, 18, 19, 30] },
   { label: "Изменения доски", ids: [4, 5, 11, 12, 31] },
   { label: "Обмен и очищение", ids: [2, 14, 16] },
@@ -227,6 +227,7 @@ export function Setup({
             start({
               ...c,
               points: disabled ? 0 : c.points,
+              randomColor: c.color < 0,
               color: c.color < 0 ? Math.floor(Math.random() * 2) : c.color,
             })
           }

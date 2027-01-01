@@ -1,3 +1,4 @@
+import { excluded } from "./cards.ts";
 import { front, ice, untilIce, iceStep } from "./winter.ts";
 import type { Match, Side, Action, Piece, Position } from "./types.ts";
 import { act } from "./match.ts";
@@ -49,7 +50,10 @@ function coldIn(p: Position, f: Piece) {
     );
     schedules.set(key, times);
   }
-  return untilIce(p.winter!)+iceStep*(schedules.get(key)![f.x+p.w*f.y]-(p.ice?.length??0)/2);
+  return (
+    untilIce(p.winter!) +
+    iceStep * (schedules.get(key)![f.x + p.w * f.y] - (p.ice?.length ?? 0) / 2)
+  );
 }
 function distanceToHeat(p: Position, f: Piece) {
   return Math.max(
@@ -175,6 +179,14 @@ function* empty(p: Position, s: Side, middle = false) {
 }
 function targets(m: Match, p: Position, s: Side, c: number): Partial<Action>[] {
   const army = p.pieces.filter((f) => f.s === s && f.t !== "z");
+  if (c === 35)
+    return cards
+      .map((_, i) => i)
+      .filter((i) => !excluded(m).includes(i) && !m.players[s].hand.includes(i))
+      .sort((a, b) => priority(b) - priority(a))
+      .map((copy) => ({ copy }));
+  if (c >= 36)
+    return army.filter((f) => f.t === "pnb"[c - 36]).map((f) => ({ id: f.id }));
   if ([0, 12, 15, 17, 18].includes(c))
     return [...empty(p, s, c === 12)].sort(
       (a, b) => center(p, b.x, b.y) - center(p, a.x, a.y),
@@ -212,7 +224,7 @@ function priority(c: number) {
   return (
     [
       3, 3, 0, 5, 2, 1, 6, 6, 7, 7, 9, 2, 1, 10, 8, 6, 8, 7, 11, 10, 6, 5, 7, 4,
-      3, 3, 3, 4, 5, 8, 10,
+      3, 3, 3, 4, 5, 8, 10, 10, 8, 4, 7, 5, 3, 3, 6,
     ][c] ?? 0
   );
 }
@@ -287,7 +299,7 @@ function card(
     let best: Action | null = null,
       score = -Infinity;
     for (const [board, p] of [m.pos, m.other].entries()) {
-      if (!p || (board && (shop || c >= 20))) continue;
+      if (!p || (board && (shop || (c >= 20 && c < 36)))) continue;
       for (const args of targets(m, p, s, c).slice(0, level * 2 + 1)) {
         if (performance.now() > until) return best;
         const a: Action = { type: "card", index, board, ...args };
@@ -447,7 +459,7 @@ export function decide(m: Match, s: Side, rejected: Action[]): Action | null {
     if (
       !reserve &&
       u.points >= price &&
-      (m.config?.disabled.length ?? 0) < cards.length &&
+      excluded(m).length < cards.length &&
       !rejected.some((a) => a.type === "buy")
     )
       return { type: "buy" };

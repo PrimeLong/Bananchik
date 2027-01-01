@@ -1,3 +1,4 @@
+import { excluded } from "./cards.ts";
 import {
   syncGoals,
   activate,
@@ -249,6 +250,27 @@ function use(m: Match, s: Side, a: Action) {
     return f;
   }
   switch (c) {
+    case 35: {
+      const target = a.copy!;
+      requireRule(
+        Number.isInteger(target) &&
+          !!cards[target] &&
+          !excluded(m).includes(target) &&
+          excluded(m).length < cards.length - 1,
+        "Выберите доступную карту. В колоде должна остаться хотя бы одна.",
+      );
+      (m.bans ??= []).push(target);
+      break;
+    }
+    case 36:
+      upgrade(own(a.id, "p"), "retreat");
+      break;
+    case 37:
+      upgrade(own(a.id, "n"), "watch");
+      break;
+    case 38:
+      upgrade(own(a.id, "b"), "vault");
+      break;
     case 0:
       add("p", x, y);
       break;
@@ -257,7 +279,9 @@ function use(m: Match, s: Side, a: Action) {
       upgrade(own(a.id, "p"), "step");
       break;
     case 2:
-      u.hand = u.hand.map(() => draw(Math.random, m.config?.disabled));
+      u.hand = u.hand.map((id) =>
+        m.bans?.includes(id) ? id : draw(Math.random, excluded(m)),
+      );
       break;
     case 3: {
       const f = own(a.id);
@@ -346,7 +370,9 @@ function use(m: Match, s: Side, a: Action) {
     case 14: {
       const choice = a.copy!;
       requireRule(
-        choice !== 14 && u.used.includes(choice),
+        choice !== 14 &&
+          !excluded(m).includes(choice) &&
+          u.used.includes(choice),
         "Выберите ранее применённую карту",
       );
       u.hand[i] = choice;
@@ -395,8 +421,7 @@ function use(m: Match, s: Side, a: Action) {
       );
       const pool = [12, 13, 18, 19, 30, 31].filter(
         (id) =>
-          !m.config?.disabled.includes(id) &&
-          (id !== 31 || p.winter === undefined),
+          !excluded(m).includes(id) && (id !== 31 || p.winter === undefined),
       );
       requireRule(pool.length, "Нет доступных трофеев");
       m.auction = {
@@ -484,7 +509,21 @@ function finish(m: Match, winner: Side | null, reason: string) {
   if (winner !== null && (!m.config || m.config.color === winner)) {
     const time = Math.max(0, Date.now() - (m.started ?? Date.now()));
     const base = m.config ? ([0, 5, 8, 12, 17, 23][m.config.level] ?? 12) : 16;
-    const amount = base + Math.min(12, Math.floor(time / 60000));
+    const rules = m.config;
+    const variety =
+      rules?.points === 0
+        ? 0
+        : 1 - (rules?.disabled.length ?? 0) / cards.length;
+    const factor = rules
+      ? (rules.wins === 1 ? 0.45 : 1 + 0.15 * (rules.wins - 2)) *
+        (rules.minutes === 0 ? 0.92 : 1) *
+        (rules.randomColor ? 1.08 : 1) *
+        (0.15 + 0.85 * variety)
+      : 1;
+    const amount = Math.max(
+      1,
+      Math.round((base + Math.min(12, Math.floor(time / 60000))) * factor),
+    );
     (m.awards ??= []).push({
       id: crypto.randomUUID(),
       round: m.round,
@@ -538,8 +577,8 @@ function swap(m: Match) {
 }
 function playCard(m: Match, s: Side, a: Action) {
   const c = m.players[s].hand[a.index!];
-  requireRule(!m.config?.disabled.includes(c));
-  if (c >= 20 && c !== 30) return use(m, s, a);
+  requireRule(!excluded(m).includes(c), "Карта запрещена до конца раунда");
+  if (c >= 20 && c <= 35 && c !== 30) return use(m, s, a);
   requireRule(!m.results || m.results[a.board ?? 0] === -1);
   if (a.board) {
     requireRule(m.phase === "play");
@@ -869,7 +908,7 @@ export function expire(state: Match, now = Date.now()): Match {
 function buy(m: Match, p: Player) {
   requireRule(p.points >= price, "Недостаточно очков");
   p.points -= price;
-  p.hand.push(draw(Math.random, m.config?.disabled));
+  p.hand.push(draw(Math.random, excluded(m)));
 }
 
 export function act(state: Match, s: Side, a: Action): Match {
@@ -888,7 +927,7 @@ export function act(state: Match, s: Side, a: Action): Match {
           while (
             !p.bonus &&
             p.points >= price &&
-            (m.config?.disabled.length ?? 0) < cards.length
+            excluded(m).length < cards.length
           )
             buy(m, p);
         m.phase = "play";
@@ -897,6 +936,7 @@ export function act(state: Match, s: Side, a: Action): Match {
         m.seed = Math.floor(Math.random() * 4294967296);
         if (m.other) split(m);
         m.since = now;
+        m.roundId = crypto.randomUUID();
         m.started = now;
         m.ply = 0;
         m.history = [key(m.pos)];
@@ -998,10 +1038,12 @@ export function act(state: Match, s: Side, a: Action): Match {
     delete m.pendingSkip;
     delete m.skips;
     delete m.auction;
+    delete m.roundId;
     delete m.started;
     delete m.laws;
     delete m.hiddenLaws;
     delete m.goals;
+    delete m.bans;
     delete m.memory;
     delete m.cancelled;
     delete m.other;

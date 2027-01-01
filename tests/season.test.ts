@@ -64,7 +64,8 @@ test("extra cards on pickup and valid defence", () => {
   m = act(m, 1, { type: "duel", index: 0 });
   assert.deepEqual(moves(m.duel!), [1, 4, 33]);
   m = act(m, 0, { type: "pass" });
-  assert.ok(m.duel!.hands[1].includes(35));
+  assert.ok(!m.duel!.hands[1].includes(35));
+  assert.deepEqual(m.duel!.deck, [35]);
   assert.deepEqual(moves(m.duel!), [9]);
   m = act(m, 1, { type: "duel", index: 9 });
   m = act(m, 1, { type: "pass" });
@@ -134,4 +135,62 @@ test("successful defence leaves the trump on the side", () => {
   m = act(m, 1, { type: "pass" });
   assert.deepEqual(m.duel!.deck, [35]);
   assert.deepEqual(m.duel!.hands, [[4], [7]]);
+});
+test("ban survives exchange, applies to both hands and expires before the next shop", () => {
+  let m = start();
+  m.players[0].hand = [35, 36, 2];
+  m.players[1].hand = [36];
+  m = act(m, 0, { type: "card", index: 0, copy: 36 });
+  for (const s of [0, 1] as const)
+    assert.throws(
+      () => act(m, s, { type: "card", index: 0, id: s + "p0" }),
+      /запрещена/,
+    );
+  m = act(m, 0, { type: "card", index: 1 });
+  assert.equal(m.players[0].hand[0], 36);
+  assert.notEqual(m.players[0].hand[1], 36);
+  m = act(act(m, 1, { type: "resign" }), 0, { type: "next" });
+  assert.equal(m.bans, undefined);
+  act(m, 0, { type: "card", index: 0, id: "0p0" });
+});
+test("rewards reflect actual match settings", () => {
+  const m = start();
+  m.config = {
+    color: 0,
+    minutes: 10,
+    points: 6,
+    level: 4,
+    frequency: 10,
+    disabled: [],
+    wins: 1,
+  };
+  const gain = () => act(m, 1, { type: "resign" }).awards![0].amount;
+  const short = gain();
+  m.config.wins = 5;
+  const full = gain();
+  assert.ok(full >= 3 * short);
+  m.config.randomColor = true;
+  assert.ok(gain() > full);
+  m.config.randomColor = false;
+  m.config.minutes = 0;
+  assert.ok(gain() < full);
+  m.config.disabled = cards.slice(1).map((_, i) => i + 1);
+  assert.ok(gain() < short);
+});
+import { legalMoves } from "../src/engine.ts";
+test("new piece upgrades open the specified moves", () => {
+  for (const [card, id, x, y] of [
+    [36, "0p4", 4, 5],
+    [37, "0n1", 2, 7],
+    [38, "0b2", 2, 5],
+  ] as const) {
+    let m = start();
+    m.players[0].hand = [card];
+    if (card === 36) m.pos.pieces.find((f) => f.id === id)!.y = 4;
+    if (card === 37) m.pos.pieces = m.pos.pieces.filter((f) => f.id !== "0b2");
+    const has = () => legalMoves(m.pos, id).some((v) => v.x === x && v.y === y);
+    assert.ok(!has());
+    m = act(m, 0, { type: "card", index: 0, id });
+    assert.ok(has());
+  }
 });

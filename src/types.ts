@@ -48,10 +48,13 @@ export type GameConfig = {
   points: number;
   frequency: number;
   level: number;
+  randomColor?: boolean;
   color: number;
   disabled: number[];
 };
 export type Match = {
+  roundId?: string;
+  bans?: number[];
   auction?: {
     card: number;
     turn: Side;

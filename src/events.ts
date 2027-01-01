@@ -1,3 +1,4 @@
+import { excluded } from "./cards.ts";
 import { check, legalMoves, outcome, key } from "./engine.ts";
 import { cards, draw } from "./cards.ts";
 import { maxHoles } from "./balance.ts";
@@ -92,7 +93,7 @@ function hunt(m: Match, z: Piece) {
 import { ice } from "./winter.ts";
 function occurrence(m: Match, random: () => number) {
   const p = m.pos;
-  const disabled = m.config?.disabled ?? [];
+  const disabled = excluded(m);
   const roll = random();
   if (roll >= 5 / 6 && disabled.length < cards.length) {
     const s = random() < 0.5 ? 0 : 1;
